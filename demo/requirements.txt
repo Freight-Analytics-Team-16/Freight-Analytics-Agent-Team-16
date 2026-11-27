@@ -1,0 +1,6 @@
+# Dependencies for the synthetic Streamlit demo.
+streamlit>=1.50,<2
+pydantic>=2.14.3,<3
+PyYAML>=6.0.3,<7
+pandas>=3.0.6,<4
+anthropic>=2.8.0,<3

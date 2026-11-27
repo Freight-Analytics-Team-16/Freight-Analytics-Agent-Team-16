@@ -37,6 +37,16 @@ The system does not decide whether a charge should be paid. Every record goes to
 
 ## Setup
 
+To open the synthetic Streamlit demo locally with Python 3.12, run:
+
+```sh
+python -m pip install -r demo/requirements.txt
+python -m streamlit run demo/app.py
+```
+
+On Streamlit Community Cloud, deploy `demo/app.py` with Python 3.12 and private visibility.
+The demo generates its batch from the bundled synthetic examples and needs no credentials.
+
 ```
 uv sync
 ```

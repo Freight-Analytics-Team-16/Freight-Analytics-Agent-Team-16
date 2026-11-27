@@ -11,6 +11,7 @@ wheels/
 
 data/
 .env
+.streamlit/secrets.toml
 *.xlsx
 
 # Local project-status page (kept locally, not shared)
