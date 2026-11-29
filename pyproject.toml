@@ -12,6 +12,7 @@ dependencies = [
     "en-core-web-lg",
     "huggingface-hub>=2.4.0",
     "onnxruntime>=1.31.1",
+    "openai-harmony>=0.0.8",
     "openpyxl>=3.1.5",
     "pandas>=3.0.6",
     "presidio-analyzer>=2.2.366",
@@ -22,6 +23,7 @@ dependencies = [
 
 [project.scripts]
 freight-lineitems = "freight_lineitems:main"
+freight-app = "freight_lineitems.review_app:main"
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]
@@ -29,6 +31,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "playwright>=1.65.2",
     "pytest>=9.1.1",
 ]
 
@@ -38,3 +41,5 @@ en-core-web-lg = { url = "https://github.com/explosion/spacy-models/releases/dow
 [tool.pytest.ini_options]
 # temporary test files stay inside the project, in a git-ignored folder (task 09 section 2; audit L5)
 addopts = "--basetemp=data/interim/pytest_tmp"
+# task 30: only tests/ is collected (the archived first review page keeps its old tests under archive/)
+testpaths = ["tests"]

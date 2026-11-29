@@ -138,13 +138,13 @@
       "REC.TEXT.NUMBERS_ONLY"
     ],
     "reasons": [
-      "文本去掉数字、日期、标点后没有任何字母"
+      "after removing digits, dates and punctuation the text has no letter left (translated in the public copy)"
     ],
     "required_changes": [
-      "写明这笔金额对应的费用名称和收费原因"
+      "name the charge this amount is for and the reason it is billed (translated in the public copy)"
     ],
     "acceptance_criteria": [
-      "每个金额旁边都有费用名称；金额之和等于本次差额"
+      "every amount has a charge name next to it; the amounts add up to this difference (translated in the public copy)"
     ]
   },
   "versions": {

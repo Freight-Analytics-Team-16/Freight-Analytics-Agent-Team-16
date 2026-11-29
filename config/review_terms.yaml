@@ -1,0 +1,304 @@
+# review_terms.yaml: every word the review page, the outputs, the dictionary page and the client confirmation page
+# show for a reading, a ledger entry, a flag or a review state, with its definition. This file, config/taxonomy.yaml
+# (charge definitions) and config/charge_map.yaml (PPG names and relations) are the only sources of these words;
+# nothing else in the repository holds a second copy (tests/test_terms.py checks the keys).
+# Display only: nothing here changes a reading, a flag, a rule or a total.
+# Loaded by src/freight_lineitems/terms.py.
+#
+# 2.0 (task 30, 2026-11-28): the processing ledger. Handling is Processed or Context (was Processed / Ignored);
+# reasons added, credit, history, covered, restated, not_asked (task 29's `counted` is now `added`, `not` is now
+# `not_asked`, `replaced` is gone: a later claim's replacement is a VOID entry in that claim's processing block);
+# ledger actions and void triggers; Stated amount due as a display value of What it is; plain sentences for the six
+# charge-map relations.
+#
+# 2.1 (task 31, 2026-11-28): charge_definitions, a definition written for people that replaces the taxonomy.yaml
+# definition (written for the model) on the review page, the hover text, the dictionary page and the client
+# confirmation page. taxonomy.yaml itself is unchanged and is still what the model reads.
+#
+# 2.2 (task 31 section 3): what the system writes is a proposal until a reviewer decides. Ledger entry states
+# (PROPOSED / ACCEPTED / CHANGED), reading states, the proposed forms of the block title, the actions, the shipment
+# total and the earlier claim's void line; Handling, actions and void-trigger definitions say "proposed".
+#
+# 2.3 (task 32 section 2): a definition for people of OTHER (charge_definitions).
+#
+# 2.4 (task 36): every export is complete in itself. The page and every Excel export say that only claims in this export
+# are compared, and define New total as the original amount plus the changes proposed by the claims in this export.
+#
+# 2.5 (task 40): New total is every amount asked for (the system never takes an amount out); `suggestions`: the words
+# of the suggestion rows of the ledger; the reason `removed` (a reviewer takes an amount out of the total); log actions
+# of the ledger.
+#
+# 2.6 (task 40e): a reviewer does not judge the parse; they decide whether the claim needs a change now. The review
+# states read No changes needed / Changed; the log actions and every definition use keeps / changes.
+#
+# 2.7 (merge of task 43 into integration-2026-11-29): the TWO_READINGS definition of task 43 (what it means for
+# digits separated by spaces). Task 43 changed it on a branch from 2.4 without a new label.
+version: review-terms-2.7-2026-11-29
+
+# Charge definitions for people, by internal code. A code listed here shows this text wherever a person reads a charge
+# definition; a code not listed shows its config/taxonomy.yaml definition. Never read by the model.
+charge_definitions:
+  OTHER: "A charge that fits none of the categories above. The carrier's own name for it is kept (for example 'CV19 FEE')."
+  PENDING.PURCHASED_TRANSPORTATION: "A charge carriers write as \"purchased transportation\" (surcharge or fee). We have not confirmed with PPG what it covers. We keep it as its own category under Freight."
+
+# the six column heads of the reading table, in order
+columns:
+  - {key: as_written, label: As written, definition: "The number as it appears in the carrier text, with the words next to it."}
+  - {key: value, label: Value, definition: "The number the parser took from the text."}
+  - {key: what, label: What it is, definition: "The kind of number: an amount of money, a tax, a total, a rate, a quantity or a reference number."}
+  - {key: charge, label: Charge, definition: "The charge this amount is for, named as on PPG's accessorial list where one fits. Empty when the text names none."}
+  - {key: handling, label: Handling, definition: "Processed: this claim proposes to post this amount to the shipment ledger. Context: it is in the text and is not proposed for posting. A reviewer keeps or changes the proposal."}
+  - {key: reason, label: Reason, definition: "Why this amount was processed or kept as context."}
+
+# "What it is": one entry per reading kind. money: true marks the kinds that can be processed.
+# display_only: a value the page shows, never one the parser writes (the reading contract is unchanged).
+kinds:
+  CHARGE_AMOUNT: {label: Charge amount, money: true, definition: "Money the carrier asks for, for a named charge."}
+  UNSPECIFIED_AMOUNT: {label: Unnamed amount, money: true, definition: "Money the text gives without saying what it is for."}
+  TAX_AMOUNT: {label: Tax, money: true, definition: "A tax amount written in the text, kept as its own line."}
+  TOTAL: {label: Total, money: false, definition: "A number the text presents as the sum of other numbers in the same text. It is never posted."}
+  RATE: {label: Rate, money: false, definition: "A price per unit, such as per day or per mile. It is never posted."}
+  QUANTITY: {label: Quantity, money: false, definition: "A count of units, such as days or hours. Not money."}
+  REFERENCE: {label: Reference, money: false, definition: "An identifier, such as an invoice or PRO number. Not money."}
+  STATED_AMOUNT_DUE: {label: Stated amount due, money: false, display_only: true, definition: "The amount the carrier writes as due. Shown for reference; it is posted only when it is also the amount processed."}
+
+# shown next to What it is when the stated amount due is itself a processed amount
+stated_amount_due_mark: also the stated amount due
+
+handling:
+  PROCESSED: {label: Processed, definition: "This claim proposes to post this amount to the shipment ledger. It stays a proposal until a reviewer keeps or changes the claim."}
+  CONTEXT: {label: Context, definition: "This number is in the text and is not proposed for posting. It explains or supports the claim."}
+
+# "Reason": each under one handling. parser: false marks a reason only a reviewer can choose.
+reasons:
+  added: {label: Added to the total, handling: PROCESSED, parser: true, definition: "Money asked for in this claim."}
+  credit: {label: Subtracted as a credit, handling: PROCESSED, parser: true, definition: "The text presents it as a credit."}
+  history: {label: Already billed or paid, handling: CONTEXT, parser: true, definition: "The text describes it as billed, paid or deducted before."}
+  covered: {label: Covered by another amount in this claim, handling: CONTEXT, parser: true, definition: "The amount processed from this claim already includes it."}
+  restated: {label: Same charge already processed, handling: CONTEXT, parser: false, definition: "It repeats a charge processed from an earlier claim. Chosen by a reviewer; the parser never produces it."}
+  removed: {label: Taken out of the total by the reviewer, handling: CONTEXT, parser: false, definition: "A reviewer took this amount out of the total in the ledger. The entry stays and can be restored. The parser never produces it."}
+  not_asked: {label: Not an amount asked for, handling: CONTEXT, parser: true, definition: "For example a rate, a quantity, a reference number, or a total of other numbers."}
+
+# the processing block of a claim: one entry per posting. Only these two actions exist.
+actions:
+  PROCESS: {label: Processed, definition: "This claim proposes to post an amount to the shipment ledger. A credit is a negative amount. A reviewer keeps or changes the proposal."}
+  VOID: {label: Voided, definition: "This claim proposes to cancel an amount an earlier claim posted. The earlier entry stays as it was; the void is a new entry of the opposite amount. A reviewer keeps or changes the proposal."}
+
+# why a VOID entry was made
+void_triggers:
+  same_charge: {label: The same charge is claimed again in this claim, definition: "This claim names the same charge as an earlier processed amount, so the proposal is to void the earlier amount and process this claim's amount."}
+  ratio: {label: This claim's amount is slightly above the earlier amount, definition: "This claim's single amount is 1.03 to 1.07 times the single amount of the claim just before it, so the proposal reads it as an update of that amount."}
+  tax_follows: {label: Tax that belonged to a voided line, definition: "Every charge of an earlier claim was voided, so the proposal voids the tax that belonged to those charges with them."}
+  reviewer: {label: Voided by the reviewer, definition: "A reviewer added this void when changing this claim."}
+
+# the ledger and the processing block on the claim page
+ledger:
+  opening: {label: Opening balance, definition: "The shipment's original amount, before any claim."}
+  block_title: Processing from this claim
+  block_note: What this claim posted to the shipment ledger, and which earlier amounts it voided.
+  ledger_title: Shipment ledger
+  # task 40: under the ledger of the claim page, how a change made there changes a claim's review status
+  status_rule: "On this page the claim is locked until you choose Make changes. A change in the ledger (an amount, Take out, Restore, confirming or dismissing a suggestion) is saved at once and recorded; changes of the reading are saved with Save changes. Lines of other claims are changed on their own pages. No changes needed undoes the changes of this claim after you confirm."
+  changes_title: Changes on this shipment
+  incomplete: {label: Incomplete, definition: "A claim on this shipment has no usable reading. Nothing is posted from it, so the ledger leaves it out."}
+  not_representable: {label: Ledger not available, definition: "The roll-up result of this shipment cannot be written as processed and voided entries. The stored total is shown."}
+  totals:
+    read: Read in this claim
+    processed: Processed from this claim
+    voided: Voided from earlier claims
+    net: Net change
+    shipment: Shipment total
+    balance_after: Balance after this claim
+
+# task 31 section 3: the pipeline proposes; a reviewer keeps or changes. Every ledger entry the pipeline writes has
+# state PROPOSED; the review page shows ACCEPTED or CHANGED on top of it once the entry's claim has a decision
+# (No changes needed or Changed; On hold is not a decision). Totals stay the rules' default reading either way.
+proposal:
+  entry_states:
+    PROPOSED: {label: Proposed, definition: "Written by the parser and the rules. No reviewer has kept or changed the claim this entry comes from."}
+    ACCEPTED: {label: Kept by reviewer, definition: "A reviewer kept or changed the claim this entry comes from and kept this entry as proposed."}
+    CHANGED: {label: Changed by reviewer, definition: "A reviewer's change of the claim made this entry or changed it."}
+  reading_states:
+    PROPOSED: {label: Proposed by the parser, definition: "The parser's reading. No reviewer has kept or changed it."}
+    ACCEPTED: {label: No changes needed (reviewer), definition: "A reviewer decided that this claim needs no change now."}
+    CORRECTED: {label: Changed by reviewer, definition: "A reviewer saved a change of this reading."}
+  handling_head: Handling (proposed)
+  block_title: Proposed processing from this claim
+  block_note: What this claim proposes to post to the shipment ledger, and which earlier amounts it proposes to void.
+  actions: {PROCESS: Process (proposed), VOID: Void (proposed)}
+  changed_mark: Changed by reviewer
+  shipment_total: Shipment total (proposed)
+  reviewed: "{n} of {m} claims reviewed"
+  void_proposed_by: "Void proposed by claim {n}"
+  voided_by: "Voided by claim {n}"
+  total_suffix: " (proposed)"
+  totals: {label: Proposed totals, definition: "Totals of the parser's proposal under the rules' default reading, with any saved reviewer change applied. They are not payment decisions."}
+  # task 38 (audit U-09): shown next to the totals on every shipment page and claim page, whatever Definitions says
+  totals_note: "These totals are proposed by the parser, with any saved reviewer change applied; they are not payment decisions."
+
+# task 40f: the claim page's "Claim parse detail": the issues of a claim (one per flag, numbered; the ledger shows the
+# numbers as small notes), what to do about each, and the words of the parse table.
+issues:
+  title: Claim parse detail
+  none: No issues found
+  text_title: Carrier text, as written
+  issues_title: Issues
+  table_title: Parse table
+  whole_claim: the whole claim
+  unsure: "Unsure (best guess: {guess})"
+  counted: {head: Counted in total, is_counted: "Yes", not_counted: "No", definition: "Yes: this claim proposes to add this amount to the shipment total (it is a line of the ledger). No: the number is in the text and is not added."}
+  suggested: "Suggested: take out {amount}"
+  this_claim: This claim
+  # task 40g: each issue in words for a reviewer, by flag code ({value}: the value read; {parts}: the digit groups).
+  # A code not listed shows the flag's own sentence.
+  plain:
+    suggestion_update: "It is counted in the total. If it is an update of the earlier amount, press Confirm to take out the earlier {amount}. Press Dismiss if it is not an update."
+    suggestion_duplicate: "It is counted in the total. If it is a duplicate, press Confirm to take out {amount}. Press Dismiss if it is not a duplicate."
+    NUM.JUDGMENT.SPACE_MERGED_IN_CLAIM: "Could be read as {value} or as two amounts ({parts}); read as {value}."
+    "RUN.AGENT.UNCERTAINTY_REPORTED:what": "The model was not sure about {fields} for this amount; its best guess is shown. Check it against the text."
+    "RUN.AGENT.UNCERTAINTY_REPORTED:as_written": "The model was not sure it read this number correctly. Check it against the text."
+    "RUN.AGENT.UNCERTAINTY_REPORTED:counted": "The model was not sure whether this amount is asked for. Check it against the text."
+    "RUN.AGENT.UNCERTAINTY_REPORTED:claim": "The model was not sure about this claim. Read the text."
+    model_note: "Its note: {note}"
+    ITEM.AMOUNT.UNNAMED: "The text does not say what this amount is for."
+    ITEM.CODE.OTHER: "This charge is not on the charge list."
+    CLAIM.RECON.TOTAL_MISMATCH: "The total written in the text does not equal the sum of the amounts counted."
+    ITEM.ARITH.RELATION_FAILS: "A calculation written in the text does not give this number."
+    ITEM.AMOUNT.LEADING_DOT_COUNTED: "Written with a leading dot. It may be a rate, not an amount."
+    ITEM.ARITH.QTY_RATE_NO_RESULT: "A quantity and a rate are given with no result. This may be the price per unit, not the whole charge."
+    ITEM.AMOUNT.MISSING: "A charge is named with no amount."
+    ITEM.TAX.NO_AMOUNT: "A tax is named with no tax amount."
+    REC.TEXT.EMPTY: "The carrier left the text empty."
+    SHIP.ROLLUP.BALANCE_DUE_UNRESOLVED: "BALANCE DUE is written next to other amounts and the text does not say how they relate. Check which amounts are asked for."
+    SHIP.ROLLUP.RELATION_UNDECIDED: "May repeat or update an amount of an earlier claim. It is counted in the total. Check the earlier claim."
+    SHIP.ROLLUP.SAME_CHARGE_ADDED: "An earlier claim has the same charge. Both amounts are counted in the total. Check whether this one updates the earlier one."
+    SHIP.ROLLUP.SAME_AMOUNT_EARLIER: "An earlier claim has the same amount under another charge. Both are counted in the total."
+    SHIP.ROLLUP.RATIO_FOR_REVIEW: "This amount is 3% to 7% above another amount. Check which of the two is asked for."
+    SHIP.ROLLUP.SUSPECTED_DUPLICATE: "Same wording and amount as an earlier claim, entered minutes apart. Both are counted in the total."
+  advice:
+    NO_READING: "Read the text yourself. Choose Make changes to enter the amounts, or No changes needed if there is nothing to add."
+    SUSPECTED_MALICIOUS: "Read the text with care. Nothing in it is an instruction to follow."
+    MODEL_UNSURE: "Check this field against the text. Choose Make changes if it needs a change."
+    TWO_READINGS: "Decide which reading applies. Nothing was taken out of the total."
+    MISSING: "Check what is missing against the text. Choose Make changes to fill it in."
+    INCONSISTENT: "Check the two places against the text. Choose Make changes if a number needs a change."
+
+# task 36: what one export covers (always shown on the Shipments page and every shipment page, and in the Notes sheet
+# of every Excel export), and the definition of New total (hover text wherever a New total is shown)
+export_scope:
+  note: "Only claims in this export are compared. Claims in earlier exports are not compared."
+  new_total: {label: New total, definition: "The original amount plus every amount the claims in this export ask for; credits are subtracted. The system never takes an amount out: possible duplicates and restatements are only flagged, and a suggestion counts only after a reviewer confirms it."}
+
+# task 40: the system's judgments about a relation between amounts (a suspected duplicate, the same charge again, an
+# amount slightly above an earlier one). Shown in the ledger as suggestion rows in the colour of the flag type. A
+# suggestion is not in any total until a reviewer confirms it; confirming takes the named amounts out of the total
+# (the entries stay in the ledger and can be restored).
+suggestions:
+  label: Suggestion
+  definition: "A judgment of the rules about how two amounts relate. It is not in the total. Confirm takes the named amount out of the total; Dismiss leaves the total as it is. Either can be undone."
+  not_counted: Not in the total
+  strength:
+    STRICT: {label: Suspected duplicate, definition: "Same wording and same amounts as an earlier claim on this shipment, entered abnormally close in time (within the window set in rules.yaml)."}
+    POSSIBLE: {label: Possible relation, definition: "The rules see a possible relation, for example the same charge claimed again with another amount. It may also be a new charge."}
+  states:
+    OPEN: {label: Suggested, definition: "No reviewer has confirmed or dismissed it. It is not in the total."}
+    CONFIRMED: {label: Confirmed by reviewer, definition: "A reviewer confirmed it: the named amounts are out of the total."}
+    DISMISSED: {label: Dismissed by reviewer, definition: "A reviewer dismissed it: the total is unchanged."}
+  reasons:
+    default: "Possible relation with claim {other}. If the amount is counted twice, take out {amount}."
+    SHIP.ROLLUP.SUSPECTED_DUPLICATE: "Claim {claim} may be a duplicate of claim {other}: same wording and amounts, entered {minutes} minutes apart. Suggested: take out {amount}."
+    SHIP.ROLLUP.SAME_CHARGE_ADDED: "Claim {claim} names a charge that claim {other} already posted. If it replaces the earlier amount, take out the earlier {amount}."
+    "SHIP.ROLLUP.RATIO_FOR_REVIEW:adjacent_explanations": "Claim {claim}'s amount is 1.03 to 1.07 times the amount of claim {other}. If it is an update of it, take out the earlier {amount}."
+    "SHIP.ROLLUP.RATIO_FOR_REVIEW:balance_due_in_one_explanation": "The BALANCE DUE amount of claim {claim} is 1.03 to 1.07 times another amount in the same claim. If it replaces that amount, take out {amount}."
+    SHIP.ROLLUP.SAME_AMOUNT_EARLIER: "Claim {claim} has an amount equal to one claim {other} posted under a different charge. If it is the same charge again, take out {amount}."
+    SHIP.HISTORY.REPEATED_EXPLANATION: "Claim {claim} has the same wording and event date as a claim in an earlier export. If it was handled there, take out {amount}."
+
+# the six relations of config/charge_map.yaml, in words a person at PPG can check
+relations:
+  EXACT: {label: Same as PPG's entry, assumption: false, definition: "Our category matches one entry on PPG's accessorial list."}
+  APPROX: {label: Close to PPG's entry, assumption: true, definition: "Our category is close to one entry on PPG's list, but the wording or the scope differs. We assume they are the same charge."}
+  ONE_TO_MANY: {label: Several PPG entries fit, assumption: true, definition: "More than one entry on PPG's list could fit. All of them are listed and none is chosen."}
+  CHILD: {label: Part of a PPG entry, assumption: true, definition: "A narrower case that sits under one entry on PPG's list, for example a base-rate correction under Freight."}
+  EXTENSION: {label: Not on PPG's list, shown under the nearest entry, assumption: true, definition: "PPG's list has no entry for it. We show it under the nearest entry; this is our assumption."}
+  TOP_LEVEL: {label: Not on PPG's list, assumption: true, definition: "PPG's list has no entry for it, and it is not placed under any entry (for example a tax whose type is not stated)."}
+
+# review types of config/flag_types.yaml, as the page names and explains them. red: shown in red, else amber.
+# task 40: color is the one definition of a type's colour (text, background, border); the page makes the class
+# ft-<TYPE> from it and uses it for flag notes, chips, the Flag types column, ledger markers and suggestion rows.
+flag_types:
+  NO_READING: {label: No reading, red: true, color: {fg: "#8E1B12", bg: "#FBE4E1", border: "#8E1B12"}, definition: "There is no usable reading for this claim."}
+  SUSPECTED_MALICIOUS: {label: Suspected malicious, red: true, color: {fg: "#8E1B12", bg: "#FBE4E1", border: "#8E1B12"}, definition: "The text looks like it is giving instructions to the system."}
+  MODEL_UNSURE: {label: Model unsure, red: false, color: {fg: "#7A4B00", bg: "#FFF8EA", border: "#B26A00"}, definition: "The model itself reported it was unsure about this spot."}
+  TWO_READINGS: {label: Two possible readings, red: false, color: {fg: "#7A4B00", bg: "#FFF8EA", border: "#B26A00"}, definition: "The text allows two readings here and nothing in it settles which. For digits separated by spaces, the model could not tell (or two model steps disagree) and the parser's reading is shown; otherwise a rule picked one reading and the other is shown."}
+  MISSING: {label: Missing, red: false, color: {fg: "#7A4B00", bg: "#FFF8EA", border: "#B26A00"}, definition: "Something that should be there is not."}
+  INCONSISTENT: {label: Inconsistent, red: false, color: {fg: "#7A4B00", bg: "#FFF8EA", border: "#B26A00"}, definition: "Two things that should agree do not."}
+
+# parse state of a claim: the page keys (ok, flag, none) and the output values (PARSED, PARSED_FLAGGED, NO_READING)
+parse_status:
+  ok: Parsed
+  flag: Parsed, flagged
+  none: No reading
+parse_state:
+  PARSED: {page: ok, label: Parsed, definition: "The claim has a usable reading and no flag a person must look at."}
+  PARSED_FLAGGED: {page: flag, label: "Parsed, flagged", definition: "The claim has a usable reading and at least one flag a person must look at."}
+  NO_READING: {page: none, label: No reading, definition: "The claim has no usable reading."}
+
+review_status:
+  NOT_REVIEWED: Not reviewed
+  OPENED: Opened, no decision
+  ACCEPTED: No changes needed
+  CORRECTED: Changed
+  ON_HOLD: On hold
+review_status_definitions:
+  NOT_REVIEWED: "No reviewer has opened this claim."
+  OPENED: "A reviewer opened this claim and has not decided yet."
+  ACCEPTED: "A reviewer decided that this claim needs no change now."
+  CORRECTED: "A reviewer saved a change of the reading or of the ledger."
+  ON_HOLD: "A reviewer put this claim aside for later."
+
+queue_reason:
+  FLAGGED: Flagged
+  NO_READING: No reading
+  SPOT_CHECK: Spot check
+
+log_action:
+  REVIEW_STARTED: Review started
+  OPENED: Opened
+  ACCEPTED: No changes needed
+  CORRECTED: Changes saved
+  PUT_ON_HOLD: Put on hold
+  DECISION_UNDONE: Decision undone
+  REOPENED: Make changes chosen
+  MAKE_CHANGES: Make changes chosen
+  RATE_RAISED: Rate raised
+  # task 40: actions of the shipment ledger
+  LEDGER_AMOUNT_CHANGED: Amount changed in the ledger
+  LEDGER_LINE_REMOVED: Line taken out of the total
+  LEDGER_LINE_RESTORED: Line restored to the total
+  ORIGINAL_CHANGED: Original amount changed
+  ORIGINAL_RESET: Original amount reset
+  SUGGESTION_CONFIRMED: Suggestion confirmed
+  SUGGESTION_DISMISSED: Suggestion dismissed
+  SUGGESTION_REOPENED: Suggestion reopened
+
+# the dictionary page (read only in this version) and the client's confirmation states shown there
+dictionary:
+  locked: Locked
+  locked_note: "Definitions cannot be changed on this page in this version. Changes go through the configuration files and a new release."
+  client_status:
+    NONE: Not confirmed yet
+    CORRECT: Confirmed by client
+    NEEDS_CHANGE: Change requested
+    NOT_SURE: Not sure
+
+# the three answers the client confirmation page offers for each item
+confirmation_choices:
+  CORRECT: Correct
+  NEEDS_CHANGE: Needs change
+  NOT_SURE: Not sure
+
+# spot-check rates offered on the Shipments page, in percent; the default is the one marked
+spot_check_rates: [0, 10, 25, 50, 100]
+default_spot_check_rate: 25
+
+status_at_ppg_placeholder: Not provided yet (placeholder)

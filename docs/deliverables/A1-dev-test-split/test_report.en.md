@@ -3,7 +3,7 @@
 - **Evidence level**: in-sample
 - **Card colour**: 🟩 Light green (board: [A1](../../../STATUS.md#card-a1))
 - **Compiled on**: 2026-11-03 (task 04). Content is taken from task 03's deliverable; no check was rerun this time.
-- Deliverable description: [README.en.md](README.en.md); results file: [results/summary.md](results/summary.md); Chinese version (authoritative): [test_report.zh.md](test_report.zh.md)
+- Deliverable description: [README.en.md](README.en.md); results file: [results/summary.md](results/summary.md); Chinese version (authoritative): test_report.zh.md (not in the public copy)
 
 ## 1. Claim
 

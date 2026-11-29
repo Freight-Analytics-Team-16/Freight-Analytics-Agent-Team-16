@@ -116,7 +116,7 @@ def main() -> None:
         p40 = bool(re.search(r"EARLIER CLAIM", text)) and bool(re.search(r"PRIOR", text))
         if p40:
             reasons.append("p40_earlier_claim_prior")
-        exp_a = g["expected_recommendation"] != "解析通过检查"
+        exp_a = g["expected_recommendation"] != "\u89e3\u6790\u901a\u8fc7\u68c0\u67e5"
         exp_b = False if (g["failure_mode"] == "understanding_one_amount_two_fees" and not reasons) else (exp_a or bool(reasons))
         # under B, P-40 wording is 'unclear': the claim total is not judged on it
         wrong_b = o["claim_wrong"] and not p40

@@ -3,7 +3,7 @@
 - **Evidence level**: in-sample
 - **Card colour**: changes supported by this report: [B04](../../../STATUS.md#card-b04) 🟨 yellow → 🟩 light green; new cards [U2](../../../STATUS.md#card-u2), [H1](../../../STATUS.md#card-h1), [V5](../../../STATUS.md#card-v5) are 🟩 light green; [D1](../../../STATUS.md#card-d1), [D2](../../../STATUS.md#card-d2), [B05](../../../STATUS.md#card-b05) and new cards [S1](../../../STATUS.md#card-s1), [K1](../../../STATUS.md#card-k1) stay or start 🟨 yellow. No card reaches dark green.
 - **Compiled**: 2026-11-10 (task 10). Aggregates only, no row-level data.
-- Chinese version: [test_report.zh.md](test_report.zh.md)
+- Chinese version: test_report.zh.md (not in the public copy)
 
 ## 1. Claim
 

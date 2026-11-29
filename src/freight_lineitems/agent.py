@@ -145,7 +145,7 @@ def run_agent(session: Session, system_prompt: str, client: anthropic.Anthropic,
     before the record in the first user message. `examples`, `exclude_record_ids` and `shipment_key` are no longer
     read by any tool (task 19 removed find_similar_examples); they stay in the signature for existing callers."""
     user_text = ("Here is one dispute record. Read it and submit your reading with submit_line_items.\n\n" + preamble +
-                 "<dispute_record>\n" + session.llm_input.model_dump_json(indent=1) + "\n</dispute_record>")
+                 "<dispute_record>\n" + session.llm_input.model_dump_json(indent=1, exclude={"spaced_numbers"} if session.llm_input.spaced_numbers is None else None) + "\n</dispute_record>")
     messages: list[dict] = [{"role": "user", "content": [{"type": "text", "text": user_text}]}]
     system = [{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}]
     calls: list[dict] = []
@@ -153,8 +153,10 @@ def run_agent(session: Session, system_prompt: str, client: anthropic.Anthropic,
     try:
         _loop(session, system, client, req_kw, book, examples, exclude_record_ids, shipment_key, messages, calls, events)
     except Exception as e:  # noqa: BLE001 - audit M1: keep attempts and calls made so far; flag explicitly
+        # task 41 (audit N-06): an error that names its stage (pipeline.BudgetCapReached: "budget") records it
+        stage = {"stage": e.stage} if isinstance(getattr(e, "stage", None), str) else {}
         events.append(diag("RUN.MODEL.ERROR", "run", {"error": type(e).__name__, "message": str(e)[:300],
-                                                      "calls_before_error": len(calls)}, "3"))
+                                                      "calls_before_error": len(calls), **stage}, "3"))
     return {"calls": calls, "events": events, "first_user_message": user_text}
 
 

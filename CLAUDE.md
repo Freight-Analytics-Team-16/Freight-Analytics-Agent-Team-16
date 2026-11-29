@@ -14,6 +14,7 @@ CMU Intro to AI client project (Team 16) for PPG. Convert the free-text explanat
 - `Delta`, `Invoice Amount` and `Invoice Dups Removed` are the client's own spreadsheet estimates. They are read and stored only as a baseline for evaluation; no runtime step compares a reading with them, and they never reach the model.
 - Dev/test split lives in data/processed/. Do not read, sample, or inspect the test split during development unless explicitly instructed.
 - Redact personal data (names, emails) before any text is sent to an LLM.
+- No session may open, list, or read `<external annotation folder>/` or any folder under it. Any script that touches the test split is written, not run; the user runs it.
 
 ## Architecture
 - Python 3.12 managed with uv. Plain Python plus the official Anthropic SDK. No agent frameworks (no LangChain or similar).
@@ -28,12 +29,14 @@ CMU Intro to AI client project (Team 16) for PPG. Convert the free-text explanat
 - Commands: `uv run pytest`, `uv add <package>`.
 - Keep changes small and explain what changed and why.
 
-- At the end of every task, copy its reports into `CC-response/` (local, git-ignored) and update `00-索引.md`.
+- At the end of every task, copy its reports into `CC-response/` (local, git-ignored) and update the local index file there.
 
-## 收尾检查
-每个任务结束前都执行：
-1. 卡片内容只改 `docs/status/cards.yaml`，然后运行生成脚本（`sh scratch/status/run.sh`），重新生成中英两版看板；不手改生成的 Markdown。
-2. 卡片变色必须有对应级别的测试报告：浅绿要样本内证据和交付物，深绿要独立样本或人工审核证据且达到事先写定的门槛。
-3. 门槛在跑检验之前写进卡片的完成标准。
-4. 本任务改动了流程结构的，更新 `docs/status/flow_src/` 并用 Archify 重新生成两版流程图。
-5. 最终回报里列出：哪些卡片变了、从什么变成什么、依据哪份测试报告；没有变化写明"状态文件已检查，无变化"。
+## Wrap-up checks
+Before every task ends:
+1. Card content is changed only in `docs/status/cards.yaml`; then the generator script (`sh scratch/status/run.sh`) regenerates both boards (Chinese and English). Generated Markdown is never edited by hand.
+2. A card changes colour only with a test report of the matching level: light green needs in-sample evidence and a deliverable; dark green needs evidence from an independent sample or human review that meets a threshold written down in advance.
+3. The threshold is written into the card's done criteria before the check is run.
+4. A task that changes the structure of the flow updates `docs/status/flow_src/` and regenerates both flow diagrams with Archify.
+5. The final report lists which cards changed, from what to what, and on which test report; with no change it says "status files checked, no change".
+
+(In the public copy of the team repository, `docs/status/cards.yaml`, `scratch/status/` and `docs/status/flow_src/` are left out: they hold the Chinese board. `STATUS.md` and `WORKFLOW.md` are the generated English versions.)

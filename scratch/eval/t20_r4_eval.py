@@ -113,7 +113,7 @@ def event_rows(views_by_run: dict, dock_slot_outside: bool = False) -> list[dict
         p40 = bool(re.search(r"EARLIER CLAIM", U)) and bool(re.search(r"PRIOR", U))
         if p40:
             reasons.append("p40_earlier_claim_prior")
-        exp_a = g["expected_recommendation"] != "解析通过检查"
+        exp_a = g["expected_recommendation"] != "\u89e3\u6790\u901a\u8fc7\u68c0\u67e5"
         exp_b = False if (g["failure_mode"] == "understanding_one_amount_two_fees" and not reasons) else (exp_a or bool(reasons))
         rows.append({"mock_id": g["mock_id"], "part": part, "failure_mode": g["failure_mode"], "explanation": e["record_id"],
                      "A": exp_a or wrong, "B": exp_b or (wrong and not p40), "claim_wrong": wrong, "reasons": reasons,

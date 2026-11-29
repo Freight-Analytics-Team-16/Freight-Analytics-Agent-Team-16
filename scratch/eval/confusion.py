@@ -34,6 +34,7 @@ from freight_lineitems.records import group_explanations  # noqa: E402
 from freight_lineitems.pipeline import finish_batch  # noqa: E402
 from freight_lineitems.schemas import Diagnostic  # noqa: E402
 from freight_lineitems.textprep import normalize  # noqa: E402
+from freight_lineitems.history_sources import NO_HISTORY  # noqa: E402
 
 DEV_RUN, MOCK_RUN = "devFullV12-5d09", "mockR3V12-f0d3"
 GOLD = ROOT / "data" / "interim" / "annotation"
@@ -73,7 +74,7 @@ def system_view(run: str) -> tuple[dict, dict]:
         diags = [Diagnostic(**d) for d in e["judgment"]["diagnostics"] if d["code"] != "SHIP.COPY.SAME_OR_NO_PK"]
         fl = flags_from(diags)
         e["judgment"] = {"flags": fl, **recommend(fl), "diagnostics": [d.model_dump() for d in diags]}
-    ex, ships = finish_batch(rows, ex)
+    ex, ships = finish_batch(rows, ex, prior_history=NO_HISTORY)
     return {e["record_id"]: e for e in ex}, {s["shipment_key"]: s for s in ships}
 
 
@@ -274,7 +275,7 @@ def mock_rows() -> list[dict]:
                 types.add("missed_amount")
             if sv - tv:
                 types.add("extra_amount")
-        positive = g["expected_recommendation"] != "解析通过检查" or wrong
+        positive = g["expected_recommendation"] != "\u89e3\u6790\u901a\u8fc7\u68c0\u67e5" or wrong
         rows.append({"mock_id": g["mock_id"], "failure_mode": g["failure_mode"], "positive": positive, "types": sorted(types),
                      "claim_wrong": wrong, "expected": g["expected_recommendation"], "sent": sent(e, ship),
                      "send_flags": sorted(send_flags(e, ship)), "recommendation": e["judgment"]["recommendation"]})

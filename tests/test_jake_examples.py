@@ -16,6 +16,7 @@ from decimal import Decimal
 import pytest
 
 from freight_lineitems.config import ROOT, RUNS_DIR
+from freight_lineitems.history_sources import NO_HISTORY
 
 from rollup_helpers import C, DAY1, DAY2, DAY3, T, X, codes, expl, roll
 
@@ -75,7 +76,7 @@ def _real_shipments(exp, run_file, dev) -> dict:
         diags = [Diagnostic(**d) for d in r["judgment"]["diagnostics"] if d["code"] != "SHIP.COPY.SAME_OR_NO_PK"]
         fl = flags_from(diags)
         r["judgment"] = {"flags": fl, **recommend(fl), "diagnostics": [d.model_dump() for d in diags]}
-    _, ships = pipeline.finish_batch([r for r in dev if r.shipment_key in keys], sel)
+    _, ships = pipeline.finish_batch([r for r in dev if r.shipment_key in keys], sel, prior_history=NO_HISTORY)
     return {s["sap_bol"]: s for s in ships}
 
 

@@ -28,6 +28,7 @@ from freight_lineitems.disposition import flags_from, recommend
 from freight_lineitems.records import group_explanations, load_dev
 from freight_lineitems.pipeline import shipments_of as rollup_results  # task 20: one shipment path
 from freight_lineitems.schemas import Diagnostic
+from freight_lineitems.history_sources import NO_HISTORY
 
 OUT_ROOT = ROOT / "data" / "interim" / "rollup"
 WITHDRAWN = ("CLAIM.DELTA.", "REC.FIELD.DELTA_", "REC.FIELD.CURRENCY_UNDETERMINED", "DUP.ROW.", "DUP.INVOICE.")
@@ -152,7 +153,7 @@ def main() -> None:
         expl = stored
     colours["explanations"] = Counter(r["judgment"]["recommendation"] for r in expl)
     from freight_lineitems import charge_map
-    ships = rollup_results(expl)
+    ships = rollup_results(expl, prior_history=NO_HISTORY)
     for sh in ships:
         charge_map.annotate(sh)
     colours["shipments"] = Counter(s["recommendation"] for s in ships)
@@ -194,9 +195,9 @@ def main() -> None:
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary, indent=1))
     if n_default == len(ships):
-        print(f"{len(ships)} 票货，每票都有默认总额")
+        print(f"{len(ships)} shipments, every one has a default total")
     else:
-        print(f"{len(ships)} 票货，{len(ships) - n_default} 票没有默认总额")
+        print(f"{len(ships)} shipments, {len(ships) - n_default} without a default total")
         sys.exit(1)
 
 

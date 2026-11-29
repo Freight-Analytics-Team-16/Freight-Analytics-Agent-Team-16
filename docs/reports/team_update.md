@@ -43,7 +43,7 @@ Follow the root [`README.md`](../../README.md):
 2. `uv run pytest -q`: needs no key and no data.
 3. The offline smoke run: `uv run python -m freight_lineitems.offline --input tests/fixtures/smoke/batch.csv --readings tests/fixtures/smoke/readings.json --name smoke`.
 4. With an API key in `.env` and data under `data/` (never committed): `uv run python scratch/autorun/run_sample.py demo --n 10 --seed 1`. This calls the model and costs money.
-5. Review page: `uv run python -m freight_lineitems.review_ui --run <run_id>`.
+5. Review page: `uv run python -m freight_lineitems.review_app --db data/interim/runs/<run_id>/run.sqlite`, then http://127.0.0.1:8766/.
 
 ## Where things are
 

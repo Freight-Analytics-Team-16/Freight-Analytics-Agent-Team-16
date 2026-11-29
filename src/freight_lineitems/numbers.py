@@ -27,6 +27,8 @@ NUM_RE = re.compile(
 )
 WORD_RE = re.compile(r"[A-Z%]+(?:\(S\))?")
 MASK = "\x00"
+# task 43: a span the spaced-number step decided to read as one number (spaced.py)
+FORCED_RE = re.compile(r"(?P<dollar>\$\s?)?(?P<num>\d[\d,]*(?: \d[\d,]*)*(?: ?\.\d+)?|\.\d+)")
 PLACEHOLDER_RE = re.compile(r"\[(?:PERSON|EMAIL|PHONE)_\d+\]")
 
 UNIT_WORDS = set(RULES["number_features"]["unit_words"])
@@ -52,7 +54,37 @@ def _next_word(s: str, j: int) -> str | None:
     return m.group(0) if m and rest[: m.start()].strip(" -.,:;") == "" else None
 
 
-def parse(text: str) -> ParseResult:
+def _number_token(s: str, start: int, end: int, raw_num: str, dollar: str | None, value: Decimal | None = None) -> NumberToken:
+    """One number token at [start, end) of `s`: `raw_num` is its digits part, `dollar` the '$' prefix with its space
+    (None when there is none). `value` replaces the normalised value (task 43: a decimal point written as a space)."""
+    before = s[:start].rstrip(" ")
+    minus = "none"
+    if s[:start].endswith("-"):
+        minus = "adjacent"
+    elif before.endswith("-"):
+        minus = "spaced"
+    trailing_dot = end < len(s) and s[end] == "." and not (end + 1 < len(s) and s[end + 1].isdigit())
+    decimals = len(raw_num.split(".")[1]) if "." in raw_num else 0
+    if value is not None:                       # task 43: a value the spaced-number step fixed; its own decimals
+        decimals = max(0, -value.as_tuple().exponent)
+    nw = _next_word(s, end)
+    ps = before[-1:] if before and not before[-1].isalnum() and before[-1] != MASK else None
+    return NumberToken(
+        id="", raw=s[start:end], span=(start, end),
+        value=value if value is not None else Decimal(raw_num.replace(" ", "").replace(",", "")),
+        digits=re.sub(r"\D", "", raw_num),
+        has_dollar=bool(dollar), dollar_space=bool(dollar) and dollar.endswith(" "),
+        space_merged=" " in raw_num, leading_dot=raw_num.startswith("."), trailing_dot=trailing_dot,
+        decimals=decimals, minus_before=minus, prev_symbol=ps, prev_word=_prev_word(s, start), next_word=nw,
+        unit_hint=nw if nw in UNIT_WORDS else None,
+    )
+
+
+def parse(text: str, forced: list[tuple[int, int, Decimal | None]] | None = None) -> ParseResult:
+    """The number table of `text`. `forced` (task 43, spaced.py): spans that must each become exactly one number
+    token, claimed after dates and before the number pattern runs; the third item, when not None, is the value to
+    use (a decimal point written as a space). Every forced span is a stretch of digit groups separated by spaces,
+    optionally with a '$' prefix; the spaced-number step decided how it is read."""
     s = text
     dates: list[DateToken] = []
     # redaction placeholders ('[PERSON_1]') are claimed up front and never become tokens
@@ -67,30 +99,27 @@ def parse(text: str) -> ParseResult:
         d.id = f"D{i}"
 
     numbers: list[NumberToken] = []
+    for a, b, value in forced or []:
+        m = FORCED_RE.fullmatch(s[a:b])
+        if m is not None:
+            numbers.append(_number_token(s, a, b, m.group("num"), m.group("dollar"), value))
+        elif value is not None and re.fullmatch(r"\$? ?[\d.,]+(?: \$? ?[\d.,]+)+", s[a:b]):
+            # one amount written twice ('69.00 $ 69.00'): one token for the place, with the value code checked
+            d = re.match(r"\$ ?", s[a:b])
+            numbers.append(_number_token(s, a, b, s[a:b][d.end() if d else 0:], d.group(0) if d else None, value))
+        else:
+            raise ValueError(f"forced span {s[a:b]!r} is not digit groups separated by spaces")
+        claimed.append((a, b))
     masked = _mask(s, claimed)
     for m in NUM_RE.finditer(masked):
         raw_num = m.group("num")
         start = m.start("dollar") if m.group("dollar") else m.start("num")
         end = m.end("num")
-        before = s[:start].rstrip(" ")
-        minus = "none"
-        if s[:start].endswith("-"):
-            minus = "adjacent"
-        elif before.endswith("-"):
-            minus = "spaced"
-        trailing_dot = end < len(s) and s[end] == "." and not (end + 1 < len(s) and s[end + 1].isdigit())
-        decimals = len(raw_num.split(".")[1]) if "." in raw_num else 0
-        nw = _next_word(s, end)
-        ps = before[-1:] if before and not before[-1].isalnum() and before[-1] != MASK else None
-        numbers.append(NumberToken(
-            id=f"#{len(numbers) + 1}", raw=s[start:end], span=(start, end),
-            value=Decimal(raw_num.replace(" ", "").replace(",", "")), digits=re.sub(r"\D", "", raw_num),
-            has_dollar=bool(m.group("dollar")), dollar_space=bool(m.group("dollar")) and m.group("dollar").endswith(" "),
-            space_merged=" " in raw_num, leading_dot=raw_num.startswith("."), trailing_dot=trailing_dot,
-            decimals=decimals, minus_before=minus, prev_symbol=ps, prev_word=_prev_word(s, start), next_word=nw,
-            unit_hint=nw if nw in UNIT_WORDS else None,
-        ))
+        numbers.append(_number_token(s, start, end, raw_num, m.group("dollar")))
         claimed.append((start, end))
+    numbers.sort(key=lambda n: n.span)
+    for i, n in enumerate(numbers, 1):
+        n.id = f"#{i}"
 
     # Coverage: every digit must be claimed
     rest = _mask(s, claimed)

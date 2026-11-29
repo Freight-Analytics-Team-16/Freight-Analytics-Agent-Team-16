@@ -117,7 +117,7 @@ def mock_rows(mock_run: str) -> list[dict]:
         p40 = bool(re.search(r"EARLIER CLAIM", text)) and bool(re.search(r"PRIOR", text))
         if p40:
             reasons.append("p40_earlier_claim_prior")
-        exp_a = g["expected_recommendation"] != "解析通过检查"
+        exp_a = g["expected_recommendation"] != "\u89e3\u6790\u901a\u8fc7\u68c0\u67e5"
         exp_b = False if (g["failure_mode"] == "understanding_one_amount_two_fees" and not reasons) else (exp_a or bool(reasons))
         rows.append({"mock_id": g["mock_id"], "failure_mode": g["failure_mode"], "explanation": e["record_id"],
                      "A": b["positive"], "B": exp_b or (b["claim_wrong"] and not p40), "claim_wrong": b["claim_wrong"],

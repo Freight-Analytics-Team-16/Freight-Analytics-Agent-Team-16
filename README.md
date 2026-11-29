@@ -1,5 +1,14 @@
 # freight-lineitems
 
+## Update of 29 November 2026
+
+What is new since Base v1 (the system never takes an amount out of a total by itself, flag types, the review page
+and its claim page, importing an export, digits separated by spaces, the processing ledger, the dictionary and client
+confirmation pages, failures that always reach a person, the test-split plan, local models):
+[PROGRESS_UPDATE.md](PROGRESS_UPDATE.md). What was asked at the client meeting of 29 November:
+[QUESTIONS_FOR_JAKE.md](QUESTIONS_FOR_JAKE.md); the slides:
+[docs/presentations/2026-11-29_ppg_checkin.pptx](docs/presentations/2026-11-29_ppg_checkin.pptx).
+
 ## Base v1 (16 November 2026)
 
 This release is called Base v1. Base v1 = the internal checkpoint `mvp-v1.4` plus the release documents (tag
@@ -11,10 +20,10 @@ This release is called Base v1. Base v1 = the internal checkpoint `mvp-v1.4` plu
 
 ## Earlier documents
 
-- [PROGRESS_UPDATE.md](PROGRESS_UPDATE.md): the milestone progress report (2026-11-15): what the system does, what is built, what changed after the client's answers, assumptions, progress and next steps.
+- [PROGRESS_UPDATE.md](PROGRESS_UPDATE.md): the progress update of 2026-11-29: what is new since the 2026-11-16 team update, the client meeting of 29 November, progress and next steps.
 - [STATUS.md](STATUS.md): the status board, one card per piece of work with its colour and the evidence behind it.
 - [WORKFLOW.md](WORKFLOW.md): the pipeline diagram, with one sentence on what each step does.
-- [QUESTIONS_FOR_JAKE.md](QUESTIONS_FOR_JAKE.md): the questions for the client and his answers (2026-11-13, paraphrased), with what each answer changed.
+- [QUESTIONS_FOR_JAKE.md](QUESTIONS_FOR_JAKE.md): what was asked at the meeting of 2026-11-29 (answers not yet recorded), and the earlier questions with the client's answers (2026-11-13, paraphrased) and what each answer changed.
 
 ## About the project
 
@@ -26,8 +35,82 @@ The system does not decide whether a charge should be paid. Every record goes to
 
 - How it works: [docs/architecture.md](docs/architecture.md)
 - The skill (instructions, tools, examples): [skill/freight-dispute-line-items/](skill/freight-dispute-line-items/README.md)
-- Status board: [STATUS.md](STATUS.md)
-  ([中文](docs/status/project_status.zh.md)); pipeline diagram: [WORKFLOW.md](WORKFLOW.md)
+- Status board: [STATUS.md](STATUS.md) (the Chinese version is not in the public copy); pipeline diagram: [WORKFLOW.md](WORKFLOW.md)
+
+## Use the app: from an OTM export to review
+
+This section is all you need to go from a fresh copy of the repository to reviewing a batch.
+
+**1. Install.** You need Python 3.12 and [uv](https://docs.astral.sh/uv/), on macOS or Linux (name redaction reads
+the system word list `/usr/share/dict/words`). In the repository folder:
+
+```
+uv sync
+```
+
+The first run downloads the spaCy model used for name redaction (about 400 MB).
+
+**2. Configure the model.** By default the text is read by Claude through the Anthropic API. The model and its
+settings are in `config/model.yaml` (`model: claude-sonnet-5-5`). Put your API key in a file named `.env` in the
+repository root, with one line:
+
+```
+ANTHROPIC_API_KEY=<your key>
+```
+
+`.env` is git-ignored and is never committed. The key is never shown, logged or written to any output or export:
+the app only reports whether a key is set. A key set in the environment takes precedence over `.env`.
+
+Each run reserves its estimated cost against a cumulative cap. The cap counts every run in
+`docs/autorun/budget_ledger.jsonl` (usage and API list-price proxy, no text), including the project team's
+development runs. Set your own cap for one start with `FL_BUDGET_CAP_USD=<dollars> uv run freight-app`.
+
+A local model is optional. It runs only on a separate GPU machine, never on the computer that runs the app:
+`FL_LLM_BACKEND=ollama FL_LOCAL_MODEL=<tag> FL_LOCAL_URL=http://<gpu machine>:11434 uv run freight-app`. A server
+address on this computer (localhost, 127.0.0.1) is refused.
+
+**3. Start the app.**
+
+```
+uv run freight-app
+```
+
+Then open http://127.0.0.1:8766/ in a browser. The terminal shows the model that will be used and whether a key was
+found. The app listens on this computer only (127.0.0.1). Use `--port <n>` for another port. Stop it with Ctrl-C.
+
+**4. Import an export.** On the Shipments page, press **Import an export** and choose the AutoPay dispute export
+from OTM (an Excel workbook, `.xlsx`; data on the first sheet, column names in row 1).
+
+- *Check.* The file is checked before anything is processed. A file that is not an `.xlsx` workbook, lacks a
+  required column, or has an amount or date that cannot be read is refused as a whole. The page lists the column
+  and the Excel row of each problem; correct the export and import it again.
+- *Required columns* (the columns a run reads): `SHIPMENT_GID`, `PK`, `Carrier Invoice`, `Descritipion` (sic),
+  `Shipment Amount`, `Carrier`, `Source State`, `Destination State`, `Event Date`, `Reason Code`. `SAP BOL`,
+  `Invoice/Bill ID`, `Source City` and `Destination City` are shown on the review page when present. `Delta`,
+  `Invoice Amount` and `Invoice Dups Removed` are never required; when present they are kept for evaluation only and
+  never used by a run. Every other column is kept as read. If PPG's export renames a column, change its `header` in
+  `config/import.yaml`; no code changes.
+- *Confirm.* The confirmation screen shows the rows, the claims after merging order copies (the same explanation
+  exported once per order), the shipments, the model that will read the text, the estimated time and cost. Nothing
+  is processed until you press **Start processing**.
+- *The same file twice.* A file is recognised by its content (SHA-256). Importing it again does not create a second
+  batch: the page names the batch it is in and when it was imported.
+- *Processing* runs in the background with a progress bar; you can leave the page. If the app is stopped or the
+  computer sleeps, start the app again, open the batch from the Shipments page and press **Resume processing**:
+  only the claims not processed yet are processed, and no claim ever has two results.
+- *Summary.* When processing is done the page shows how many claims were processed, passed (parsed, no flag),
+  flagged, and had no reading (processing failed). Claims with no reading are always in the review queue.
+
+Every export is processed as one complete batch on its own: only claims in this export are compared; claims in
+earlier exports are not compared. The uploaded file is never changed. It is kept, with its hash, in
+`data/interim/imports/<batch>/`, and the results are in `data/interim/runs/<run id>/`. Both folders are git-ignored.
+
+**5. Review.** Press **Open in Shipments**. The Shipments page now shows this batch. Choose the spot-check rate and
+press **Start review**. The review queue holds every flagged claim and every claim with no reading, plus the spot
+check of the parsed ones, and opens the first claim. The **Review** tab shows the queue, the progress and the log.
+Every amount the system shows is a proposal by the parser, not a payment decision; the reviewer's decisions are kept
+in a separate review file (`data/interim/imports/<batch>/review.sqlite`). To review another batch, choose it under
+**Open another batch** on the Shipments page.
 
 ## Requirements
 
@@ -145,10 +228,11 @@ Each run writes to `data/interim/runs/<run_id>/` (git-ignored):
 | `export_review.json` | for reviewers: every dispute with its recommendation and flags |
 | `run_info.json` | run id, counts, `run_record` (git commit, redaction method, skill layout, skill / rules / taxonomy versions, model), ledger entry |
 
-The review page (`uv run python -m freight_lineitems.review_ui --run <run_id>`, English) shows in each invoice header
-the stored shipment result (recommendation, new total, change, other-reading totals, stated amount due, gap,
-shipment reminders; [contract section 2.2](docs/shipment_output_contract.md)). Reviewer decisions recorded there can be
-exported: `uv run python -m freight_lineitems.review_ui --run <run_id> --export-decisions decisions.csv`.
+The review page (`uv run python -m freight_lineitems.review_app --db data/interim/runs/<run_id>/run.sqlite
+[--review-db <file>] [--port 8766]`, English, local only, then open http://127.0.0.1:8766/) lists shipments, claims,
+carriers and orders, shows each claim's reading, its processing block and the shipment ledger, and keeps the review
+queue, decisions and log in a separate review file (the run database is opened read-only). The first review page
+(`review_ui.py`, by invoice) is archived in `archive/review_ui_2026-11/`.
 
 Aggregates of a run:
 
@@ -177,8 +261,8 @@ redacted text, so it is written to a git-ignored folder.
 
    (`open` is the macOS command; on Linux use `xdg-open`.)
 
-The page labels are in Chinese; the three recommendations are 解析通过检查 (`PASSED_CHECKS`), 建议人工审核
-(`HUMAN_REVIEW`) and 建议退回承运商 (`RETURN_SUGGESTED`).
+The page labels are in Chinese; the three recommendations are shown as the Chinese for "passed the checks"
+(`PASSED_CHECKS`), "suggest human review" (`HUMAN_REVIEW`) and "suggest returning to the carrier" (`RETURN_SUGGESTED`).
 
 ## Extend the system
 
@@ -193,7 +277,7 @@ The page labels are in Chinese; the three recommendations are 解析通过检查
 
 | path | content |
 |---|---|
-| `src/freight_lineitems/` | the pipeline: `pipeline.py` (steps, batch runner, `finish_batch`), `agent.py` (loop), `rollup.py` (shipment roll-up, gap, extension points), `charge_map.py` (client names), `shipment_table.py` (client-format table), `offline.py` (run with stored readings), `tools.py`, `checks.py`, `numbers.py`, `textprep.py`, `disposition.py`, `duplicates.py`, `db.py`, `budget.py`, `review_ui.py` |
+| `src/freight_lineitems/` | the pipeline: `pipeline.py` (steps, batch runner, `finish_batch`), `agent.py` (loop), `rollup.py` (shipment roll-up, gap, extension points), `charge_map.py` (client names), `shipment_table.py` (client-format table), `offline.py` (run with stored readings), `tools.py`, `checks.py`, `numbers.py`, `textprep.py`, `disposition.py`, `duplicates.py`, `db.py`, `budget.py`, `ledger.py` (processing ledger), `review_app.py` (review page) |
 | `config/` | `rules.yaml` (flag severities, thresholds), `taxonomy.yaml`, `tax_rules.yaml`, `schema_v1.yaml`, `model.yaml` |
 | `skill/freight-dispute-line-items/` | `SKILL.md`, its README, synthetic examples |
 | `tests/` | pytest suite; `tests/fixtures/smoke/` the synthetic smoke batch |

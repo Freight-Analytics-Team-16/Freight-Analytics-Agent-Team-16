@@ -10,17 +10,17 @@ flowchart LR
     pushback["Receives return<br/>via OTM"]
   end
   subgraph code["Processing (code)"]
-    read["0-1 Read<br/>keep · redact · inject"]
+    read["0-1 Read<br/>import check · keep · redact"]
     nums["2 Number parse<br/>find · number · cover"]
     llminput["Model input<br/>no Delta · notes"]
     tool["4-5 Checks<br/>math · padding · basis"]
-    history["5.5 Copies · roll-up<br/>orders · replace · total"]
+    history["5.5 Roll-up · ledger<br/>orders · proposed · total"]
   end
   subgraph llm["Understanding (LLM)"]
-    understand["3 Read + screen<br/>core + notes · 2 skills"]
+    understand["3 Read + screen<br/>core + notes · 3 skills"]
   end
   subgraph rules["Flags & recommendation (code)"]
-    flags["6a Flags<br/>rules · evidence · → first"]
+    flags["6a Flags<br/>six types · evidence"]
     draft["6c Return draft<br/>reviewer only, never sent"]
     decide["6b Recommendation<br/>passed · human · return suggested"]
   end
@@ -33,9 +33,9 @@ flowchart LR
     catalog["Diagnostics<br/>fixed wording"]
   end
   subgraph reviewer["Reviewer"]
-    review["Review UI (end)<br/>decide · reason"]
+    review["Review page (end)<br/>accept · correct · ledger"]
   end
-  submit -->|"OTM Excel export"| read
+  submit -->|"OTM export, imported"| read
   read -->|"redacted text"| nums
   nums -->|"numbers + diagnostics"| llminput
   llminput -->|"no Delta"| understand
@@ -75,15 +75,15 @@ Boxes are grouped by who does the work. Solid arrows are the forward flow; dashe
 | Step | Who does it | What happens | Card |
 |---|---|---|---|
 | Submit dispute | Carrier | The carrier submits an invoice adjustment with a free-text explanation in the transportation system; we receive it as an Excel export. | none |
-| 0-1 Read | Processing (code) | Code reads each row, keeps it unchanged, redacts names, emails and phone numbers, and marks text that looks like an instruction to the model. | B01 |
+| 0-1 Read | Processing (code) | The reviewer imports the OTM export on the review page (task 42): code checks the whole file first (file type, required columns, amounts and dates; a failing file is refused with its column and row), shows a confirmation summary, then reads each row, keeps it unchanged, redacts names, emails and phone numbers, and marks text that looks like an instruction to the model. A file already imported does not make a second batch; an interrupted batch resumes without reading a claim twice. | B01 |
 | 2 Number parse | Processing (code) | Code finds every number and date in the text, gives each an ID, and checks that every digit is covered. | B02 |
 | Model input | Processing (code) | Code builds the model input from the redacted text and the number table; Delta, carrier and Reason Code are left out. | B04 |
-| 3 Read + screen | Understanding (LLM) | The model reads the text without seeing Delta and says what each numbered amount is (charge type, claimed or not, supporting words); it can only answer through `submit_line_items`. A second, separate model call screens the text for words aimed at an AI system and only adds a flag (task 19). | B04 |
+| 3 Read + screen | Understanding (LLM) | The model reads the text without seeing Delta and says what each numbered amount is (charge type, claimed or not, supporting words); it can only answer through `submit_line_items`. A second, separate model call screens the text for words aimed at an AI system and only adds a flag (task 19). Before the reading, a claim whose text has digits separated by spaces gets one more model call that says how each such place is read (one number, separate amounts, a quantity or reference next to an amount, not money, or undecided); code rebuilds the number table from it and an undecided place goes to a person (task 43). | B04 |
 | 4-5 Checks | Processing (code) | Code checks each submission: every number is accounted for, stated arithmetic holds and quoted words are in the text; a failed check goes back to the model for repair. Nothing is compared with the client's Delta column (task 14). | B07 |
-| 5.5 Copies · roll-up | Processing (code) | Code merges copies of one explanation on several orders (read once, order count kept), then rolls each shipment up: a later explanation of the same charge replaces the earlier one, different charges add up, tax stays on its own line, and every possible duplicate carries the total under the other reading (cross-batch history is optional and not built). | B11 · B08 |
-| 6a Flags | Flags & recommendation (code) | Code turns all diagnostics into flags with one of three severities set in `config/rules.yaml`. | B09 |
-| 6b Recommendation | Flags & recommendation (code) | Code derives one of three recommendations from the flags (passed checks, human review, return suggested); every record goes to a reviewer whatever the recommendation. | B09 |
-| Review UI (end) | Reviewer | The reviewer opens each dispute in a local screen, sees the parse, flags and recommendation, and records a decision with a reason; the screen changes nothing outside our own store. | U2 |
+| 5.5 Roll-up · ledger | Processing (code) | Code merges copies of one explanation on several orders (read once, order count kept), then rolls each shipment up: a later explanation of the same charge replaces the earlier one, different charges add up, tax stays on its own line, and every possible duplicate carries the total under the other reading. The result is also written as a processing ledger: per claim, the amounts it proposes to post (PROCESS) and the earlier amounts it proposes to void (VOID). Every entry is a proposal until a reviewer decides; the system itself posts and voids nothing. | B11 · B08 |
+| 6a Flags | Flags & recommendation (code) | Code turns all diagnostics into flags with one of three severities set in `config/rules.yaml`. Every flag a person must look at has one of six review types (no reading, suspected malicious, model unsure, two possible readings, missing, inconsistent), a plain reason and the places it points at (`config/flag_types.yaml`). | B09 |
+| 6b Recommendation | Flags & recommendation (code) | Code derives one of three recommendations from the flags (passed checks, human review, return suggested); every record goes to a reviewer whatever the recommendation. A failure of any kind (model error, refusal, cut-off answer, no submission, failed preparation or database write) becomes a flag that sends the claim to a person; nothing is dropped, and a run that stores fewer claims or shipments than came in fails. | B09 |
+| Review page (end) | Reviewer | The reviewer opens a local page: lists of shipments, claims, carriers and orders, and a claim page with the carrier text, the parser's reading, the proposed processing and the shipment ledger. They accept the reading or correct it; the decision goes to a separate review file, and the run itself is never changed. | U2 |
 
 ## Side steps
 
@@ -99,10 +99,14 @@ Boxes are grouped by who does the work. Solid arrows are the forward flow; dashe
 | SKILL.md + notes | Knowledge assets & data | The procedure the model follows: a core `SKILL.md` plus topic notes in `reference/` that code picks by the text's features; every business concept is generated from `config/rules.yaml` `concepts` (the examples in the repository are synthetic). | B05 |
 | Code table | Knowledge assets & data | The table of charge codes with their names and known phrasings (`config/taxonomy.yaml`). | C3 |
 | Tools · tax | Knowledge assets & data | The tools the model may call (charge-code lookup, calculator, uncertainty report) and the tax-rate table used by the checks and shown in the tax topic note (`config/tax_rules.yaml`). | B06 |
-| 7 Parse store | Knowledge assets & data | Each run is saved to SQLite and JSON with the parse (facts) kept apart from flags and recommendations (judgments); the downstream export contains only readings that passed the checks; the per-shipment table in the client's format is written by the roll-up replay. | B10 |
+| 7 Parse store | Knowledge assets & data | Each run is saved to SQLite and JSON with the parse (facts) kept apart from flags and recommendations (judgments); the shipment output carries the roll-up, the client-format table and the processing ledger. | B10 |
 | rules.yaml | Knowledge assets & data | The settings that decide flag severity, the roll-up thresholds and the recommendation order (`config/rules.yaml`). | C2 |
-| Diagnostics | Knowledge assets & data | Fixed explanatory wording for every diagnostic code, shown to the reviewer and used in return drafts. | C1 |
+| Diagnostics | Knowledge assets & data | Fixed explanatory wording for every diagnostic code, and every word the review page shows with its definition (`config/review_terms.yaml`, `config/flag_types.yaml`). The same definitions make the page's dictionary and the confirmation page sent to the client. | C1 |
+
+## Before a run
+
+Before the one run on the held-out test split, a readiness check (`scratch/final/readiness_check.py`) runs on the same commit and environment, in four layers that stop at the first failure: the run script's own refusal conditions; this machine (dependencies, redaction, configuration, disk, budget); the model (one tiny call, or the local server's probe and model digest); and a trial run of 12 public synthetic claims through the whole flow. It prints `READY` or `NOT READY` with the reason, and never reads the test split.
 
 ## Source
 
-The diagram is generated from [`docs/status/flow_src/pipeline_flow.en.workflow.json`](docs/status/flow_src/pipeline_flow.en.workflow.json) by [`build_workflow_md.py`](docs/status/flow_src/build_workflow_md.py) in the same folder; how to change it is in [`docs/status/flow_src/README.md`](docs/status/flow_src/README.md). An interactive version exists in Chinese only: `docs/status/pipeline_flow.zh.html` (download it and open it in a browser). Longer notes per step (why each step is designed this way) are in [`docs/architecture.md`](docs/architecture.md).
+The diagram is generated from `docs/status/flow_src/pipeline_flow.en.workflow.json` (not in the public copy) by `build_workflow_md.py` (not in the public copy) in the same folder; how to change it is in `docs/status/flow_src/README.md` (not in the public copy). An interactive version exists in Chinese only: `docs/status/pipeline_flow.zh.html` (download it and open it in a browser). Longer notes per step (why each step is designed this way) are in [`docs/architecture.md`](docs/architecture.md).

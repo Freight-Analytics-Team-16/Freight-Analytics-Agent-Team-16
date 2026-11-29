@@ -3,7 +3,7 @@
 - **Evidence level**: in-sample
 - **Card colour**: 🟨 yellow (board: [B04](../../../STATUS.md#card-b04), [D1](../../../STATUS.md#card-d1), [D2](../../../STATUS.md#card-d2))
 - **Compiled**: 2026-11-10 (task 09). Numbers from `scratch/autorun/acceptance_summary.py`; acceptance package entry `docs/autorun/acceptance/README.zh.md`.
-- Chinese version: [test_report.zh.md](test_report.zh.md)
+- Chinese version: test_report.zh.md (not in the public copy)
 
 ## 1. Claim
 

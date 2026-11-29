@@ -10,16 +10,18 @@ removing a field without updating the document fails here. No model call, no rea
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta
 import re
 from pathlib import Path
 
 import pytest
 
-from freight_lineitems import pipeline, rollup
+from freight_lineitems import ledger, pipeline, rollup
 from freight_lineitems.agent import Session
 from freight_lineitems.config import RULES
 from freight_lineitems.offline import run_offline
 from freight_lineitems.records import load_csv
+from freight_lineitems.history_sources import NO_HISTORY
 
 from helpers import L, N, S, record
 
@@ -104,7 +106,7 @@ def outputs(tmp_path, monkeypatch):
     reaches every conditional field."""
     records = load_csv(FIX / "batch.csv", prefix="smoke")
     readings = {f"smoke#r{k}": v for k, v in json.loads((FIX / "readings.json").read_text()).items()}
-    _, _, _, out = run_offline(records, readings, "contract", tmp_path)
+    _, _, _, out = run_offline(records, readings, "contract", tmp_path, prior_history=NO_HISTORY)
     rec_out = [json.loads(x) for x in (out / "records.jsonl").read_text().splitlines()]
     ship_out = [json.loads(x) for x in (out / "shipments.jsonl").read_text().splitlines()]
 
@@ -113,21 +115,47 @@ def outputs(tmp_path, monkeypatch):
     c1 = record("DETENTION $40.00", "40", rid="syn#c3", shipment="S2", invoice="I2", pk=None)       # two copies, no PK
     c2 = record("DETENTION $40.00", "40", rid="syn#c4", shipment="S2", invoice="I2", pk=None)
     d = record("LIFTGATE $10.00", "10", rid="syn#c5", shipment="S3", invoice="I3", pk="P5")        # model not run
-    for i, r in enumerate((a, b, c1, c2, d)):
+    g = record("BALANCE DUE $ 1 250.00", "1250", rid="syn#c8", shipment="S5", invoice="I5", pk="P8")   # task 43: spaced digits
+    for i, r in enumerate((a, b, c1, c2, d, g)):
         r.row_number = i + 1
+    one_number = {"readings": {"S1": {"id": "S1", "category": "ONE_NUMBER", "not_money_kind": None, "parts": None,
+                                      "evidence_phrase": "BALANCE DUE $ 1 250.00", "reason": "thousands"}},
+                  "errors": {}, "calls": [], "error": None}
+    g_prep = pipeline.apply_spaced(pipeline.prepare(g), one_number)
     screening = {"result": {"addressed_to_system": False, "quote": None, "kind": None}, "quote_found": None,
                  "calls": [], "error": None}
     results = [_read(pipeline.prepare(a), _liftgate("LIFTGATE"), screening),
                _read(pipeline.prepare(b), _liftgate("LIFTGATE CHARGE")),
                _read(pipeline.prepare(c1), S([N("#1", codes=["DETENTION_STORAGE.DRIVER_DETENTION"], ev="DETENTION")],
                                              [L("#1", label="DETENTION")])),
-               _read(pipeline.prepare(d), None)]
+               _read(pipeline.prepare(d), None),
+               _read(g_prep, S([N("#1", kind="UNSPECIFIED_AMOUNT", ev="BALANCE DUE")], [L("#1")]))]
     # a shipment flag lowered by `subsumption` (no shipment flag is listed there today): the two optional flag keys
     monkeypatch.setitem(RULES["subsumption"], "SHIP.ROLLUP.SUPERSEDED_SAME_CHARGE", ["SHIP.ROLLUP.ORDER_TIED"])
-    results, ships = pipeline.finish_batch([a, b, c1, c2, d], results,
-                                           relation_suggestions={"S1": [{"line": "x", "free": {"form": 1}}]})
+    results, ships = pipeline.finish_batch([a, b, c1, c2, d, g], results,
+                                           relation_suggestions={"S1": [{"line": "x", "free": {"form": 1}}]}, prior_history=NO_HISTORY)
     rec_out += json.loads(json.dumps(results, default=str))
     ship_out += json.loads(json.dumps(ships, default=str))
+    # task 25: a replacement flag lowered by rules.yaml rollup.notify_on_supersede = false (the two optional flag keys)
+    e = record("LIFTGATE $15.00", "15", rid="syn#c6", shipment="S4", invoice="I4", pk="P6")
+    f = record("LIFTGATE $18.00", "18", rid="syn#c7", shipment="S4", invoice="I4", pk="P7")
+    e.row_number, f.row_number = 6, 7
+    f.event_date = e.event_date + timedelta(days=1) if e.event_date else datetime(2022, 3, 2)
+    monkeypatch.setitem(RULES["rollup"], "notify_on_supersede", False)
+    _, ships2 = pipeline.finish_batch([e, f], [_read(pipeline.prepare(e), _liftgate("LIFTGATE")),
+                                               _read(pipeline.prepare(f), _liftgate("LIFTGATE"))], prior_history=NO_HISTORY)
+    ship_out += json.loads(json.dumps(ships2, default=str))
+    # task 40: a suggestion (the same charge a day later with rollup.same_charge_later = add: both count, the
+    # relation is a flag and a suggestion)
+    g = record("LIFTGATE $15.00", "15", rid="syn#c8", shipment="S5", invoice="I5", pk="P8")
+    h = record("LIFTGATE $18.00", "18", rid="syn#c9", shipment="S5", invoice="I5", pk="P9")
+    g.row_number, h.row_number = 8, 9
+    h.event_date = g.event_date + timedelta(days=1)
+    monkeypatch.setitem(RULES["rollup"], "same_charge_later", "add")
+    _, ships3 = pipeline.finish_batch([g, h], [_read(pipeline.prepare(g), _liftgate("LIFTGATE")),
+                                               _read(pipeline.prepare(h), _liftgate("LIFTGATE"))], prior_history=NO_HISTORY)
+    assert ships3[0]["suggestions"] and ships3[0]["new_total"] == "133.00"
+    ship_out += json.loads(json.dumps(ships3, default=str))
     return rec_out, ship_out
 
 
@@ -143,7 +171,7 @@ def test_shipment_output_fields_equal_the_contract(outputs):
     _, ships = outputs
     assert any(s["other_readings"] for s in ships)
     assert any("severity_before_subsumption" in f for s in ships for f in s["flags"])
-    assert all(s["schema_version"] == rollup.SHIPMENT_SCHEMA_VERSION for s in ships)
+    assert all(s["schema_version"] == ledger.SHIPMENT_SCHEMA_VERSION for s in ships)   # task 30: the output layer sets the version (1.3 since task 32)
     check_contract("shipment_output_contract.md", ships)
 
 

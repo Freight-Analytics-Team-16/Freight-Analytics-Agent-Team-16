@@ -12,7 +12,7 @@ estimate, used only as a baseline in evaluation).
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 
@@ -41,6 +41,7 @@ class Ctx:
     origin_state: str | None
     destination_state: str | None
     event_date: datetime | None
+    spaced: list = field(default_factory=list)   # task 43: decisions of the spaced-number step (spaced.decisions)
 
 
 @dataclass
@@ -485,10 +486,11 @@ def check_submission(ctx: Ctx, sub: Submission) -> tuple[list[RepairError], list
                         "province": prov}, "4"))
 
     # ---- numbers and line items: reviewer hints
-    for j in counted:
-        tok = table.get(j.id)
-        if tok and tok.space_merged:
-            rec.append(diag("NUM.JUDGMENT.SPACE_MERGED_IN_CLAIM", f"numbers/{j.id}", {"id": j.id, "raw": tok.raw}, "4"))
+    # task 43: digits separated by spaces are classified before the reading (spaced.py); NUM.JUDGMENT.SPACE_MERGED_IN_CLAIM
+    # is no longer raised. A reading that treats such a place against its decision goes to a person.
+    if ctx.spaced:
+        from freight_lineitems.spaced import disagreements
+        rec += disagreements(ctx.spaced, by_id)
     for k, li in enumerate(sub.line_items):
         path = f"line_items/{k}"
         j = by_id.get(li.amount_ref) if li.amount_ref else None

@@ -7,7 +7,13 @@ explanation of a batch and returns one result per shipment (SHIPMENT_GID, shown 
 one path. Definitions of the business terms live in `config/rules.yaml` `concepts`; this page cites them by id. All
 examples are synthetic. Nothing here says whether a charge should be paid.
 
-Version: `schema_version` = `shipment-output-1.0` (the reading output carries `reading-output-1.0`). A field is only
+Wording (task 31): the review page, the dictionary page and every client document call one carrier explanation a
+**claim**. The field names here keep the older word: `explanation`, `explanations`, `expl_id` and codes such as
+`SHIP.HISTORY.REPEATED_EXPLANATION` mean the same thing as "claim" on the page. No field was renamed.
+
+Version: `schema_version` = `shipment-output-1.4` (the reading output carries `reading-output-1.2`; both were 1.0
+before task 28 added the review fields of section 8.1, and 1.1 before task 30 added the processing ledger of section
+8.2; the shipment output became 1.3 in task 32 for the `ledger[].state` field task 31 added). Task 40 raised it to 1.4 for `suggestions`. A field is only
 added in a minor version; a field whose meaning changes gets a new major version.
 
 ## 1. Where the output is
@@ -29,7 +35,7 @@ Example used below: shipment `S1`, Shipment Amount $150.00, two explanations on 
 
 | field | meaning | values | example |
 |---|---|---|---|
-| `schema_version` | version of this contract | string | `shipment-output-1.0` |
+| `schema_version` | version of this contract | string | `shipment-output-1.4` |
 | `shipment_key`, `sap_bol` | the shipment and its SAP BOL (display) | text | `S1`, null |
 | `original_amount` | the original freight amount (Shipment Amount) | decimal string or null | `150.00` |
 | `explanations[]` | the shipment's explanations in roll-up order (Event Date, then row) with `expl_id`, `event_date`, `first_row`, `n_rows`, `n_orders`, `usable`, `recommendation`, and the three gap numbers of that explanation (section 3) | list | `a`, `b` |
@@ -44,6 +50,7 @@ Example used below: shipment `S1`, Shipment Amount $150.00, two explanations on 
 | `prior_history` | cross-batch history (section 5.1): `{status, items, source}` | `status` one of `FOUND`, `CHECKED_NONE`, `NOT_PROVIDED` | `{NOT_PROVIDED, [], null}` |
 | `relation_undecided` | the shipment has a rule-7 event (relation code cannot decide) | bool | false |
 | `relation_suggestions` | suggestions passed in for rule-7 relations (section 5.2), copied as given | list | `[]` |
+| `suggestions` | (1.4, task 40) the relations whose other reading leaves counted lines out, as suggestions only: `suggestion_id`, `key` (flag code and line ids, stable under recomputation), `event`, `flag`, `review_type`, `strength` (`STRICT`: same wording and amounts entered within `rollup.duplicate_window_minutes`; `POSSIBLE`), `strength_label`, `claim`, `claim_no`, `removes` (line ids), `ledger_entry`, `amount` (the change of the total if confirmed), `reason`, `counted` (always `false`: no total includes a suggestion; a reviewer confirms it on the review page) | list | `[]` |
 | `flags[]` | the shipment's own flags (`SHIP.ROLLUP.*`, `SHIP.GAP.*`) with severity and evidence | list | `SHIP.GAP.MULTI_EXPLANATION` (info) |
 | `shipment_flags_recommendation` | the recommendation from the shipment's own flags alone | `PASSED_CHECKS`, `HUMAN_REVIEW`, `RETURN_SUGGESTED` | `PASSED_CHECKS` |
 | `recommendation` | the worst of the explanations' recommendations and the shipment's own | same | `PASSED_CHECKS` |
@@ -63,9 +70,11 @@ Example used below: shipment `S1`, Shipment Amount $150.00, two explanations on 
 | `added_by_code` | rule 6a counted the BALANCE DUE amount although the reading did not | false |
 | `client_name`, `edi_candidates`, `reference_names`, `coverage_class` | display columns from `config/charge_map.yaml` (client's Addenda B names) | `SORT,SEGREGATE & STACKING CHG` |
 
-### 2.2 What the review page reads (task 20b)
+### 2.2 What the review page reads (task 20b; the page described here is archived)
 
-The review page (`review_ui.py`, section 6) lists invoices; each invoice header shows the stored result of its
+Since task 30 the review page is `review_app.py` (start: `python -m freight_lineitems.review_app --db <run.sqlite>`);
+it reads the same stored result and, from version 1.2, its ledger (section 8.2). The first page described below,
+`review_ui.py`, is archived in `archive/review_ui_2026-11/`. It listed invoices; each invoice header shows the stored result of its
 shipment, read from `run.sqlite` `shipment_result.result` (the same object as the shipment's line in
 `shipments.jsonl`) by `review_ui.shipment_header`. The page copies these fields unchanged and computes no total and
 no recommendation of its own:
@@ -151,11 +160,24 @@ Each has an interface, a default implementation and tests (`tests/test_rollup_t2
 ### 5.1 Cross-batch history (`prior_history`)
 
 `rollup.PriorHistory.lookup(shipment_key) -> {status, items, source}`, passed to `pipeline.finish_batch(...,
-prior_history=...)`. Default `NoPriorHistory`: every shipment is `NOT_PROVIDED`. `DictPriorHistory` (tests, or an
+prior_history=...)`. Since task 31 the argument is required in `finish_batch` and `shipments_of` (no default; a
+missing one is an error): the run's own source, `history_sources.StoredHistory` (restored from a stored run's
+results, for the offline replay and the review page) or `history_sources.NO_HISTORY` (`NoPriorHistory`: every
+shipment is `NOT_PROVIDED`). `run_batch` without a history passes `NO_HISTORY`, and its recomputation after a failed
+database write (`write_outputs`) uses the same history and relation suggestions. `DictPriorHistory` (tests, or an
 export of earlier runs): `FOUND` with the items, or `CHECKED_NONE`. The three states are never collapsed:
-`NOT_PROVIDED` means nothing is known and must never be shown as "no earlier claim". Today the state is reported only;
-it changes no total and no recommendation. Next step: a source that reads earlier runs' `shipments.jsonl`, and a rule
-for `FOUND` (for example, an explanation whose `earlier_claim_quote` is set but whose shipment is `CHECKED_NONE`).
+`NOT_PROVIDED` means nothing is known and must never be shown as "no earlier claim".
+
+Task 25 section 3.3: `ResultsHistory` builds the history from earlier exports' stored results
+(`ResultsHistory.from_runs([run ids, oldest first])`). Each item is one earlier explanation: `export`, `explanation`,
+`event_date`, `text_key`, `replacement_word`, `lines[]` (`number_id`, `amount`, `codes`, `label`, `key`, `is_tax`).
+The default total stays this export's; the relations raise `SHIP.HISTORY.*` flags (`rules.yaml`), each with its other
+reading: `REPEATED_EXPLANATION` (same wording and Event Date: exported again; other reading leaves it out),
+`REPLACES_EARLIER_EXPORT` (same charge, the text has a replacement word, `rules.yaml` `history.replacement_words`;
+follows `rollup.notify_on_supersede`), `SAME_CHARGE_EARLIER_EXPORT` (same charge, no such word; other reading nets the
+earlier amount off) and `REPLACEMENT_WITHOUT_EARLIER` (a replacement word but no earlier line of that charge in this
+export or the history; also raised with `NOT_PROVIDED`). Within one export a replacement word makes rule 2 supersede
+even when `rollup.same_charge_later` is `add`.
 
 ### 5.2 Relation suggestions (`relation_suggestions`)
 
@@ -174,9 +196,10 @@ total. A possible history-reading skill would fill it; a reviewer would see both
 
 ## 6. Reviewer feedback (`reviewer_decision`)
 
-The review page (`python -m freight_lineitems.review_ui --run <run>`) appends one row per reviewer action; it never
-updates or deletes. Export: `python -m freight_lineitems.review_ui --run <run> --export-decisions decisions.csv`
-(`db.export_reviewer_decisions`). Columns, in this order:
+The first review page (`review_ui.py`, archived in `archive/review_ui_2026-11/` by task 30) appended one row per
+reviewer action to this table and never updated or deleted. The current page (`review_app.py`) keeps decisions,
+corrections and its append-only log in a separate review file (`review_store.py`) and does not write this table;
+`db.export_reviewer_decisions` still exports whatever the table holds. Columns, in this order:
 
 | column | meaning |
 |---|---|
@@ -201,6 +224,12 @@ Uses: candidates for a reference answer (after filtering), flag precision per co
 `taxonomy_layout`, `screening_enabled`, `model`, `reading_schema_version`, `shipment_schema_version`, and any
 `FL_*` environment overrides. `pipeline_run.code_version` in SQLite holds the short commit.
 
+`run_info.json` `counts` (task 30): `claims_in` and `shipments_in` (explanations and shipments in the input),
+`claims_stored` and `shipments_stored` (in `run.sqlite`), `missing_claims`, `missing_shipments`,
+`stored_after_write_failure` (explanations stored in a minimal form because their full write failed; they carry
+RUN.MODEL.ERROR with stage `database write` and parse status `WRITE_FAILED`), and `ok`. When `ok` is false the run
+raises `pipeline.CountCheckFailed` after writing everything, so the script exits non-zero and names what is missing.
+
 ## 8. Every field, and which ones are stable (task 23)
 
 Every field of a shipment result (`shipments.jsonl`, `run.sqlite` `shipment_result.result`) to the second level,
@@ -213,7 +242,7 @@ the contract; `prior_history.items[]` holds what the history source returned.
 <!-- fields:start -->
 | field | class | present | meaning |
 |---|---|---|---|
-| `schema_version` | stable | always | `shipment-output-1.0` |
+| `schema_version` | stable | always | `shipment-output-1.4` (task 40: `suggestions`; 1.3 from task 32: `ledger[].state`; 1.2 from task 30; 1.1 from task 28; runs before it carry `shipment-output-1.0`) |
 | `shipment_key` | stable | always | SHIPMENT_GID |
 | `sap_bol` | stable | always | SAP BOL for display, or null |
 | `original_amount` | stable | always | section 2 |
@@ -245,6 +274,9 @@ the contract; `prior_history.items[]` holds what the history source returned.
 | `lines[].edi_candidates` | stable | always | section 2.1 |
 | `lines[].reference_names` | stable | always | section 2.1 |
 | `lines[].coverage_class` | stable | always | section 2.1 |
+| `lines[].handling` | stable | always (since 1.2) | section 8.2: `PROCESSED` (status COUNTED or SUPERSEDED) or `CONTEXT` (NOT_COUNTED) |
+| `lines[].reason` | stable | always (since 1.2) | section 8.2: `added`, `credit` or `covered` |
+| `lines[].what` | stable | always (since 1.2) | the reading's kind of this number, or null |
 | `default_change` | stable | always | section 2 |
 | `new_total` | stable | always | section 2 |
 | `complete` | stable | always | section 2 |
@@ -268,10 +300,30 @@ the contract; `prior_history.items[]` holds what the history source returned.
 | `prior_history.source` | stable | always | name of the history source, or null |
 | `relation_undecided` | stable | always | section 2 |
 | `relation_suggestions` | stable | always; free-form items | section 5.2 |
+| `suggestions` | stable | always (since 1.4; task 40); may be empty | one item per relation whose other reading leaves counted lines out. No total includes a suggestion |
+| `suggestions[].suggestion_id` | diagnostic | every item | `S1`, `S2`, ... in the order found; renumbered by a recomputation |
+| `suggestions[].key` | stable | every item | flag code, a vertical bar, the sorted line ids of `removes`: the same suggestion after a recomputation |
+| `suggestions[].event` | diagnostic | every item | the event of `other_readings` it comes from |
+| `suggestions[].flag` | stable | every item | the flag code of the relation |
+| `suggestions[].review_type` | stable | every item | the review type of that flag (null when a switch lowered the flag to info) |
+| `suggestions[].strength` | stable | every item | `STRICT` (same wording and counted amounts as an earlier claim, entered within `rollup.duplicate_window_minutes`) or `POSSIBLE` |
+| `suggestions[].strength_label` | diagnostic | every item | the words of review_terms.yaml for the strength |
+| `suggestions[].claim` | stable | every item | the claim (explanation id) the relation was found on (the later one) |
+| `suggestions[].claim_no` | diagnostic | every item | its place on the shipment, from 1 |
+| `suggestions[].removes` | stable | every item | line ids that would leave the total if a reviewer confirmed |
+| `suggestions[].ledger_entry` | stable | every item | the PROCESS entries of those lines |
+| `suggestions[].amount` | stable | every item | change of the total if confirmed (minus the amounts of `removes`) |
+| `suggestions[].reason` | diagnostic | every item | the sentence a reviewer reads |
+| `suggestions[].counted` | stable | every item | always `false` in the stored output |
 | `flags` | stable | always | the shipment's own flags |
 | `flags[].code` | stable | always | flag code |
 | `flags[].severity` | stable | always | `attention`, `return`, `info` |
 | `flags[].evidence` | stable | always | one evidence object per finding |
+| `flags[].review_type` | stable | always (since 1.1) | section 8.1; null for info |
+| `flags[].reason` | stable | always (since 1.1) | section 8.1; null for info |
+| `flags[].targets` | stable | always (since 1.1) | section 8.1 |
+| `flags[].review_claim` | stable | always (since 1.2) | section 8.2: list of the later claims a flag about two claims belongs to; empty for other flags |
+| `flags[].ledger_entry` | stable | always (since 1.2) | section 8.2: list of the ledger entry ids the flag is about |
 | `flags[].unconfigured` | diagnostic | always | the code is missing from `rules.yaml` (shown as attention) |
 | `flags[].origin` | diagnostic | always | `CODE_RULE` or `MODEL_REPORTED` |
 | `flags[].paths` | diagnostic | always | where in the record the findings point |
@@ -279,6 +331,71 @@ the contract; `prior_history.items[]` holds what the history source returned.
 | `flags[].review_group` | diagnostic | always | display group (`rules.yaml` `review_groups`), or null |
 | `flags[].severity_before_subsumption` | diagnostic | if `rules.yaml` `subsumption` lowered the flag (no shipment flag is listed there today) | severity before |
 | `flags[].subsumed_by` | diagnostic | if lowered as above | the codes that lowered it |
+| `flags[].severity_before_switch` | diagnostic | if `rules.yaml` `rollup.notify_on_supersede` is false and lowered a replacement flag (task 25) | severity before |
+| `flags[].switch` | diagnostic | if lowered as above | the switch and its value |
 | `shipment_flags_recommendation` | stable | always | section 2 |
 | `recommendation` | stable | always | section 2 |
+| `ledger` | stable | always (since 1.2) | section 8.2: opening row, then the entries claim by claim |
+| `ledger[].entry_id` | stable | always | `L0` (opening) , `L1`, ...; unique in the shipment |
+| `ledger[].row` | stable | opening row only | `OPENING` |
+| `ledger[].complete` | stable | opening row only | false when a claim has no usable reading (rule 8; same as `complete`) |
+| `ledger[].claims_without_reading` | stable | opening row only | those claims; they have no entry |
+| `ledger[].claim` | stable | always | the claim whose processing block holds the entry; null on the opening row |
+| `ledger[].action` | stable | always | `PROCESS` or `VOID`; null on the opening row |
+| `ledger[].amount` | stable | always | effect on the balance, signed (credit negative; a VOID is the opposite of what it voids) |
+| `ledger[].line_id` | stable | always | the line processed or voided |
+| `ledger[].number_id` | stable | always | its number id |
+| `ledger[].charge` | stable | always | its internal codes |
+| `ledger[].voids_entry` | stable | always | VOID only: the PROCESS entry it voids |
+| `ledger[].trigger` | stable | always | VOID only: `same_charge`, `ratio`, `tax_follows` (`reviewer` only on the review page) |
+| `ledger[].flag` | stable | always | flag code of the entry, or null |
+| `ledger[].event` | stable | always | roll-up event id, or null |
+| `ledger[].by_code` | stable | always | the roll-up counted it although the model did not (`lines[].added_by_code`) |
+| `ledger[].by_reviewer` | stable | always | false in pipeline output (the review page sets it) |
+| `ledger[].running_change` | stable | always | change from the original amount after this entry |
+| `ledger[].balance` | stable | always | original amount plus `running_change`; null when the original amount is missing |
+| `ledger[].state` | stable | always (since 1.3; task 31) | `PROPOSED` on every PROCESS and VOID entry the pipeline writes; null on the opening row. The review page shows `ACCEPTED` or `CHANGED` on top of it once the entry's claim has a reviewer decision; the stored output never holds those |
+| `ledger_complete` | stable | always (since 1.2) | false when the roll-up result cannot be written as PROCESS and VOID entries |
+| `ledger_problems` | stable | always (since 1.2) | the rule that prevents it, one sentence each (empty when complete) |
 <!-- fields:end -->
+
+### 8.1 Review fields on shipment flags (task 28)
+
+Each shipment flag carries `review_type`, `reason` and `targets` exactly as an explanation's flag does
+(`docs/reading_output_contract.md` section 7). On a shipment flag every target names its explanation
+(`targets[].explanation`, the claim) and, when the place is a line, the shipment line (`targets[].line_id`) or the
+number (`targets[].number_id`). A flag lowered to info by `rollup.notify_on_supersede = false` keeps its targets and
+has `review_type` and `reason` null. The shipment table (CSV) has no new column; its `REMINDERS` row is unchanged.
+
+
+### 8.2 The processing ledger (task 30, version 1.2)
+
+`src/freight_lineitems/ledger.py` rewrites the roll-up result as a journal; the roll-up decides nothing new. Each
+number of a claim is either **processed** (posted to the shipment's ledger from that claim) or **context** (in the
+text, not posted). Each claim has a processing block of entries, of two kinds only: `PROCESS` posts one of its
+amounts; `VOID` cancels an amount an earlier claim posted. A later claim that replaces an earlier one does not change
+the earlier entry: its block gets a VOID (before its own PROCESS entries). Conversion: COUNTED -> PROCESS in its claim;
+SUPERSEDED -> PROCESS in its claim and VOID in the claim of `replaced_by` (trigger `tax_follows` for a tax line, else
+`same_charge` or `ratio` from the event's flag); NOT_COUNTED (rule 6a) -> context, reason `covered`, no entry; a
+claim without a usable reading -> no entry, and the opening row says the ledger is incomplete.
+
+Properties (tested; also checked on every development shipment): the last balance equals `new_total` (the last
+`running_change` equals `default_change`); every VOID voids exactly one earlier, not yet voided PROCESS of the same
+shipment with the opposite amount; the lines with a PROCESS that is not voided are exactly the COUNTED lines; the
+same input gives the same bytes. When a roll-up result cannot be written this way, `ledger_complete` is false and
+`ledger_problems` names the rule; the stored totals remain the ones to show.
+
+Flags about two claims (`SUPERSEDED_SAME_CHARGE`, `RATIO_SUPERSEDED`, `RATIO_FOR_REVIEW`, `RATIO_ADDED`,
+`SAME_AMOUNT_EARLIER`, `RELATION_UNDECIDED`, `ORDER_TIED`, `ECHO_OF_HISTORY_AMOUNT`, `TAX_PARTLY_ORPHANED`,
+`SAME_CHARGE_ADDED`) name in `review_claim` the later claim(s) that triggered them: that is where a reviewer handles
+them. Both new flag fields are lists because a flag groups every finding of its code on the shipment. `targets` are
+unchanged. Field values are configuration keys; the labels people see are in `config/review_terms.yaml`. The
+shipment table (CSV, JSON) has no new column. In SQLite, `shipment_result.ledger_complete` and
+`shipment_line.handling` / `reason` / `what` are new columns (null in databases written before 1.2;
+`db.add_missing_columns` adds them when an older database is opened).
+
+**Proposed, not done (task 31).** Every PROCESS and VOID the pipeline writes is a proposal (`state` PROPOSED): the
+system voids nothing and posts nothing by itself. The totals are those of the proposal under the rules' default
+reading; the other reading is shown as before. A reviewer accepts the claim (the page shows `ACCEPTED`) or corrects it
+(entries the correction made or changed show `CHANGED`). `state` was added in task 31 without a new `schema_version`;
+task 32 raised the version to `shipment-output-1.3` for it, before the freeze.

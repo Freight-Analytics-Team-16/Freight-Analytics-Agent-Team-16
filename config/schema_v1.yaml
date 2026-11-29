@@ -1,37 +1,37 @@
-# schema v1（任务 09 S1，由 v0 定稿）：机器可读版。人读说明见 06_research_schema_report.zh.md 第 C 部分。
-# 状态：v1 定稿；仍带 [待 Jake] 的字段先按假设实现。不含任何真实数据。
+# schema v1 (task 09 S1, finalized from v0): machine-readable version. Human-readable notes are in Part C of 06_research_schema_report.zh.md.
+# Status: v1 finalized; fields still marked [pending Jake] are implemented on assumptions for now. Contains no real data.
 #
-# 字段属性
-#   type      TEXT | INTEGER | DECIMAL(金额，存字符串，不用浮点) | BOOLEAN | TIMESTAMP | DATE | JSON | ENUM[...]
-#   readers   reviewer = 审核员 | downstream = 下游系统 | audit = 我们自己的审计和评估 | model = 模型输入
-#             （model 只出现在输入字段上；模型输入一律不含 Delta，决定 3.1）
-#   source    excel = Excel 原样 | code = 代码推算 | model = 模型判断 | reviewer = 审核员决定
-#   nullable  false | true | 条件说明
-#   pending   [待 Jake Jn] / [待讨论] / [建议，待确认] 标记，编号对应决定记录第 8 节
+# Field attributes
+#   type      TEXT | INTEGER | DECIMAL(amount, stored as a string, no floating point) | BOOLEAN | TIMESTAMP | DATE | JSON | ENUM[...]
+#   readers   reviewer = reviewer | downstream = downstream system | audit = our own audit and evaluation | model = model input
+#             (model appears only on input fields; model input never contains Delta, decision 3.1)
+#   source    excel = verbatim from Excel | code = derived by code | model = model judgment | reviewer = reviewer decision
+#   nullable  false | true | description of the condition
+#   pending   [pending Jake Jn] / [to be discussed] / [suggested, to be confirmed] tags; numbers refer to section 8 of the decision record
 #
-# 层次（决定 2、3.9、4.5）
-#   raw       Excel 原样，只追加不修改
-#   fact      事实层：我们对原文的解析结果。下游只能读 parse_run.status = PASSED_CHECKS 的那一次
-#   judgment  判断层：标识、推荐颜色、退回草稿
-#   human     审核员的决定
-#   process   过程与留痕：批次、运行、每次尝试、模型的陈述
+# Layers (decisions 2, 3.9, 4.5)
+#   raw       verbatim from Excel, append-only, never modified
+#   fact      fact layer: our parse of the source text. Downstream may read only the run with parse_run.status = PASSED_CHECKS
+#   judgment  judgment layer: flags, recommended color, return drafts
+#   human     reviewer decisions
+#   process   process and audit trail: batches, runs, each attempt, model statements
 schema_id: freight-lineitems-schema-v1
 version: v1
 date: '2026-11-10'
 storage:
   engine: SQLite
-  status: 定（任务 09 S1）
-  note: 单文件、本地、git-ignored（data/ 下）；不对外提供服务（决定 1.3 不设计 API）。JSON 从表结构导出。
+  status: decided (task 09 S1)
+  note: 'Single file, local, git-ignored (under data/); no external service (decision 1.3: no API is designed). JSON is exported from the table structure.'
 tables:
   import_batch:
     layer: process
-    purpose: 每读入一次 Excel 记一批。跨批次比较、"第一份"指向之前批次、复现都要靠它。
+    purpose: One batch is recorded for each Excel import. Cross-batch comparison, pointing "the first copy" to earlier batches, and reproducibility all depend on it.
     primary_key:
     - batch_id
     columns:
       batch_id:
         type: TEXT
-        meaning: 批次编号
+        meaning: Batch ID
         readers:
         - audit
         - reviewer
@@ -39,28 +39,28 @@ tables:
         nullable: false
       source_file_name:
         type: TEXT
-        meaning: 读入的文件名
+        meaning: Name of the imported file
         readers:
         - audit
         source: excel
         nullable: false
       source_file_sha256:
         type: TEXT
-        meaning: 文件内容哈希；同一文件重复读入时据此识别
+        meaning: Hash of the file content; used to recognize the same file imported again
         readers:
         - audit
         source: code
         nullable: false
       sheet_name:
         type: TEXT
-        meaning: 工作表名
+        meaning: Worksheet name
         readers:
         - audit
         source: excel
         nullable: false
       imported_at:
         type: TIMESTAMP
-        meaning: 读入时间
+        meaning: Import time
         readers:
         - audit
         - reviewer
@@ -68,21 +68,21 @@ tables:
         nullable: false
       row_count:
         type: INTEGER
-        meaning: 数据行数
+        meaning: Number of data rows
         readers:
         - audit
         source: code
         nullable: false
       loader_version:
         type: TEXT
-        meaning: 读入代码版本（git commit）
+        meaning: Version of the import code (git commit)
         readers:
         - audit
         source: code
         nullable: false
   pipeline_run:
     layer: process
-    purpose: 对一个批次跑一遍流程。记录所有会影响结果的版本，以及对照实验的分组。
+    purpose: One pass of the pipeline over one batch. Records every version that can affect results, and the arm of the controlled experiment.
     primary_key:
     - run_id
     foreign_keys:
@@ -90,42 +90,42 @@ tables:
     columns:
       run_id:
         type: TEXT
-        meaning: 运行编号
+        meaning: Run ID
         readers:
         - audit
         source: code
         nullable: false
       batch_id:
         type: TEXT
-        meaning: 处理的批次
+        meaning: Batch processed
         readers:
         - audit
         source: code
         nullable: false
       started_at:
         type: TIMESTAMP
-        meaning: 开始时间
+        meaning: Start time
         readers:
         - audit
         source: code
         nullable: false
       finished_at:
         type: TIMESTAMP
-        meaning: 结束时间
+        meaning: End time
         readers:
         - audit
         source: code
-        nullable: 运行中为空
+        nullable: null while running
       code_version:
         type: TEXT
-        meaning: 代码版本
+        meaning: Code version
         readers:
         - audit
         source: code
         nullable: false
       taxonomy_version:
         type: TEXT
-        meaning: 费用代码表与别名表版本
+        meaning: Version of the charge code table and alias table
         readers:
         - audit
         - downstream
@@ -133,64 +133,63 @@ tables:
         nullable: false
       rules_version:
         type: TEXT
-        meaning: rules.yaml 版本
+        meaning: rules.yaml version
         readers:
         - audit
         source: code
         nullable: false
       diagnostics_catalog_version:
         type: TEXT
-        meaning: 诊断目录版本
+        meaning: Diagnostics catalog version
         readers:
         - audit
         source: code
         nullable: false
       prompt_version:
         type: TEXT
-        meaning: SKILL.md 内容哈希
+        meaning: Content hash of SKILL.md
         readers:
         - audit
         source: code
         nullable: false
       model_id:
         type: TEXT
-        meaning: 模型 ID
+        meaning: Model ID
         readers:
         - audit
         source: code
         nullable: false
       experiment_arm:
         type: ENUM[MAIN, WITH_DELTA, WITH_HISTORY, SECOND_PARSE, NO_GUARDRAILS]
-        meaning: 对照实验分组；正式流程为 MAIN
+        meaning: Controlled-experiment arm; MAIN for the production pipeline
         readers:
         - audit
         source: code
         nullable: false
       max_repair_rounds:
         type: INTEGER
-        meaning: 强制检查不通过时允许回给模型的次数
+        meaning: Number of times the model may be sent back when mandatory checks fail
         readers:
         - audit
         source: code
         nullable: false
       max_delta_feedback_rounds:
         type: INTEGER
-        meaning: 不一致时回给模型的次数（用户 11-10 定：1 次，配置项）
+        meaning: 'Number of times the model is sent back on an inconsistency (decided by the user on 11-10: 1 time, configurable)'
         readers:
         - audit
         source: code
         nullable: false
       model_settings:
         type: JSON
-        meaning: 模型、思考模式、effort、缓存设置（config/model.yaml）
+        meaning: Model, thinking mode, effort, cache settings (config/model.yaml)
         readers:
         - audit
         source: code
         nullable: false
   source_row:
     layer: raw
-    purpose: Excel 每一行原样保留，带来源批次和行号。只追加不修改。所有列都存成读入时的字符串， 作为一切推算的证据（读者：审计）。这是"没有读者的字段不放"的唯一例外：原样保留本身就是需求。 Invoice Dups Removed 只在这里原样保存，任何推算都不用它（决定
-      4.6）。
+    purpose: 'Every Excel row is kept verbatim, with its source batch and row number. Append-only, never modified. All columns are stored as the strings read at import, as the evidence for every derivation (reader: audit). This is the only exception to "no field without a reader": keeping the row verbatim is itself the requirement. Invoice Dups Removed is stored verbatim only here, and no derivation uses it (decision 4.6).'
     primary_key:
     - source_row_id
     foreign_keys:
@@ -201,21 +200,21 @@ tables:
     columns:
       source_row_id:
         type: TEXT
-        meaning: 批次编号 + 行号
+        meaning: Batch ID + row number
         readers:
         - audit
         source: code
         nullable: false
       batch_id:
         type: TEXT
-        meaning: 所属批次
+        meaning: Batch it belongs to
         readers:
         - audit
         source: code
         nullable: false
       row_number:
         type: INTEGER
-        meaning: Excel 行号（含表头时的实际行号）
+        meaning: Excel row number (the actual row number, counting the header row)
         readers:
         - audit
         - reviewer
@@ -223,7 +222,7 @@ tables:
         nullable: false
       raw_columns:
         type: JSON
-        meaning: 全部原始列，键为原始列名（含拼写 Descritipion），值为原样字符串；空单元格存 null
+        meaning: All original columns, keyed by original column name (including the misspelling Descritipion), values as verbatim strings; empty cells stored as null
         readers:
         - audit
         source: excel
@@ -254,21 +253,21 @@ tables:
         - Event Date
       row_fingerprint:
         type: TEXT
-        meaning: 稳定业务列（含 PK）的哈希，用来识别"之前批次导出过的同一行又被导出一次"。 不含 Dispute Status（shipment 层面的最新状态，导出之间会变）和 Invoice Dups Removed（不可用）
+        meaning: Hash of the stable business columns (including PK), used to recognize "the same row from an earlier batch exported again". Excludes Dispute Status (the latest shipment-level status, which changes between exports) and Invoice Dups Removed (unusable)
         readers:
         - audit
         source: code
         nullable: false
-        pending: '[建议，待确认] 依赖 J1、J3：能否拿到行的稳定来源编号或版本号'
+        pending: '[suggested, to be confirmed] depends on J1, J3: whether a stable source ID or version number for rows can be obtained'
   shipment:
     layer: fact
-    purpose: 票货。审核界面发票总览的基本信息、国家与距离、CO 金额占比的分母都挂在这里。
+    purpose: Shipment. Holds the basic information for the invoice overview in the review UI, countries and distance, and the denominator of the CO amount share.
     primary_key:
     - shipment_gid
     columns:
       shipment_gid:
         type: TEXT
-        meaning: 票货编号
+        meaning: Shipment ID
         readers:
         - reviewer
         - downstream
@@ -277,7 +276,7 @@ tables:
         nullable: false
       carrier_id:
         type: TEXT
-        meaning: 承运商代码；不进模型输入
+        meaning: Carrier code; not included in model input
         readers:
         - reviewer
         - downstream
@@ -286,21 +285,21 @@ tables:
         nullable: false
       sap_bol:
         type: TEXT
-        meaning: 提单号，审核员据此调单据（A1）
+        meaning: Bill of lading number; the reviewer uses it to pull documents (A1)
         readers:
         - reviewer
         source: excel
-        nullable: 原始为空时为空
+        nullable: null when the source value is empty
       origin_city:
         type: TEXT
-        meaning: 起点城市
+        meaning: Origin city
         readers:
         - reviewer
         source: excel
         nullable: true
       origin_state:
         type: TEXT
-        meaning: 起点省州
+        meaning: Origin state/province
         readers:
         - reviewer
         - model
@@ -308,14 +307,14 @@ tables:
         nullable: true
       destination_city:
         type: TEXT
-        meaning: 终点城市
+        meaning: Destination city
         readers:
         - reviewer
         source: excel
         nullable: true
       destination_state:
         type: TEXT
-        meaning: 终点省州
+        meaning: Destination state/province
         readers:
         - reviewer
         - model
@@ -323,7 +322,7 @@ tables:
         nullable: true
       origin_country:
         type: ENUM[CA, US, OTHER, UNKNOWN]
-        meaning: 从起点省州推出；不用 US/CAN 栏（决定 4.3）
+        meaning: Derived from the origin state/province; the US/CAN column is not used (decision 4.3)
         readers:
         - reviewer
         - downstream
@@ -331,7 +330,7 @@ tables:
         nullable: false
       destination_country:
         type: ENUM[CA, US, OTHER, UNKNOWN]
-        meaning: 从终点省州推出
+        meaning: Derived from the destination state/province
         readers:
         - reviewer
         - downstream
@@ -339,31 +338,31 @@ tables:
         nullable: false
       shipment_amount:
         type: DECIMAL
-        meaning: 计划运费（Shipment Amount），CO 金额占比的分母
+        meaning: Planned freight charge (Shipment Amount), the denominator of the CO amount share
         readers:
         - reviewer
         - downstream
         source: excel
         nullable: false
-        pending: '[待 Jake J2] 是否为运费全额、是否含燃油'
+        pending: '[pending Jake J2] whether it is the full freight charge, whether it includes fuel'
       planned_distance:
         type: DECIMAL
-        meaning: OTM 计划里程
+        meaning: OTM planned mileage
         readers:
         - reviewer
         source: excel
-        nullable: 数据里没有该列时为空
-        pending: '[待 Jake J9]'
+        nullable: null when the data has no such column
+        pending: '[pending Jake J9]'
       straight_line_km:
         type: DECIMAL
-        meaning: 城市中心点直线距离，本地计算（决定 6.6）
+        meaning: Straight-line distance between city center points, computed locally (decision 6.6)
         readers:
         - reviewer
         source: code
-        nullable: 距离功能实现前、或城市无法定位时为空
+        nullable: null before the distance feature is implemented, or when a city cannot be located
       first_seen_batch_id:
         type: TEXT
-        meaning: 首次出现的批次
+        meaning: Batch in which it first appeared
         readers:
         - reviewer
         - audit
@@ -371,7 +370,7 @@ tables:
         nullable: false
   carrier_invoice:
     layer: fact
-    purpose: 承运商发票。审核界面的列表单位（决定 6.1），发票内查重的范围。
+    purpose: Carrier invoice. The list unit of the review UI (decision 6.1), and the scope of within-invoice duplicate checks.
     primary_key:
     - carrier_invoice_id
     foreign_keys:
@@ -382,14 +381,14 @@ tables:
     columns:
       carrier_invoice_id:
         type: TEXT
-        meaning: 承运商代码 + 发票号（不同承运商可能重号）
+        meaning: Carrier code + invoice number (different carriers may reuse the same number)
         readers:
         - audit
         source: code
         nullable: false
       carrier_id:
         type: TEXT
-        meaning: 承运商
+        meaning: Carrier
         readers:
         - reviewer
         - downstream
@@ -397,16 +396,16 @@ tables:
         nullable: false
       carrier_invoice_no:
         type: TEXT
-        meaning: 承运商发票号（Carrier Invoice）
+        meaning: Carrier invoice number (Carrier Invoice)
         readers:
         - reviewer
         - downstream
         source: excel
         nullable: false
-        pending: '[待 Jake J1] 开发集上与票货一一对应，含义待确认'
+        pending: '[pending Jake J1] one-to-one with shipments on the dev set; meaning to be confirmed'
       shipment_gid:
         type: TEXT
-        meaning: 所属票货
+        meaning: Shipment it belongs to
         readers:
         - reviewer
         - downstream
@@ -414,7 +413,7 @@ tables:
         nullable: false
   bill_record:
     layer: fact
-    purpose: 账单记录（PK）。同一笔争议可能挂在多个 PK 下（第 B2 部分），审核员要能拿 PK 回 OTM 查找。
+    purpose: Bill record (PK). The same dispute may sit under several PKs (Part B2); the reviewer must be able to take a PK back to OTM to look it up.
     primary_key:
     - pk
     foreign_keys:
@@ -423,7 +422,7 @@ tables:
     columns:
       pk:
         type: TEXT
-        meaning: PK 原值（开发集上恒等于前缀 + Invoice/Bill ID）
+        meaning: Original PK value (on the dev set always equal to a prefix + Invoice/Bill ID)
         readers:
         - reviewer
         - audit
@@ -438,31 +437,30 @@ tables:
         nullable: false
       pk_date:
         type: DATE
-        meaning: 编号前 8 位推出的日期
+        meaning: Date derived from the first 8 digits of the ID
         readers:
         - reviewer
         - audit
         source: code
-        nullable: 前 8 位不是日期时为空
-        pending: '[待 Jake J1] 这个日期代表什么'
+        nullable: null when the first 8 digits are not a date
+        pending: '[pending Jake J1] what this date represents'
       carrier_invoice_id:
         type: TEXT
-        meaning: 所属承运商发票
+        meaning: Carrier invoice it belongs to
         readers:
         - audit
         source: code
         nullable: false
       shipment_gid:
         type: TEXT
-        meaning: 所属票货
+        meaning: Shipment it belongs to
         readers:
         - audit
         source: excel
         nullable: false
   dispute:
     layer: fact
-    purpose: 我们理解的一笔争议，审核员逐笔处理的单位。同一批次里每一行原始行对应一笔争议；"除 PK 外全部相同"的行 各自是独立争议，用标识互相指向（决定 5.3），不合并。之后批次里重新导出的同一行（row_fingerprint 相同） 不新建争议，只在 dispute_source_row
-      里加一条关联。
+    purpose: A dispute as we understand it; the unit the reviewer handles one by one. Within one batch each source row corresponds to one dispute; rows that are "identical except for PK" are each a separate dispute, pointing to each other via flags (decision 5.3), and are not merged. The same row re-exported in a later batch (same row_fingerprint) does not create a new dispute; only a link is added in dispute_source_row.
     primary_key:
     - dispute_id
     foreign_keys:
@@ -473,7 +471,7 @@ tables:
     columns:
       dispute_id:
         type: TEXT
-        meaning: 争议编号
+        meaning: Dispute ID
         readers:
         - reviewer
         - downstream
@@ -482,14 +480,14 @@ tables:
         nullable: false
       first_source_row_id:
         type: TEXT
-        meaning: 第一次见到它的原始行
+        meaning: Source row in which it was first seen
         readers:
         - audit
         source: code
         nullable: false
       shipment_gid:
         type: TEXT
-        meaning: 票货
+        meaning: Shipment
         readers:
         - reviewer
         - downstream
@@ -497,7 +495,7 @@ tables:
         nullable: false
       carrier_invoice_id:
         type: TEXT
-        meaning: 承运商发票
+        meaning: Carrier invoice
         readers:
         - reviewer
         - downstream
@@ -505,32 +503,32 @@ tables:
         nullable: false
       pk:
         type: TEXT
-        meaning: 账单记录
+        meaning: Bill record
         readers:
         - reviewer
         - audit
         source: excel
-        nullable: 原始 PK 为空时为空（开发集 33.8%）
+        nullable: null when the source PK is empty (33.8% of the dev set)
       event_time:
         type: TIMESTAMP
-        meaning: Event Date；只作同一票货内的排序，不当作提交时间
+        meaning: Event Date; used only for ordering within the same shipment, not as the submission time
         readers:
         - reviewer
         - downstream
         - audit
         source: excel
         nullable: false
-        pending: '[待 Jake J3] 来源与时区'
+        pending: '[pending Jake J3] source and time zone'
       description_sha256:
         type: TEXT
-        meaning: 原文哈希，确认原文未被改动
+        meaning: Hash of the source text, confirming the source text was not altered
         readers:
         - audit
         source: code
         nullable: false
       description_redacted:
         type: TEXT
-        meaning: 脱敏后的文字；模型只看到它
+        meaning: Redacted text; the only thing the model sees
         readers:
         - model
         - audit
@@ -538,37 +536,37 @@ tables:
         nullable: false
       n_redactions:
         type: INTEGER
-        meaning: 脱敏替换的个数
+        meaning: Number of redaction replacements
         readers:
         - audit
         source: code
         nullable: false
       invoice_amount:
         type: DECIMAL
-        meaning: Invoice Amount（= 运费 + 本行 Delta，不是发票合计）。任务 14 C2：客户的 Excel 估算，只作评估基线，运行时不读
+        meaning: 'Invoice Amount (= freight charge + this row''s Delta, not the invoice total). Task 14 C2: the client''s Excel estimate, used only as an evaluation baseline, not read at runtime'
         readers:
         - reviewer
         - audit
         source: excel
         nullable: false
-        pending: '[待 Jake J2]'
+        pending: '[pending Jake J2]'
       delta:
         type: DECIMAL
-        meaning: Delta。任务 14 C1、C2：客户的 Excel 估算，只作评估基线；运行时不读，不进模型输入
+        meaning: 'Delta. Task 14 C1, C2: the client''s Excel estimate, used only as an evaluation baseline; not read at runtime, not included in model input'
         readers:
         - audit
         source: excel
         nullable: true
       invoice_dups_removed:
         type: DECIMAL
-        meaning: Invoice Dups Removed。任务 14 C2：客户的 Excel 估算（每票货只留一行），只作评估基线
+        meaning: 'Invoice Dups Removed. Task 14 C2: the client''s Excel estimate (one row kept per shipment), used only as an evaluation baseline'
         readers:
         - audit
         source: excel
         nullable: true
       n_rows:
         type: INTEGER
-        meaning: 这条说明合并了几行原始记录（任务 14 / T12-02）
+        meaning: Number of source rows this description merges (task 14 / T12-02)
         readers:
         - reviewer
         - audit
@@ -576,7 +574,7 @@ tables:
         nullable: false
       n_orders:
         type: INTEGER
-        meaning: 订单数：这条说明的各行里不同的非空 PK 个数（任务 14 / T12-02）。0 = 没有 PK
+        meaning: 'Number of orders: count of distinct non-empty PKs across the rows of this description (task 14 / T12-02). 0 = no PK'
         readers:
         - reviewer
         - downstream
@@ -584,16 +582,16 @@ tables:
         nullable: false
       currency:
         type: TEXT
-        meaning: ISO 4217 币种，本笔争议所有金额共用
+        meaning: ISO 4217 currency, shared by all amounts of this dispute
         readers:
         - reviewer
         - downstream
         source: code
         nullable: false
-        pending: '[待 Jake J4]'
+        pending: '[pending Jake J4]'
       currency_basis:
         type: ENUM[DERIVED_FROM_COUNTRY, SOURCE_FIELD, FIXED_USD]
-        meaning: 币种怎么来的。任务 14 C6：客户确认全部按 USD，现在只能是 FIXED_USD
+        meaning: 'How the currency was determined. Task 14 C6: the client confirmed everything is in USD, so it can currently only be FIXED_USD'
         readers:
         - reviewer
         - downstream
@@ -601,7 +599,7 @@ tables:
         nullable: false
       reason_code:
         type: TEXT
-        meaning: 原 Reason Code；只用于冲突提示和统计，不进模型输入
+        meaning: Original Reason Code; used only for conflict hints and statistics, not included in model input
         readers:
         - downstream
         - audit
@@ -609,22 +607,22 @@ tables:
         nullable: true
       content_key:
         type: TEXT
-        meaning: (票货, event_time, 规范化文字) 的哈希；合并订单副本的键，不含 PK、Delta、承运商发票号（任务 14 / T12-02）
+        meaning: Hash of (shipment, event_time, normalized text); the key for merging order copies, excludes PK, Delta and carrier invoice number (task 14 / T12-02)
         readers:
         - audit
         source: code
         nullable: false
       copy_rank:
         type: INTEGER
-        meaning: 在同一 content_key 的副本里排第几（1 = 第一份）；批次内按 Excel 行号排（行号总存在，PK 有 33.8% 为空）
+        meaning: Rank among the copies with the same content_key (1 = the first copy); within a batch ordered by Excel row number (the row number always exists, PK is empty for 33.8%)
         readers:
         - reviewer
         - audit
         source: code
-        nullable: 没有副本时为空
+        nullable: null when there are no copies
       created_in_batch_id:
         type: TEXT
-        meaning: 新建它的批次
+        meaning: Batch that created it
         readers:
         - reviewer
         - audit
@@ -632,7 +630,7 @@ tables:
         nullable: false
       row_number:
         type: INTEGER
-        meaning: 原始行号（一行一笔争议，决定 5.3）
+        meaning: Source row number (one row, one dispute, decision 5.3)
         readers:
         - reviewer
         - audit
@@ -640,7 +638,7 @@ tables:
         nullable: false
   dispute_source_row:
     layer: raw
-    purpose: 争议与原始行的关联。一笔争议可以在多个批次的导出里出现。
+    purpose: Link between disputes and source rows. A dispute can appear in the exports of several batches.
     primary_key:
     - dispute_id
     - source_row_id
@@ -650,14 +648,14 @@ tables:
     columns:
       dispute_id:
         type: TEXT
-        meaning: 争议
+        meaning: Dispute
         readers:
         - audit
         source: code
         nullable: false
       source_row_id:
         type: TEXT
-        meaning: 原始行
+        meaning: Source row
         readers:
         - audit
         - reviewer
@@ -665,16 +663,16 @@ tables:
         nullable: false
       link_type:
         type: ENUM[FIRST_SEEN, RE_EXPORTED, ORDER_COPY]
-        meaning: 第一次出现，还是之后批次重新导出；ORDER_COPY = 同一说明的另一行（另一个订单，任务 14 / T12-02 合并副本）
+        meaning: First appearance, or re-exported in a later batch; ORDER_COPY = another row of the same description (another order, copy merged in task 14 / T12-02)
         readers:
         - reviewer
         - audit
         source: code
         nullable: false
-        pending: '[建议，待确认]'
+        pending: '[suggested, to be confirmed]'
   number_token:
     layer: fact
-    purpose: 代码切出的数字表（确定性，每笔争议一份）。模型只引用编号，审核界面按 span 高亮。
+    purpose: Number table split out by code (deterministic, one per dispute). The model only cites IDs; the review UI highlights by span.
     primary_key:
     - dispute_id
     - token_id
@@ -683,14 +681,14 @@ tables:
     columns:
       dispute_id:
         type: TEXT
-        meaning: 争议
+        meaning: Dispute
         readers:
         - audit
         source: code
         nullable: false
       token_id:
         type: TEXT
-        meaning: '''#1'' 数字、''D1'' 日期、''?1'' 认不出的数字区域'
+        meaning: '''#1'' number, ''D1'' date, ''?1'' unrecognized number region'
         readers:
         - model
         - reviewer
@@ -699,7 +697,7 @@ tables:
         nullable: false
       token_type:
         type: ENUM[NUMBER, DATE, UNRECOGNIZED]
-        meaning: 类型
+        meaning: Type
         readers:
         - model
         - audit
@@ -707,7 +705,7 @@ tables:
         nullable: false
       raw:
         type: TEXT
-        meaning: 原文写法（含 $ 和空格）
+        meaning: How it is written in the source text (including $ and spaces)
         readers:
         - model
         - reviewer
@@ -715,7 +713,7 @@ tables:
         nullable: false
       span_start:
         type: INTEGER
-        meaning: 在脱敏文字里的起点
+        meaning: Start position in the redacted text
         readers:
         - reviewer
         - audit
@@ -723,7 +721,7 @@ tables:
         nullable: false
       span_end:
         type: INTEGER
-        meaning: 终点
+        meaning: End position
         readers:
         - reviewer
         - audit
@@ -731,15 +729,15 @@ tables:
         nullable: false
       value:
         type: DECIMAL
-        meaning: 标准化数值
+        meaning: Normalized numeric value
         readers:
         - model
         - audit
         source: code
-        nullable: UNRECOGNIZED 和 DATE 为空
+        nullable: null for UNRECOGNIZED and DATE
       features:
         type: JSON
-        meaning: has_dollar、space_merged、leading_dot、decimals、minus_before、prev_symbol、unit_hint 等写法特征（沿用原型 NumberToken）
+        meaning: Writing features such as has_dollar, space_merged, leading_dot, decimals, minus_before, prev_symbol, unit_hint (carried over from the prototype NumberToken)
         readers:
         - model
         - audit
@@ -747,7 +745,7 @@ tables:
         nullable: false
   parse_run:
     layer: process
-    purpose: 一笔争议在一次运行里的解析。用状态字段区分通过和没通过（决定 3.9）；下游只读 PASSED_CHECKS。
+    purpose: Parse of one dispute in one run. A status field distinguishes passed from not passed (decision 3.9); downstream reads only PASSED_CHECKS.
     primary_key:
     - parse_run_id
     foreign_keys:
@@ -757,28 +755,28 @@ tables:
     columns:
       parse_run_id:
         type: TEXT
-        meaning: 编号
+        meaning: ID
         readers:
         - audit
         source: code
         nullable: false
       run_id:
         type: TEXT
-        meaning: 所属运行
+        meaning: Run it belongs to
         readers:
         - audit
         source: code
         nullable: false
       dispute_id:
         type: TEXT
-        meaning: 争议
+        meaning: Dispute
         readers:
         - audit
         source: code
         nullable: false
       status:
         type: ENUM[PASSED_CHECKS, FAILED_CHECKS, NO_SUBMISSION, NO_FINAL_SUBMISSION, ERROR, NOT_RUN]
-        meaning: 最终提交是否通过全部强制检查
+        meaning: Whether the final submission passed all mandatory checks
         readers:
         - downstream
         - reviewer
@@ -787,7 +785,7 @@ tables:
         nullable: false
       delta_consistency:
         type: ENUM[MATCH_FIRST, MATCH_AFTER_REVISION, MISMATCH_MODEL_INSISTED, MISMATCH_RETRIES_EXHAUSTED, NO_ANCHOR, NOT_EVALUATED]
-        meaning: 整笔主张与 Delta 是否一致、怎么到的这一步；不一致交审核员判断（决定 3.2）；NO_ANCHOR = Delta 为 0，不算一致也不算不一致（用户 11-10 定）
+        meaning: Whether the whole claim agrees with Delta, and how it got there; inconsistencies are left to the reviewer to judge (decision 3.2); NO_ANCHOR = Delta is 0, counted as neither consistent nor inconsistent (decided by the user on 11-10)
         readers:
         - reviewer
         - audit
@@ -795,7 +793,7 @@ tables:
         nullable: false
       n_attempts:
         type: INTEGER
-        meaning: 尝试次数
+        meaning: Number of attempts
         readers:
         - reviewer
         - audit
@@ -803,31 +801,31 @@ tables:
         nullable: false
       first_attempt_id:
         type: TEXT
-        meaning: 第一次尝试（界面上可见）
+        meaning: First attempt (visible in the UI)
         readers:
         - reviewer
         - audit
         source: code
-        nullable: NO_SUBMISSION 时为空
+        nullable: null for NO_SUBMISSION
       final_attempt_id:
         type: TEXT
-        meaning: 最终采用的尝试
+        meaning: Attempt finally used
         readers:
         - downstream
         - reviewer
         - audit
         source: code
-        nullable: NO_SUBMISSION 时为空
+        nullable: null for NO_SUBMISSION
       reused_from_parse_run_id:
         type: TEXT
-        meaning: 保留字段，本版不用：每条记录（含副本）都独立经过模型（任务 09 第 1 节第 3 条）
+        meaning: 'Reserved field, not used in this version: every record (copies included) goes through the model independently (task 09 section 1 item 3)'
         readers:
         - audit
         source: code
-        nullable: 未沿用时为空
+        nullable: null when not reused
   parse_attempt:
     layer: process
-    purpose: 模型的每一次尝试。全部保留（决定 3.2）。
+    purpose: Every attempt by the model. All are kept (decision 3.2).
     primary_key:
     - attempt_id
     foreign_keys:
@@ -838,21 +836,21 @@ tables:
     columns:
       attempt_id:
         type: TEXT
-        meaning: 编号
+        meaning: ID
         readers:
         - audit
         source: code
         nullable: false
       parse_run_id:
         type: TEXT
-        meaning: 所属解析
+        meaning: Parse it belongs to
         readers:
         - audit
         source: code
         nullable: false
       attempt_no:
         type: INTEGER
-        meaning: 第几次
+        meaning: Ordinal number of the attempt
         readers:
         - reviewer
         - audit
@@ -860,29 +858,29 @@ tables:
         nullable: false
       llm_input:
         type: JSON
-        meaning: 本次给模型的输入原样（不含 Delta；第二次起含"不一致"反馈）
+        meaning: The input given to the model in this attempt, verbatim (no Delta; from the second attempt on, includes the "inconsistent" feedback)
         readers:
         - audit
         source: code
         nullable: false
       feedback_given:
         type: TEXT
-        meaning: 代码给模型的反馈原文（"不一致，不一定是你错了"），不含 Delta 的值
+        meaning: Verbatim text of the feedback code gives the model ("inconsistent; this does not necessarily mean you were wrong"), without the Delta value
         readers:
         - audit
         - reviewer
         source: code
-        nullable: 第一次为空
+        nullable: null on the first attempt
       raw_submission:
         type: JSON
-        meaning: 模型提交原样
+        meaning: Model submission, verbatim
         readers:
         - audit
         source: model
-        nullable: 没有提交时为空
+        nullable: null when there is no submission
       response_type:
         type: ENUM[FIRST, REVISED, INSISTED]
-        meaning: 第一次 / 修改了 / 坚持原读法
+        meaning: First / revised / kept the original reading
         readers:
         - reviewer
         - audit
@@ -890,31 +888,31 @@ tables:
         nullable: false
       claimed_total:
         type: DECIMAL
-        meaning: 模型写出的整笔主张金额（以编号引用，代码取值）
+        meaning: Total claim amount written by the model (cited by ID, value taken by code)
         readers:
         - reviewer
         - audit
         source: model
-        nullable: 没有提交时为空
+        nullable: null when there is no submission
       counted_sum:
         type: DECIMAL
-        meaning: 代码按"计入本次主张"的数字算出的和
+        meaning: Sum computed by code over the numbers marked "counted in this claim"
         readers:
         - reviewer
         - audit
         source: code
-        nullable: 没有提交时为空
+        nullable: null when there is no submission
       delta_check:
         type: ENUM[MATCH, MISMATCH, NO_ANCHOR]
-        meaning: 本次与 Delta 是否一致（Delta 为 0 时无锚点）
+        meaning: Whether this attempt agrees with Delta (no anchor when Delta is 0)
         readers:
         - reviewer
         - audit
         source: code
-        nullable: 强制检查不通过时为空
+        nullable: null when mandatory checks fail
       failed_checks:
         type: JSON
-        meaning: 未通过的检查代码列表
+        meaning: List of codes of the checks that failed
         readers:
         - reviewer
         - audit
@@ -922,43 +920,43 @@ tables:
         nullable: false
       model_id:
         type: TEXT
-        meaning: 实际调用的模型
+        meaning: Model actually called
         readers:
         - audit
         source: code
         nullable: false
       started_at:
         type: TIMESTAMP
-        meaning: 调用时间
+        meaning: Call time
         readers:
         - audit
         source: code
         nullable: false
       usage:
         type: JSON
-        meaning: input / output / cache_write_5m / cache_write_1h / cache_read 五项分开存，不合计
+        meaning: input / output / cache_write_5m / cache_write_1h / cache_read stored as five separate items, not summed
         readers:
         - audit
         source: code
         nullable: false
       reason:
         type: TEXT
-        meaning: 模型写的修改理由（REVISED）或坚持理由（INSISTED）
+        meaning: Model's reason for revising (REVISED) or for insisting (INSISTED)
         readers:
         - reviewer
         - audit
         source: model
-        nullable: FIRST 时为空
+        nullable: null for FIRST
       repair_errors:
         type: JSON
-        meaning: 强制检查不通过、退回模型的错误（只含原文和提交本身的事实，不含 Delta）
+        meaning: Errors from failed mandatory checks sent back to the model (only facts about the source text and the submission itself, no Delta)
         readers:
         - audit
         source: code
         nullable: false
   model_statement:
     layer: process
-    purpose: 模型主动写出的话：疑问、修改理由、坚持理由。疑问是推荐规则的输入之一（决定 2.3）。
+    purpose: 'What the model writes on its own: uncertainties, revision reasons, reasons for insisting. Uncertainties are one of the inputs to the recommendation rules (decision 2.3).'
     primary_key:
     - statement_id
     foreign_keys:
@@ -966,21 +964,21 @@ tables:
     columns:
       statement_id:
         type: TEXT
-        meaning: 编号
+        meaning: ID
         readers:
         - audit
         source: code
         nullable: false
       attempt_id:
         type: TEXT
-        meaning: 所属尝试
+        meaning: Attempt it belongs to
         readers:
         - audit
         source: code
         nullable: false
       type:
         type: ENUM[UNCERTAINTY, REVISION_REASON, INSIST_REASON]
-        meaning: 类型；REVISION_REASON 在修改时必填（决定 3.2）
+        meaning: Type; REVISION_REASON is required when revising (decision 3.2)
         readers:
         - reviewer
         - audit
@@ -988,14 +986,14 @@ tables:
         nullable: false
       target_ref:
         type: TEXT
-        meaning: 指向的数字编号或明细编号
+        meaning: Number ID or line item ID it refers to
         readers:
         - reviewer
         source: model
-        nullable: 针对整笔争议时为空
+        nullable: null when it concerns the whole dispute
       text:
         type: TEXT
-        meaning: 模型原话
+        meaning: The model's own words
         readers:
         - reviewer
         - audit
@@ -1003,7 +1001,7 @@ tables:
         nullable: false
   number_reading:
     layer: fact
-    purpose: 每个数字的解读。每次尝试一套，前后两次可逐个比较（决定 3.5）；"读得对不对"的人工核对也以它为单位。
+    purpose: Interpretation of each number. One set per attempt, so two attempts can be compared number by number (decision 3.5); manual checks of "was it read correctly" also use it as the unit.
     primary_key:
     - attempt_id
     - token_id
@@ -1012,14 +1010,14 @@ tables:
     columns:
       attempt_id:
         type: TEXT
-        meaning: 所属尝试
+        meaning: Attempt it belongs to
         readers:
         - audit
         source: code
         nullable: false
       token_id:
         type: TEXT
-        meaning: 数字编号（每个 NUMBER 和 UNRECOGNIZED 恰好一条）
+        meaning: Number ID (exactly one row for each NUMBER and UNRECOGNIZED)
         readers:
         - reviewer
         - audit
@@ -1027,15 +1025,15 @@ tables:
         nullable: false
       digits_read:
         type: TEXT
-        meaning: 认不出的区域里模型逐位写出的数字；代码比对逐位一致（决定 3.8）
+        meaning: Digits the model writes out one by one inside an unrecognized region; code checks that they match digit by digit (decision 3.8)
         readers:
         - reviewer
         - audit
         source: model
-        nullable: 只对 UNRECOGNIZED 必填
+        nullable: required only for UNRECOGNIZED
       kind:
         type: ENUM[CHARGE_AMOUNT, UNSPECIFIED_AMOUNT, TAX_AMOUNT, TOTAL, RATE, QUANTITY, REFERENCE]
-        meaning: 数字是什么（沿用原型 Kind）
+        meaning: What the number is (carried over from the prototype Kind)
         readers:
         - reviewer
         - downstream
@@ -1044,7 +1042,7 @@ tables:
         nullable: false
       status:
         type: ENUM[CLAIMED, UNPAID, PAID, BILLED, DEDUCTED, NONE]
-        meaning: 金额的状态，沿用原型 Status；非金额为 NONE
+        meaning: Status of the amount, carried over from the prototype Status; NONE for non-amounts
         readers:
         - reviewer
         - downstream
@@ -1053,7 +1051,7 @@ tables:
         nullable: false
       counted_in_claim:
         type: BOOLEAN
-        meaning: 是否计入本次主张；由 status 推出（CLAIMED、UNPAID 计入），模型不单独写
+        meaning: Whether it counts toward this claim; derived from status (CLAIMED and UNPAID count), not written separately by the model
         readers:
         - reviewer
         - downstream
@@ -1062,7 +1060,7 @@ tables:
         nullable: false
       evidence_span:
         type: JSON
-        meaning: '[start, end]；代码确认在原文里'
+        meaning: '[start, end]; code confirms it is in the source text'
         readers:
         - reviewer
         - audit
@@ -1070,15 +1068,15 @@ tables:
         nullable: false
       exclusion_reason_span:
         type: JSON
-        meaning: 带 $ 却不计入时的原文依据（如 PAID）；代码确认存在（决定 3.5）
+        meaning: Source-text basis when it has $ but is not counted (e.g. PAID); code confirms it exists (decision 3.5)
         readers:
         - reviewer
         - audit
         source: code
-        nullable: 只在 has_dollar 且不计入时必填
+        nullable: required only when has_dollar and not counted
       is_credit:
         type: BOOLEAN
-        meaning: 原文把这笔写成贷记或减项；主张按符号相加
+        meaning: The source text writes this as a credit or a deduction; the claim is summed with signs
         readers:
         - reviewer
         - downstream
@@ -1087,7 +1085,7 @@ tables:
         nullable: false
       evidence_phrase:
         type: TEXT
-        meaning: 模型引用的原文片段（evidence_span 由代码在原文里定位）
+        meaning: Source-text fragment quoted by the model (code locates evidence_span in the source text)
         readers:
         - reviewer
         - audit
@@ -1095,15 +1093,42 @@ tables:
         nullable: false
       exclusion_phrase:
         type: TEXT
-        meaning: 带 $ 却不计入时的原文依据（决定 3.5）
+        meaning: Source-text basis when it has $ but is not counted (decision 3.5)
         readers:
         - reviewer
         - audit
         source: model
-        nullable: 只在 has_dollar、不计入、不是 TOTAL 时必填
+        nullable: required only when has_dollar, not counted, and not TOTAL
+      handling:
+        type: ENUM[PROCESSED, CONTEXT]
+        meaning: 'Task 30: how this number is handled under the final reading (Processed = entered in the shipment ledger / Context = context only); converted from the rollup result (ledger.py); null for non-final attempts'
+        readers:
+        - reviewer
+        - downstream
+        - audit
+        source: code
+        nullable: null for non-final attempts, or in older databases
+      reason:
+        type: ENUM[added, credit, history, covered, restated, not_asked]
+        meaning: 'Task 30: the reason for the handling; keys in config/review_terms.yaml reasons'
+        readers:
+        - reviewer
+        - downstream
+        - audit
+        source: code
+        nullable: same as handling
+      what:
+        type: TEXT
+        meaning: 'Task 30: display value of What it is: the kind of the reading, or STATED_AMOUNT_DUE (for a stated amount due that was not processed)'
+        readers:
+        - reviewer
+        - downstream
+        - audit
+        source: code
+        nullable: same as handling
   line_item:
     layer: fact
-    purpose: 费用明细。下游读的核心数据：只读 final_attempt 且 parse_run.status = PASSED_CHECKS 的那一套。
+    purpose: 'Line items. The core data downstream reads: only the set under final_attempt with parse_run.status = PASSED_CHECKS.'
     primary_key:
     - line_item_id
     foreign_keys:
@@ -1111,7 +1136,7 @@ tables:
     columns:
       line_item_id:
         type: TEXT
-        meaning: 尝试编号 + 序号
+        meaning: Attempt ID + sequence number
         readers:
         - downstream
         - reviewer
@@ -1120,30 +1145,30 @@ tables:
         nullable: false
       attempt_id:
         type: TEXT
-        meaning: 所属尝试
+        meaning: Attempt it belongs to
         readers:
         - audit
         source: code
         nullable: false
       amount_token_id:
         type: TEXT
-        meaning: 金额的数字编号
+        meaning: Number ID of the amount
         readers:
         - reviewer
         - audit
         source: model
-        nullable: 原文只有费用名没有金额时为空（如 "+ HST"、有名无金额的"其他"）
+        nullable: null when the source text has only a charge name and no amount (e.g. "+ HST", an "other" with a name but no amount)
       amount:
         type: DECIMAL
-        meaning: 金额，代码从数字表取值，模型不写数字
+        meaning: Amount; code takes the value from the number table, the model writes no numbers
         readers:
         - downstream
         - reviewer
         source: code
-        nullable: amount_token_id 为空时为空
+        nullable: null when amount_token_id is null
       combined_group:
         type: TEXT
-        meaning: 一个金额对应多个费用时，这几条共用的组号；不拆金额
+        meaning: Group ID shared by these entries when one amount corresponds to several charges; the amount is not split
         readers:
         - downstream
         - reviewer
@@ -1151,7 +1176,7 @@ tables:
         nullable: true
       charge_code:
         type: TEXT
-        meaning: 费用代码（taxonomy）
+        meaning: Charge code (taxonomy)
         readers:
         - downstream
         - reviewer
@@ -1160,24 +1185,24 @@ tables:
         nullable: false
       raw_charge_label:
         type: TEXT
-        meaning: 原文费用名称（代码按 code_evidence_span 截取）；有没有金额都存，用来扩充代码表（决定 3.7）
+        meaning: Charge name in the source text (extracted by code using code_evidence_span); stored with or without an amount, used to extend the code table (decision 3.7)
         readers:
         - downstream
         - reviewer
         - audit
         source: code
-        nullable: 原文没有费用名时为空（同时触发"金额无名称"标识）
+        nullable: null when the source text has no charge name (which also triggers the "amount without a name" flag)
       code_evidence_span:
         type: JSON
-        meaning: 支撑费用代码的原文片段 [start, end]
+        meaning: Source-text fragment supporting the charge code [start, end]
         readers:
         - reviewer
         - audit
         source: model
-        nullable: 同上
+        nullable: same as above
       mapping_status:
         type: ENUM[NOT_CHECKED, ALIAS_MATCH, UNUSUAL_MAPPING, OTHER, PENDING_MEANING]
-        meaning: 依据片段在不在该代码的别名表里；不在 = 不常见的对应，是提示不是错（决定 3.6）；别名表属于 P4b（本段不做），本版先写 NOT_CHECKED / OTHER / PENDING_MEANING
+        meaning: Whether the supporting fragment is in that code's alias table; not in it = an unusual mapping, a hint, not an error (decision 3.6); the alias table belongs to P4b (not done in this stage), so this version writes only NOT_CHECKED / OTHER / PENDING_MEANING
         readers:
         - downstream
         - reviewer
@@ -1186,15 +1211,15 @@ tables:
         nullable: false
       carrier_stated_reason_span:
         type: JSON
-        meaning: 承运商自己写的理由（未核实）
+        meaning: Reason the carrier itself wrote (unverified)
         readers:
         - reviewer
         - downstream
         source: model
-        nullable: 原文没有时为空
+        nullable: null when the source text has none
       carrier_stated_basis_type:
         type: ENUM[PPG_NOTIFIED, PPG_APPROVED, PPG_LIST, CONTRACT_OR_TARIFF, SHIPPING_DOCUMENT, OTHER, NONE]
-        meaning: 承运商声称的依据类别（沿用原型 EvidenceType）
+        meaning: Category of basis claimed by the carrier (carried over from the prototype EvidenceType)
         readers:
         - reviewer
         - downstream
@@ -1202,15 +1227,15 @@ tables:
         nullable: false
       carrier_stated_basis_span:
         type: JSON
-        meaning: 依据原文
+        meaning: Source text of the basis
         readers:
         - reviewer
         - downstream
         source: model
-        nullable: basis_type = NONE 时为空
+        nullable: null when basis_type = NONE
       is_credit:
         type: BOOLEAN
-        meaning: 贷记（金额取负计入）
+        meaning: Credit (amount counted as negative)
         readers:
         - downstream
         - reviewer
@@ -1218,7 +1243,7 @@ tables:
         nullable: false
   arithmetic_relation:
     layer: fact
-    purpose: 模型写出的算式关系，代码每次都验算（决定 3.3）。
+    purpose: Arithmetic relations written by the model; code verifies them every time (decision 3.3).
     primary_key:
     - relation_id
     foreign_keys:
@@ -1226,21 +1251,21 @@ tables:
     columns:
       relation_id:
         type: TEXT
-        meaning: 编号
+        meaning: ID
         readers:
         - audit
         source: code
         nullable: false
       attempt_id:
         type: TEXT
-        meaning: 所属尝试
+        meaning: Attempt it belongs to
         readers:
         - audit
         source: code
         nullable: false
       relation_type:
         type: ENUM[PRODUCT, SUM, TAX]
-        meaning: 数量×单价=结果 / 各项相加=合计 / 税基×税率=税额
+        meaning: quantity × unit rate = result / items added up = total / tax base × tax rate = tax amount
         readers:
         - reviewer
         - audit
@@ -1256,15 +1281,15 @@ tables:
         nullable: false
       result_token_id:
         type: TEXT
-        meaning: 结果的数字编号
+        meaning: Number ID of the result
         readers:
         - reviewer
         - audit
         source: model
-        nullable: 原文没写结果时为空
+        nullable: null when the source text does not state the result
       computed_value:
         type: DECIMAL
-        meaning: 代码算出的值
+        meaning: Value computed by code
         readers:
         - reviewer
         - audit
@@ -1272,15 +1297,15 @@ tables:
         nullable: false
       holds:
         type: BOOLEAN
-        meaning: 在容差内成立
+        meaning: Holds within tolerance
         readers:
         - reviewer
         - audit
         source: code
-        nullable: result_token_id 为空时为空
+        nullable: null when result_token_id is null
   flag:
     layer: judgment
-    purpose: 标识。由规则（rules.yaml）算出；模型的疑问经规则转成标识。查重的"指向第一份"也在这里。
+    purpose: Flags. Computed by rules (rules.yaml); model uncertainties are turned into flags by rules. The duplicate check's "points to the first copy" also lives here.
     primary_key:
     - flag_id
     foreign_keys:
@@ -1290,7 +1315,7 @@ tables:
     columns:
       flag_id:
         type: TEXT
-        meaning: 编号
+        meaning: ID
         readers:
         - reviewer
         - audit
@@ -1298,14 +1323,14 @@ tables:
         nullable: false
       run_id:
         type: TEXT
-        meaning: 所属运行
+        meaning: Run it belongs to
         readers:
         - audit
         source: code
         nullable: false
       code:
         type: TEXT
-        meaning: 诊断代码（目录里有定义）
+        meaning: Diagnostic code (defined in the catalog)
         readers:
         - reviewer
         - downstream
@@ -1314,7 +1339,7 @@ tables:
         nullable: false
       level:
         type: ENUM[ROW, INVOICE, SHIPMENT, PARSE, TEXT, RECORD_FIELD]
-        meaning: 在哪一层查出来的
+        meaning: Layer at which it was detected
         readers:
         - reviewer
         - audit
@@ -1322,7 +1347,7 @@ tables:
         nullable: false
       target_type:
         type: ENUM[DISPUTE, NUMBER, LINE_ITEM, RELATION, ATTEMPT, CARRIER_INVOICE, SHIPMENT]
-        meaning: 挂在什么对象上
+        meaning: Object it is attached to
         readers:
         - reviewer
         - audit
@@ -1330,7 +1355,7 @@ tables:
         nullable: false
       target_id:
         type: TEXT
-        meaning: 对象编号
+        meaning: Object ID
         readers:
         - reviewer
         - audit
@@ -1338,14 +1363,14 @@ tables:
         nullable: false
       dispute_id:
         type: TEXT
-        meaning: 所属争议（界面分组用）
+        meaning: Dispute it belongs to (for grouping in the UI)
         readers:
         - reviewer
         source: code
-        nullable: 发票或票货层面的标识为空
+        nullable: null for invoice-level or shipment-level flags
       severity:
         type: ENUM[INFO, ATTENTION, RETURN]
-        meaning: 从 rules.yaml 读；ATTENTION → 建议人工审核，RETURN → 建议退回（决定 2.3 的顺序）
+        meaning: Read from rules.yaml; ATTENTION → human review suggested, RETURN → return suggested (order from decision 2.3)
         readers:
         - reviewer
         - audit
@@ -1353,7 +1378,7 @@ tables:
         nullable: false
       origin:
         type: ENUM[CODE_RULE, MODEL_REPORTED]
-        meaning: 规则查出，还是模型主动报告后由规则转成
+        meaning: Detected by a rule, or reported by the model and then converted by a rule
         readers:
         - reviewer
         - audit
@@ -1361,30 +1386,30 @@ tables:
         nullable: false
       points_to_dispute_id:
         type: TEXT
-        meaning: 查重标识指向的第一份
+        meaning: The first copy a duplicate flag points to
         readers:
         - reviewer
         - audit
         source: code
-        nullable: 非查重标识为空
+        nullable: null for non-duplicate flags
       points_to_line_item_id:
         type: TEXT
-        meaning: 发票内、票货内查重时指向的那条明细
+        meaning: The line item pointed to by within-invoice or within-shipment duplicate checks
         readers:
         - reviewer
         - audit
         source: code
-        nullable: 行层面查重和非查重标识为空
+        nullable: null for row-level duplicate flags and non-duplicate flags
       n_later_copies:
         type: INTEGER
-        meaning: 第一份上的提示"后面还有 N 笔相同"
+        meaning: 'The hint on the first copy: "N more identical ones follow"'
         readers:
         - reviewer
         source: code
-        nullable: 只在第一份的提示上有值
+        nullable: has a value only on the hint on the first copy
       evidence:
         type: JSON
-        meaning: 各代码固定格式的证据（目录里定义）
+        meaning: Evidence in a fixed format per code (defined in the catalog)
         readers:
         - reviewer
         - audit
@@ -1392,21 +1417,42 @@ tables:
         nullable: false
       explanation:
         type: TEXT
-        meaning: 给审核员的一句解释（可选，如"Delta 恰好等于各项加合计"，决定 3.4）
+        meaning: One-sentence explanation for the reviewer (optional, e.g. "Delta exactly equals the items added up to a total", decision 3.4)
         readers:
         - reviewer
         source: code
         nullable: true
       rules_version:
         type: TEXT
-        meaning: 规则版本
+        meaning: Rules version
         readers:
         - audit
         source: code
         nullable: false
+      review_type:
+        type: ENUM[NO_READING, SUSPECTED_MALICIOUS, MODEL_UNSURE, TWO_READINGS, MISSING, INCONSISTENT, UNCONFIGURED]
+        meaning: "task 28: the review type shown to the reviewer (config/flag_types.yaml); UNCONFIGURED when the code has no entry there. Display only"
+        readers:
+        - reviewer
+        source: code
+        nullable: info flags, and databases written before task 28
+      reason:
+        type: TEXT
+        meaning: "task 28: the one-sentence reason shown to the reviewer, placeholders filled (config/flag_types.yaml)"
+        readers:
+        - reviewer
+        source: code
+        nullable: info flags, and databases written before task 28
+      targets:
+        type: JSON
+        meaning: "task 28: where the flag points, a list of {scope, explanation, number_id, line_item, line_id, record_id, point, reason} (docs/reading_output_contract.md section 6)"
+        readers:
+        - reviewer
+        source: code
+        nullable: databases written before task 28
   dispute_assessment:
     layer: judgment
-    purpose: 每笔争议在一次运行里的推荐颜色、历史状态和退回草稿。颜色由规则算，不用模型自评（决定 2.3）。
+    purpose: Recommended color, history status and return draft for each dispute in one run. The color is computed by rules, not by model self-assessment (decision 2.3).
     primary_key:
     - run_id
     - dispute_id
@@ -1416,14 +1462,14 @@ tables:
     columns:
       run_id:
         type: TEXT
-        meaning: 运行
+        meaning: Run
         readers:
         - audit
         source: code
         nullable: false
       dispute_id:
         type: TEXT
-        meaning: 争议
+        meaning: Dispute
         readers:
         - reviewer
         - downstream
@@ -1431,7 +1477,7 @@ tables:
         nullable: false
       recommendation:
         type: ENUM[PASSED_CHECKS, HUMAN_REVIEW, RETURN_SUGGESTED]
-        meaning: 解析通过检查 / 建议人工审核 / 建议退回承运商；先看要人看的，再看可退回的（决定 2.3）
+        meaning: Parse passed checks / human review suggested / return to carrier suggested; first look at what needs a person, then at what can be returned (decision 2.3)
         readers:
         - reviewer
         - audit
@@ -1439,15 +1485,15 @@ tables:
         nullable: false
       decisive_flag_ids:
         type: JSON
-        meaning: 决定颜色的标识
+        meaning: Flags that determine the color
         readers:
         - reviewer
         - audit
         source: code
-        nullable: NORMAL 时为空数组
+        nullable: empty array for NORMAL
       history_status:
         type: ENUM[COMPARED, NO_EARLIER_RECORDS, HISTORY_NOT_AVAILABLE]
-        meaning: 跨批次比较做了没有；"没有更早记录"和"更早的数据我们没有"分开（决定 7 第 2 条保留"未提供"）
+        meaning: Whether cross-batch comparison was done; "no earlier records" and "we do not have the earlier data" are kept separate (decision 7 item 2 keeps "not provided")
         readers:
         - reviewer
         - downstream
@@ -1456,14 +1502,23 @@ tables:
         nullable: false
       return_draft:
         type: JSON
-        meaning: 退回草稿（理由、要改什么）；只给审核员用，系统不发送（决定 2.2）
+        meaning: Return draft (reasons, what to change); for the reviewer only, the system does not send it (decision 2.2)
         readers:
         - reviewer
         source: code
-        nullable: 推荐不是 RETURN_SUGGESTED 时为空
+        nullable: null when the recommendation is not RETURN_SUGGESTED
+      parse_state:
+        type: ENUM[PARSED, PARSED_FLAGGED, NO_READING]
+        meaning: 'Task 30: parse state, defined the same as in the review UI (a flag about the relation between two claims counts toward the later one)'
+        readers:
+        - reviewer
+        - downstream
+        - audit
+        source: code
+        nullable: null in older databases
   reviewer_decision:
     layer: human
-    purpose: 审核员的决定，只追加。按钮不改 OTM（决定 6.5）。系统从不写这张表，也不给出这里任何一个值的建议； action 是审核员本人的操作记录。以后作为标准答案候选时要先筛选。
+    purpose: Reviewer decisions, append-only. The buttons do not change OTM (decision 6.5). The system never writes this table and never suggests any value in it; action is the reviewer's own record of what they did. Before later use as gold-standard candidates, entries must be filtered first.
     primary_key:
     - decision_id
     foreign_keys:
@@ -1472,14 +1527,14 @@ tables:
     columns:
       decision_id:
         type: TEXT
-        meaning: 编号
+        meaning: ID
         readers:
         - audit
         source: code
         nullable: false
       dispute_id:
         type: TEXT
-        meaning: 争议
+        meaning: Dispute
         readers:
         - audit
         - downstream
@@ -1487,65 +1542,65 @@ tables:
         nullable: false
       flag_id:
         type: TEXT
-        meaning: 清除的是哪条标识
+        meaning: Which flag is cleared
         readers:
         - audit
         source: reviewer
-        nullable: 只在 CLEAR_FLAG 时必填
+        nullable: required only for CLEAR_FLAG
       action:
         type: ENUM[ACCEPT_READING, RETURN_TO_CARRIER, CLEAR_FLAG, HOLD]
-        meaning: 审核员按了哪个按钮（决定 6.4）。ACCEPT_READING = 认可这份读法，不是批准付款（任务 20，P-24）
+        meaning: Which button the reviewer pressed (decision 6.4). ACCEPT_READING = accept this reading, not approve payment (task 20, P-24)
         readers:
         - audit
         - downstream
         source: reviewer
         nullable: false
-        pending: '[待 Jake J10] OTM 里实际有哪几种操作'
+        pending: '[pending Jake J10] which operations OTM actually has'
       reason:
         type: TEXT
-        meaning: 理由；CLEAR_FLAG 必须选或填
+        meaning: Reason; must be selected or entered for CLEAR_FLAG
         readers:
         - audit
         source: reviewer
-        nullable: CLEAR_FLAG 时不可为空
+        nullable: must not be empty for CLEAR_FLAG
       bulk_action_id:
         type: TEXT
-        meaning: 批量操作编号；一次点完，每笔各存一条
+        meaning: Bulk action ID; one click, one row stored per dispute
         readers:
         - audit
         source: code
-        nullable: 单笔操作时为空
+        nullable: null for single actions
       edited_return_draft:
         type: JSON
-        meaning: 审核员改过的退回草稿
+        meaning: Return draft as edited by the reviewer
         readers:
         - audit
         source: reviewer
         nullable: true
       flag_feedback:
         type: ENUM[USEFUL, NOISE, WRONG]
-        meaning: 对这条标识的评价，用来调规则
+        meaning: Rating of this flag, used to tune the rules
         readers:
         - audit
         source: reviewer
         nullable: true
       corrected_readings:
         type: JSON
-        meaning: 审核员认为读错时给出的更正（数字编号 → 正确解读）
+        meaning: Correction given when the reviewer thinks something was misread (number ID → correct reading)
         readers:
         - audit
         source: reviewer
         nullable: true
       reviewer_id:
         type: TEXT
-        meaning: 审核员（内部编号，不存姓名邮箱）
+        meaning: Reviewer (internal ID; no name or email stored)
         readers:
         - audit
         source: code
         nullable: false
       decided_at:
         type: TIMESTAMP
-        meaning: 时间
+        meaning: Time
         readers:
         - audit
         - downstream
@@ -1553,7 +1608,7 @@ tables:
         nullable: false
   shipment_result:
     layer: judgment
-    purpose: 任务 20：票货汇总（rollup.py）在一次运行里的结果，一票货一行；由 pipeline.finish_batch 写，和导出、评估同一条路径。字段含义见 docs/shipment_output_contract.md。
+    purpose: 'Task 20: result of the shipment rollup (rollup.py) in one run, one row per shipment; written by pipeline.finish_batch, the same path as export and evaluation. Field meanings are in docs/shipment_output_contract.md.'
     primary_key:
     - run_id
     - shipment_gid
@@ -1563,14 +1618,14 @@ tables:
     columns:
       run_id:
         type: TEXT
-        meaning: 运行
+        meaning: Run
         readers:
         - audit
         source: code
         nullable: false
       shipment_gid:
         type: TEXT
-        meaning: 票货（SHIPMENT_GID）
+        meaning: Shipment (SHIPMENT_GID)
         readers:
         - reviewer
         - downstream
@@ -1579,7 +1634,7 @@ tables:
         nullable: false
       schema_version:
         type: TEXT
-        meaning: 票货输出的版本号
+        meaning: Version number of the shipment output
         readers:
         - downstream
         - audit
@@ -1587,25 +1642,25 @@ tables:
         nullable: false
       sap_bol:
         type: TEXT
-        meaning: SAP BOL（显示用）
+        meaning: SAP BOL (for display)
         readers:
         - reviewer
         - downstream
         - audit
         source: code
-        nullable: 原始行没有时为空
+        nullable: null when the source rows do not have it
       original_amount:
         type: DECIMAL
-        meaning: 原始运费（Shipment Amount）
+        meaning: Original freight charge (Shipment Amount)
         readers:
         - reviewer
         - downstream
         - audit
         source: code
-        nullable: 原始行没有时为空
+        nullable: null when the source rows do not have it
       default_change:
         type: DECIMAL
-        meaning: 默认读法下相对原始运费的变化（计入明细之和）
+        meaning: Change from the original freight charge under the default reading (sum of counted line items)
         readers:
         - reviewer
         - downstream
@@ -1614,16 +1669,16 @@ tables:
         nullable: false
       new_total:
         type: DECIMAL
-        meaning: 默认新总额
+        meaning: Default new total
         readers:
         - reviewer
         - downstream
         - audit
         source: code
-        nullable: 没有原始运费时为空
+        nullable: null when there is no original freight charge
       other_readings:
         type: JSON
-        meaning: 每个可能重复事件的另一读法总额（决定 A4）
+        meaning: Total under the other reading for each possibly duplicated event (decision A4)
         readers:
         - reviewer
         - downstream
@@ -1632,7 +1687,7 @@ tables:
         nullable: false
       items_total:
         type: DECIMAL
-        meaning: 明细合计（concepts.gap）
+        meaning: Line item total (concepts.gap)
         readers:
         - reviewer
         - downstream
@@ -1641,7 +1696,7 @@ tables:
         nullable: false
       stated_amount_due:
         type: DECIMAL
-        meaning: 文字写明的应付数；多说明票货留空（concepts.gap）
+        meaning: Amount due stated in the text; left empty for multi-description shipments (concepts.gap)
         readers:
         - reviewer
         - downstream
@@ -1650,7 +1705,7 @@ tables:
         nullable: true
       gap:
         type: DECIMAL
-        meaning: 应付数 − 明细合计；没有应付数或多说明票货为空，不是 0
+        meaning: Amount due − line item total; null, not 0, when there is no amount due or for multi-description shipments
         readers:
         - reviewer
         - downstream
@@ -1659,7 +1714,7 @@ tables:
         nullable: true
       complete:
         type: BOOLEAN
-        meaning: 每条说明都有可用读法
+        meaning: Every description has a usable reading
         readers:
         - reviewer
         - downstream
@@ -1668,7 +1723,7 @@ tables:
         nullable: false
       prior_history_status:
         type: ENUM[FOUND, CHECKED_NONE, NOT_PROVIDED]
-        meaning: 跨批次历史：有、查过没有、未提供（未提供不等于没有重复）
+        meaning: 'Cross-batch history: found, checked and none, not provided (not provided does not mean no duplicates)'
         readers:
         - reviewer
         - downstream
@@ -1677,7 +1732,7 @@ tables:
         nullable: false
       relation_undecided:
         type: BOOLEAN
-        meaning: 有规则 7（关系定不了）的事件
+        meaning: Has an event under rule 7 (relation cannot be determined)
         readers:
         - reviewer
         - downstream
@@ -1686,7 +1741,7 @@ tables:
         nullable: false
       recommendation:
         type: ENUM[PASSED_CHECKS, HUMAN_REVIEW, RETURN_SUGGESTED]
-        meaning: 票货的建议：各说明和票货自己标识里最差的
+        meaning: 'Recommendation for the shipment: the worst among its descriptions and the shipment''s own flags'
         readers:
         - reviewer
         - downstream
@@ -1695,15 +1750,24 @@ tables:
         nullable: false
       result:
         type: JSON
-        meaning: 完整的票货输出（docs/shipment_output_contract.md）
+        meaning: Complete shipment output (docs/shipment_output_contract.md)
         readers:
         - downstream
         - audit
         source: code
         nullable: false
+      ledger_complete:
+        type: BOOLEAN
+        meaning: 'Task 30: whether the rollup result can be written in full as a ledger of processed plus voided entries (ledger.py); the ledger itself is in result.ledger'
+        readers:
+        - reviewer
+        - downstream
+        - audit
+        source: code
+        nullable: null in older databases
   shipment_line:
     layer: judgment
-    purpose: 任务 20：票货汇总的每一条明细（税单列），含被取代、不计入的行；客户名由 charge_map 加。
+    purpose: 'Task 20: every line of the shipment rollup (tax listed separately), including superseded and not-counted lines; the client name is added by charge_map.'
     primary_key:
     - run_id
     - line_id
@@ -1714,14 +1778,14 @@ tables:
     columns:
       run_id:
         type: TEXT
-        meaning: 运行
+        meaning: Run
         readers:
         - audit
         source: code
         nullable: false
       line_id:
         type: TEXT
-        meaning: 明细编号（说明编号:数字编号）
+        meaning: Line ID (description ID:number ID)
         readers:
         - reviewer
         - downstream
@@ -1730,7 +1794,7 @@ tables:
         nullable: false
       shipment_gid:
         type: TEXT
-        meaning: 票货
+        meaning: Shipment
         readers:
         - reviewer
         - downstream
@@ -1739,7 +1803,7 @@ tables:
         nullable: false
       dispute_id:
         type: TEXT
-        meaning: 来自哪条说明
+        meaning: Which description it comes from
         readers:
         - reviewer
         - downstream
@@ -1748,7 +1812,7 @@ tables:
         nullable: false
       number_id:
         type: TEXT
-        meaning: 数字编号
+        meaning: Number ID
         readers:
         - reviewer
         - downstream
@@ -1757,7 +1821,7 @@ tables:
         nullable: false
       amount:
         type: DECIMAL
-        meaning: 金额，贷记为负
+        meaning: Amount, negative for credits
         readers:
         - reviewer
         - downstream
@@ -1766,7 +1830,7 @@ tables:
         nullable: false
       internal_codes:
         type: JSON
-        meaning: 内部代码（一项金额可对应几项费用）
+        meaning: Internal codes (one amount can correspond to several charges)
         readers:
         - reviewer
         - downstream
@@ -1775,7 +1839,7 @@ tables:
         nullable: false
       client_name:
         type: TEXT
-        meaning: 客户的费用名（Addenda B）
+        meaning: Client's charge name (Addenda B)
         readers:
         - reviewer
         - downstream
@@ -1784,7 +1848,7 @@ tables:
         nullable: false
       is_tax:
         type: BOOLEAN
-        meaning: 税（单列）
+        meaning: Tax (listed separately)
         readers:
         - reviewer
         - downstream
@@ -1793,7 +1857,7 @@ tables:
         nullable: false
       status:
         type: ENUM[COUNTED, SUPERSEDED, NOT_COUNTED]
-        meaning: 汇总对这一行的判定
+        meaning: The rollup's determination for this line
         readers:
         - reviewer
         - downstream
@@ -1802,91 +1866,117 @@ tables:
         nullable: false
       replaced_by:
         type: TEXT
-        meaning: 被哪一行取代
+        meaning: Which line superseded it
         readers:
         - reviewer
         - downstream
         - audit
         source: code
-        nullable: 没被取代时为空
+        nullable: null when not superseded
       added_by_code:
         type: BOOLEAN
-        meaning: 规则 6a 由代码计入的 BALANCE DUE 金额
+        meaning: BALANCE DUE amount counted by code under rule 6a
         readers:
         - reviewer
         - downstream
         - audit
         source: code
         nullable: false
+      handling:
+        type: ENUM[PROCESSED, CONTEXT]
+        meaning: 'Task 30: COUNTED and SUPERSEDED are PROCESSED (posted in their own claim), NOT_COUNTED is CONTEXT'
+        readers:
+        - reviewer
+        - downstream
+        - audit
+        source: code
+        nullable: null in older databases
+      reason:
+        type: ENUM[added, credit, covered]
+        meaning: 'Task 30: added / credit / covered'
+        readers:
+        - reviewer
+        - downstream
+        - audit
+        source: code
+        nullable: null in older databases
+      what:
+        type: TEXT
+        meaning: 'Task 30: the kind of this number in the reading'
+        readers:
+        - reviewer
+        - downstream
+        - audit
+        source: code
+        nullable: null when the reading does not contain this number, or in older databases
 views:
   accepted_line_items:
-    meaning: 下游唯一应读的明细：每笔争议最新一次运行中 status = PASSED_CHECKS 且 delta_consistency 为 MATCH_FIRST 或 MATCH_AFTER_REVISION 的 final_attempt 下的 line_item，带币种。仍不一致的记录不进（用户
-      11-10 定），Delta 为 0 的无锚点记录也不进（待决 P-07，最保守）；它们只进审核视图。
+    meaning: 'The only line items downstream should read: for each dispute, the line_item under the final_attempt of the latest run whose status = PASSED_CHECKS and whose delta_consistency is MATCH_FIRST or MATCH_AFTER_REVISION, with currency. Records that remain inconsistent are excluded (decided by the user on 11-10), and no-anchor records with Delta 0 are also excluded (open item P-07, most conservative); they go only into the review view.'
     readers:
     - downstream
   first_attempt_view:
-    meaning: 每笔争议第一次尝试的读法，审核界面并排显示（决定 3.2）。
+    meaning: Reading from each dispute's first attempt, shown side by side in the review UI (decision 3.2).
     readers:
     - reviewer
   attempt_diff:
-    meaning: 同一 parse_run 相邻两次尝试之间 number_reading 的差异（kind、status、counted_in_claim 变了的数字）。由代码在查询时算，不另存；有差异时规则另出一条标识。
+    meaning: Differences in number_reading between two consecutive attempts of the same parse_run (numbers whose kind, status or counted_in_claim changed). Computed by code at query time, not stored; when there are differences, a rule raises a separate flag.
     readers:
     - reviewer
     - audit
   post_review_aggregates:
-    meaning: 审核员清理之后的汇总（决定 5.4），给下游和承运商指标（A3）用；只算未被标为副本、或副本标识已清除并保留的争议。
+    meaning: Aggregates after reviewer cleanup (decision 5.4), for downstream and carrier metrics (A3); counts only disputes not marked as copies, or whose copy flag was cleared and that were kept.
     readers:
     - downstream
   review_view:
-    meaning: 审核视图：全部争议，含所有尝试、标识、差额说明（CLAIM.DELTA.DIFFERENCE_MATCHES_AMOUNTS 只在这里）
+    meaning: 'Review view: all disputes, with all attempts, flags and difference explanations (CLAIM.DELTA.DIFFERENCE_MATCHES_AMOUNTS appears only here)'
     readers:
     - reviewer
 duplicate_levels:
 - level: RE_EXPORT
-  status: '[建议，待确认]'
+  status: '[suggested, to be confirmed]'
   reads:
   - source_row.row_fingerprint
-  rule: 之前批次已有相同 row_fingerprint 的原始行 → 不新建争议，只加 dispute_source_row(link_type=RE_EXPORTED)
-  flag: 不是重复，不标；审核界面"之前批次的上下文"里显示
-  clear_only_by: rules.yaml duplicates.clear_rules 里写明的明确证据（本版为空：只有审核员能清除）
+  rule: A source row with the same row_fingerprint already exists in an earlier batch → no new dispute; only add dispute_source_row(link_type=RE_EXPORTED)
+  flag: Not a duplicate, not flagged; shown under "context from earlier batches" in the review UI
+  clear_only_by: 'explicit evidence written in rules.yaml duplicates.clear_rules (empty in this version: only the reviewer can clear)'
 - level: ROW
   reads:
   - dispute.content_key
   - dispute.pk
   - dispute.first_source_row_id
-  rule: 同一 content_key 的多笔争议（只有 PK 或行号不同）；第一份 = 更早批次里的那份，否则批次内按 copy_rank
-  flag_on_first: DUP.ROW.HAS_LATER_COPIES（提示，n_later_copies = N）
-  flag_on_later: DUP.ROW.COPY（标红，points_to_dispute_id = 第一份）
-  pending: '[待 Jake J1] 导出复制还是真实的多次 change order（不影响标红规则，决定 5.3）'
-  first_copy: 批次内按 Excel 行号最小的一份（任务 09 S1 定）
-  clear_only_by: rules.yaml duplicates.clear_rules 里写明的明确证据（本版为空：只有审核员能清除）
+  rule: Several disputes with the same content_key (differing only in PK or row number); first copy = the one in an earlier batch, otherwise copy_rank within the batch
+  flag_on_first: DUP.ROW.HAS_LATER_COPIES (hint, n_later_copies = N)
+  flag_on_later: DUP.ROW.COPY (marked red, points_to_dispute_id = the first copy)
+  pending: '[pending Jake J1] export duplication or genuinely repeated change orders (does not affect the red-marking rule, decision 5.3)'
+  first_copy: Within a batch, the copy with the smallest Excel row number (decided in task 09 S1)
+  clear_only_by: 'explicit evidence written in rules.yaml duplicates.clear_rules (empty in this version: only the reviewer can clear)'
 - level: INVOICE
   reads:
   - accepted_line_items.charge_code
   - accepted_line_items.amount
   - dispute.carrier_invoice_id
   - dispute.event_time
-  scope: 同一承运商发票内、去掉 DUP.ROW.COPY 之后的争议
-  rule: 同一种费用出现两次（同一笔争议里两条，或同一发票不同争议里各一条）；含 01b 的同文重提、约 5% 替换、保留并叠加、同额换名
-  flag_on_later: DUP.INVOICE.SAME_CHARGE 等（points_to_line_item_id = 先出现的那条）
-  pending: '[待 Jake J6] 后一次是替换还是追加；[待 Jake J7] 按天按次的费用是一次合计还是每次一提'
-  clear_only_by: rules.yaml duplicates.clear_rules 里写明的明确证据（本版为空：只有审核员能清除）
+  scope: Disputes within the same carrier invoice, after removing DUP.ROW.COPY
+  rule: The same charge appears twice (two entries in the same dispute, or one each in different disputes of the same invoice); includes 01b's same-text resubmission, roughly-5% replacement, kept and stacked, and same amount under a new name
+  flag_on_later: DUP.INVOICE.SAME_CHARGE etc. (points_to_line_item_id = the one that appeared first)
+  pending: '[pending Jake J6] whether the later one is a replacement or an addition; [pending Jake J7] whether per-day or per-occurrence charges are claimed once as a total or once per occurrence'
+  clear_only_by: 'explicit evidence written in rules.yaml duplicates.clear_rules (empty in this version: only the reviewer can clear)'
 - level: SHIPMENT
   reads:
   - accepted_line_items.charge_code
   - accepted_line_items.amount
   - dispute.shipment_gid
   - dispute.carrier_invoice_id
-  scope: 同一票货、不同承运商发票、去掉 DUP.ROW.COPY 之后
-  rule: 不同发票里出现同样的费用代码和金额
-  flag_on_later: DUP.SHIPMENT.CROSS_INVOICE（points_to_line_item_id）
-  note: 开发集上承运商发票与票货一一对应，这一层在开发集上不会触发，只能在 mock 上验证
-  clear_only_by: rules.yaml duplicates.clear_rules 里写明的明确证据（本版为空：只有审核员能清除）
+  scope: Same shipment, different carrier invoices, after removing DUP.ROW.COPY
+  rule: The same charge code and amount appear on different invoices
+  flag_on_later: DUP.SHIPMENT.CROSS_INVOICE (points_to_line_item_id)
+  note: On the dev set carrier invoices map one-to-one to shipments, so this layer never fires on the dev set and can only be verified on mock data
+  clear_only_by: 'explicit evidence written in rules.yaml duplicates.clear_rules (empty in this version: only the reviewer can clear)'
 v1_changes:
-- pipeline_run.max_retries 拆成 max_repair_rounds 和 max_delta_feedback_rounds（用户 11-10：1 次和 2 次，配置项）
-- dispute.copy_rank：批次内第一份按 Excel 行号（决定 5.3 的 [待讨论] 在此定下）；新增 dispute.row_number
-- parse_run.status、delta_consistency 补 NOT_RUN、NO_FINAL_SUBMISSION、NOT_EVALUATED；不再沿用副本解析（每条记录都经过模型）
-- parse_attempt 补 reason、repair_errors；number_reading 补 is_credit、evidence_phrase、exclusion_phrase（span 由代码定位）
-- line_item 补 is_credit；mapping_status 加 NOT_CHECKED（P4b 未做）
-- flag.severity 改为 INFO / ATTENTION / RETURN；推荐枚举改为 PASSED_CHECKS / HUMAN_REVIEW / RETURN_SUGGESTED（任务 09 的三种建议名）
-- accepted_line_items 只收一致的；新增 review_view
+- 'pipeline_run.max_retries split into max_repair_rounds and max_delta_feedback_rounds (user 11-10: 1 and 2 times, configurable)'
+- 'dispute.copy_rank: first copy within a batch by Excel row number (the [to be discussed] in decision 5.3 is settled here); added dispute.row_number'
+- parse_run.status and delta_consistency gain NOT_RUN, NO_FINAL_SUBMISSION, NOT_EVALUATED; copy parses are no longer reused (every record goes through the model)
+- parse_attempt gains reason, repair_errors; number_reading gains is_credit, evidence_phrase, exclusion_phrase (span located by code)
+- line_item gains is_credit; mapping_status adds NOT_CHECKED (P4b not done)
+- flag.severity changed to INFO / ATTENTION / RETURN; recommendation enum changed to PASSED_CHECKS / HUMAN_REVIEW / RETURN_SUGGESTED (the three recommendation names from task 09)
+- accepted_line_items takes only consistent ones; added review_view

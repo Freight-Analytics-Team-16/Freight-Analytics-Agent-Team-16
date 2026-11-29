@@ -98,8 +98,8 @@ guided by a skill file; "tool" = a function the model may call; "code" = determi
 | E12 | relations between explanations of one shipment | code | `rollup.py` | concepts written in `rules.yaml` (definition only; implementation next week); task 20: BALANCE DUE compared wherever it is written (D-95), extension points for cross-batch history and relation suggestions |
 | E13 | shipment table, the other-reading totals and the gap columns | code | `pipeline.finish_batch`, `rollup.py`, `charge_map.py`, `shipment_table.py` | task 20: runs inside every batch; output contract `docs/shipment_output_contract.md` |
 | E14 | flags -> recommendation | code | `disposition.py`, `rules.yaml` `flags` | — |
-| E15 | review screen | code | `review_ui.py` | — |
-| E16 | review decisions | person | `review_ui.record_decision` | — |
+| E15 | review screen | code | `review_app.py` (task 29; `review_ui.py` archived by task 30) | — |
+| E16 | review decisions | person | `review_store.py` (separate review file, append-only log) | — |
 | E17 | improve the system from reviews | person decides; code and Claude Code propose and verify | `scratch/eval/` | — |
 | E18 | evaluation | code (truth from people) | `scratch/eval/` | `t19_eval.py`, `t19_replay.py` |
 | E19 | budget, versions, archives | code | `budget.py`, `config.versions` | skill folder and layout versioned |
@@ -140,6 +140,14 @@ the next explanation's single amount) at 1.03-1.07 times an earlier amount repla
 added and flagged; an explanation without a usable reading is left out and the shipment is marked incomplete.
 Every possible duplicate carries the total under the other reading. Thresholds and severities are in `rules.yaml`
 (`rollup`, `SHIP.*`). The shipment's recommendation is the worst of its explanations' and its own flags.
+
+Task 25: three switches in `rules.yaml` `rollup`, defaults = the rules above: `same_charge_later` (supersede | add),
+`notify_on_supersede` (true | false: a replacement alone stops sending the shipment to a person) and
+`balance_due_ratio` (update | review | add). They exist so that the client's answer to each rule question changes
+one value; `scratch/eval/t25_switch_replay.py` replays every combination on the stored readings.
+Task 25 section 3.3: earlier exports reach the roll-up through `prior_history` (`rollup.ResultsHistory`, built from
+their stored results) and raise `SHIP.HISTORY.*` flags; replacement words (`rules.yaml` `history`) say an explanation
+replaces an earlier one. `scratch/eval/t25_batches.py` cuts the dev split by Event Date into several exports.
 
 Task 20: `pipeline.finish_batch` runs this step inside every batch (order copies, roll-up, client names), and every
 evaluation script calls the same function. BALANCE DUE is compared with the explanation's other '$' amounts wherever

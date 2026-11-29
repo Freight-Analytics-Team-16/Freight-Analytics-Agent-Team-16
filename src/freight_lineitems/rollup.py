@@ -36,6 +36,26 @@ Rules, in order (numbers as in the adjustment plan):
  8. An explanation without a usable reading: the default total leaves it out, the shipment is incomplete, INCOMPLETE.
  9. (task 17) A later counted amount equal to, or 1.03-1.07x, an amount an earlier explanation read as history:
     ECHO_OF_HISTORY_AMOUNT (the earlier reading may have missed a claim the later one restates). No total changes.
+Switches (task 25, rules.yaml `rollup`; the defaults are the rules above, see `rollup_switches`):
+ - same_charge_later = add: rule 2 replaces nothing; the later line is added and SAME_CHARGE_ADDED (info) carries the
+   total with the earlier line replaced as its other reading.
+ - notify_on_supersede = false: SUPERSEDED_SAME_CHARGE and RATIO_SUPERSEDED are shown as info, so a replacement alone
+   no longer sends the shipment to a person (the line table still shows it).
+ - balance_due_ratio = review: rule 6a and 6b replace nothing (the model's reading stands); RATIO_FOR_REVIEW
+   (attention) carries the replaced total as its other reading (6a: when the model already counted only the BALANCE
+   DUE amount, the other reading counts the earlier amount as well). A 6c 'ratio' relation raises it too, without one.
+ - balance_due_ratio = add: rule 6a and 6b replace nothing and both amounts count (6a: code counts whichever of the
+   two the model did not, and BALANCE_DUE_READING_DIFFERS is raised then); RATIO_ADDED (info) carries the update
+   reading as its other reading. A 6c 'ratio' relation keeps the model's reading.
+ - suspected_duplicate = flag (task 40): a later claim with the same wording and the same counted amounts as an
+   earlier claim of the shipment, entered within rules.yaml `rollup.duplicate_window_minutes` of it, raises
+   SUSPECTED_DUPLICATE (attention). Both claims count. That claim's lines are not compared again with the claim it
+   repeats (rules 2, 5 and 7), so one relation gives one flag. off (the value before task 40): no such check.
+Task 40 (rules.yaml sets same_charge_later = add, balance_due_ratio = review, suspected_duplicate = flag): code never
+takes an amount out of the total across claims. Every relation found is a flag, and each relation whose other reading
+is "leave these counted lines out" is also listed in `suggestions` (which lines, the change, the reason); a suggestion
+counts for nothing until a reviewer confirms it on the review page. With same_charge_later = add a replacement word
+in the later text no longer replaces the earlier line (it did in task 25); the word is kept in the flag's evidence.
 Credits are negative lines and add up like any other line. Every SHIP.ROLLUP.* severity is in rules.yaml.
 The shipment's recommendation is the worst of its explanations' recommendations and its own flags.
 
@@ -65,17 +85,52 @@ from freight_lineitems.claim import is_counted, is_history, is_money_kind, signe
 from freight_lineitems.claim import judgments as _judgments
 from freight_lineitems.config import RULES, category
 from freight_lineitems.disposition import flags_from, recommend
+from freight_lineitems.flag_types import lowered
 from freight_lineitems.schemas import Diagnostic
 
 CFG = RULES["rollup"]
+DUP_WINDOW_MIN = float(CFG.get("duplicate_window_minutes", 10))   # task 40
 RATIO_MIN, RATIO_MAX = Decimal(str(CFG["ratio_min"])), Decimal(str(CFG["ratio_max"]))
 BALANCE_DUE = re.compile(CFG["balance_due_pattern"])
 TOL = Decimal(str(RULES["tolerances"]["amount_abs"]))
 REL_TOL = Decimal(str(RULES["tolerances"]["relation_abs"]))
 REC_ORDER = ["HUMAN_REVIEW", "RETURN_SUGGESTED", "PASSED_CHECKS"]
+SWITCH_VALUES = {"same_charge_later": ("supersede", "add"), "notify_on_supersede": (True, False),
+                 "balance_due_ratio": ("update", "review", "add"), "suspected_duplicate": ("off", "flag")}
+# task 40: how sure a suggestion is. STRICT: same wording, same amounts, entered abnormally close in time.
+STRICT, POSSIBLE = "STRICT", "POSSIBLE"
+SUPERSEDE_FLAGS = ("SHIP.ROLLUP.SUPERSEDED_SAME_CHARGE", "SHIP.ROLLUP.RATIO_SUPERSEDED", "SHIP.HISTORY.REPLACES_EARLIER_EXPORT")
+HIST_CFG = RULES.get("history", {})
+REPLACEMENT_WORDS = re.compile(r"\b(" + "|".join(re.escape(w).replace(r"\ ", r"\s+") for w in HIST_CFG.get("replacement_words", [])) + r")\b") \
+    if HIST_CFG.get("replacement_words") else None
+
+
+def replacement_word(text: str) -> str | None:
+    """Task 25 section 3.3: the first word of rules.yaml `history.replacement_words` in the text (REVISED, REBILL, ...),
+    which says the explanation replaces an earlier one; None when there is none."""
+    m = REPLACEMENT_WORDS.search((text or "").upper()) if REPLACEMENT_WORDS else None
+    return " ".join(m.group(1).split()) if m else None
+
+
+def text_key(text: str) -> str:
+    """Identity of an explanation's wording across exports: upper case, whitespace collapsed."""
+    return " ".join((text or "").upper().split())
+
+
+def rollup_switches() -> dict:
+    """The task-25 switches and the task-40 switch as read from rules.yaml `rollup` at call time (a missing key takes the first, i.e.
+    the pre-task-25, value). Raises ValueError on a value outside SWITCH_VALUES, so a typo never silently picks a
+    behaviour."""
+    out = {}
+    for k, allowed in SWITCH_VALUES.items():
+        v = RULES["rollup"].get(k, allowed[0])
+        if v not in allowed:
+            raise ValueError(f"rules.yaml rollup.{k} = {v!r}; allowed: {allowed}")
+        out[k] = v
+    return out
 
 COUNTED, SUPERSEDED, NOT_COUNTED = "COUNTED", "SUPERSEDED", "NOT_COUNTED"
-SHIPMENT_SCHEMA_VERSION = "shipment-output-1.0"     # docs/shipment_output_contract.md
+SHIPMENT_SCHEMA_VERSION = "shipment-output-1.1"     # docs/shipment_output_contract.md (1.1, task 28: review fields on flags)
 
 # ------------------------------------------------------------------ extension point: cross-batch history (task 20)
 HISTORY_FOUND, HISTORY_NONE, HISTORY_NOT_PROVIDED = "FOUND", "CHECKED_NONE", "NOT_PROVIDED"
@@ -95,6 +150,39 @@ class NoPriorHistory(PriorHistory):
 
     def lookup(self, shipment_key: str) -> dict:
         return {"status": HISTORY_NOT_PROVIDED, "items": [], "source": None}
+
+
+class ResultsHistory(PriorHistory):
+    """Task 25 section 3.3: history from earlier exports, built from their stored pipeline results (one result per
+    explanation, as in records.jsonl). Each item is one earlier explanation: export label, explanation id, Event
+    Date, wording key, replacement word and its counted lines (amount, codes, charge identity). A shipment that none
+    of the given exports has is CHECKED_NONE. Totals of earlier exports are never recomputed here."""
+
+    def __init__(self, exports: list[tuple[str, list[dict]]]):
+        self.labels = [lab for lab, _ in exports]
+        self.items: dict[str, list[dict]] = {}
+        for lab, results in exports:
+            for r in results:
+                e = explanation_from_result(r)
+                self.items.setdefault(r["facts"]["source"]["shipment_key"], []).append({
+                    "export": lab, "explanation": e.expl_id,
+                    "event_date": e.event_date.isoformat() if e.event_date else None, "text_key": text_key(e.text),
+                    "replacement_word": replacement_word(e.text),
+                    "lines": [{"number_id": ln.number_id, "amount": str(ln.amount), "codes": list(ln.codes),
+                               "label": ln.label, "key": ln.key, "is_tax": ln.is_tax} for ln in e.lines]})
+
+    @classmethod
+    def from_runs(cls, run_ids: list[str]) -> "ResultsHistory":
+        """Earlier exports given as stored runs (data/interim/runs/<run>/records.jsonl), oldest first."""
+        import json
+        from freight_lineitems.config import RUNS_DIR
+        return cls([(rid, [json.loads(x) for x in (RUNS_DIR / rid / "records.jsonl").read_text().splitlines() if x.strip()])
+                    for rid in run_ids])
+
+    def lookup(self, shipment_key: str) -> dict:
+        found = list(self.items.get(shipment_key, []))
+        return {"status": HISTORY_FOUND if found else HISTORY_NONE, "items": found,
+                "source": "earlier exports: " + ", ".join(self.labels)}
 
 
 class DictPriorHistory(PriorHistory):
@@ -150,6 +238,7 @@ class Explanation:
     history_amounts: list[tuple[str, Decimal]] = field(default_factory=list)   # (number id, amount) read as history
     judged: dict[str, dict] = field(default_factory=dict)             # number id -> the model's judgment
     stated_due: Decimal | None = None   # facts.stated_amount_due value (concepts.stated_amount_due), None if not stated
+    replacement_word: str | None = None   # task 25: a word of rules.yaml history.replacement_words in the text
 
 
 def explanation_from_result(res: dict) -> Explanation:
@@ -169,6 +258,7 @@ def explanation_from_result(res: dict) -> Explanation:
                     recommendation=res["judgment"]["recommendation"], n_rows=f.get("n_rows", len(rows)),
                     n_orders=f.get("n_orders", len({r["pk"] for r in rows if r.get("pk")})),
                     pks={r["pk"] for r in rows if r.get("pk")})
+    e.replacement_word = replacement_word(e.text)
     sad = f.get("stated_amount_due") or {}
     if sad.get("value") not in (None, "", "None"):
         e.stated_due = Decimal(str(sad["value"]))
@@ -238,8 +328,10 @@ def balance_due_relation(due: dict, others: list[dict], judged: dict[str, dict])
     return None, []
 
 
-def _balance_due(e: Explanation, diags: list[Diagnostic], events: list[dict], k: int) -> None:
-    """Rule 6a / 6c inside one explanation."""
+def _balance_due(e: Explanation, diags: list[Diagnostic], events: list[dict], k: int, mode: str = "update") -> None:
+    """Rule 6a / 6c inside one explanation. `mode` is the switch balance_due_ratio: update (rule 6a), review (a ratio
+    match replaces nothing and raises RATIO_FOR_REVIEW), add (both amounts count, RATIO_ADDED)."""
+    review = mode == "review"
     m = BALANCE_DUE.search(e.text.upper())
     if not m:
         return
@@ -260,6 +352,11 @@ def _balance_due(e: Explanation, diags: list[Diagnostic], events: list[dict], k:
                 "other_dollar_numbers": [o["id"] for o in others],
                 "earlier_dollar_numbers": [b["id"] for b in before],
                 "checked": ["ratio", "amount_plus_tax", "total"], "default": "the model's reading"}, "6"))
+        elif rel == "ratio" and review:
+            diags.append(diag("SHIP.ROLLUP.RATIO_FOR_REVIEW", f"explanations/{e.expl_id}", {
+                "case": "balance_due_ratio_reading_stands", "explanation": e.expl_id, "balance_due_number": due["id"],
+                "other_dollar_numbers": [o["id"] for o in others], "default": "the model's reading",
+                "switch": "rollup.balance_due_ratio = review"}, "6"))
         elif rel == "amount_plus_tax":
             want = {due["id"], *tax_ids}
             if want != set(e.model_counted):
@@ -269,7 +366,46 @@ def _balance_due(e: Explanation, diags: list[Diagnostic], events: list[dict], k:
         return
     by_num = {ln.number_id: ln for ln in e.lines}
     earlier_line, due_line = by_num.get(match["id"]), by_num.get(due["id"])
+    ratio = str((due["value"] / match["value"]).quantize(Decimal("0.0001")))
+    if review:                        # switch: nothing replaced, the model's reading stands
+        # other reading: code's 6a default (only the BALANCE DUE amount) when the model's reading differs from it,
+        # else (the model already counted only the BALANCE DUE amount) both amounts counted
+        alt = (Decimal(0) if due_line is not None else due["value"]) - \
+              (earlier_line.amount if earlier_line is not None and earlier_line.status == COUNTED else Decimal(0))
+        other = "count only the BALANCE DUE amount"
+        if alt == 0 and earlier_line is None:
+            alt, other = match["value"], "count the earlier amount as well"
+        ev_id = f"E{len(events) + 1}"
+        # task 40: a suggestion only when the other reading is "leave the earlier counted amount out"
+        rem = [earlier_line.line_id] if (due_line is not None and earlier_line is not None
+                                         and earlier_line.status == COUNTED) else []
+        events.append({"event": ev_id, "flag": "SHIP.ROLLUP.RATIO_FOR_REVIEW", "alt_change": alt, "fixed": True,
+                       "removes": rem, "claim": e.expl_id})
+        diags.append(diag("SHIP.ROLLUP.RATIO_FOR_REVIEW", f"explanations/{e.expl_id}", {
+            "case": "balance_due_in_one_explanation", "event": ev_id, "explanation": e.expl_id,
+            "earlier_number": match["id"], "earlier_amount": str(match["value"]), "balance_due_number": due["id"],
+            "balance_due_amount": str(due["value"]), "ratio": ratio, "default": "the model's reading",
+            "other_reading": other, "switch": "rollup.balance_due_ratio = review"}, "6"))
+        return
     codes = (earlier_line.codes if earlier_line else tuple(e.judged.get(match["id"], {}).get("charge_codes") or ()))
+    if mode == "add":                 # switch: the BALANCE DUE amount is asked for on top of the earlier amount
+        for nb, ln in ((match, earlier_line), (due, due_line)):
+            if ln is None:            # code counts the amount although the model did not
+                lab = (earlier_line or due_line).label if (earlier_line or due_line) else ""
+                e.lines.append(Line(line_id=f"{e.expl_id}:{nb['id']}", expl=k, number_id=nb["id"], amount=nb["value"],
+                                    codes=codes, label=lab, is_tax=False, added_by_code=True))
+        ev_id = f"E{len(events) + 1}"
+        events.append({"event": ev_id, "flag": "SHIP.ROLLUP.RATIO_ADDED", "alt_change": -match["value"], "fixed": True})
+        diags.append(diag("SHIP.ROLLUP.RATIO_ADDED", f"explanations/{e.expl_id}", {
+            "case": "balance_due_in_one_explanation", "event": ev_id, "explanation": e.expl_id,
+            "earlier_number": match["id"], "earlier_amount": str(match["value"]), "balance_due_number": due["id"],
+            "balance_due_amount": str(due["value"]), "ratio": ratio, "default": "both amounts count",
+            "other_reading": "count only the BALANCE DUE amount", "switch": "rollup.balance_due_ratio = add"}, "6"))
+        if {match["id"], due["id"]} - set(e.model_counted):
+            diags.append(diag("SHIP.ROLLUP.BALANCE_DUE_READING_DIFFERS", f"explanations/{e.expl_id}", {
+                "explanation": e.expl_id, "model_counted": sorted(e.model_counted),
+                "code_counted": sorted(set(e.model_counted) | {match["id"], due["id"]})}, "6"))
+        return
     if due_line is None:              # code counts the BALANCE DUE amount although the model did not
         due_line = Line(line_id=f"{e.expl_id}:{due['id']}", expl=k, number_id=due["id"], amount=due["value"], codes=codes,
                         label=earlier_line.label if earlier_line else "", is_tax=False, added_by_code=True)
@@ -285,7 +421,7 @@ def _balance_due(e: Explanation, diags: list[Diagnostic], events: list[dict], k:
     diags.append(diag("SHIP.ROLLUP.RATIO_SUPERSEDED", f"explanations/{e.expl_id}", {
         "case": "balance_due_in_one_explanation", "event": ev_id, "explanation": e.expl_id,
         "replaced_number": match["id"], "replaced_amount": str(match["value"]), "balance_due_number": due["id"],
-        "balance_due_amount": str(due["value"]), "ratio": str((due["value"] / match["value"]).quantize(Decimal("0.0001"))),
+        "balance_due_amount": str(due["value"]), "ratio": ratio,
         "default": "count only the BALANCE DUE amount", "other_reading_change": str(alt)}, "6"))
     code_ids = {ln.number_id for ln in e.lines if ln.status == COUNTED}
     if code_ids != set(e.model_counted):
@@ -325,6 +461,58 @@ def gap_fields(exps: list[Explanation], lines: list[Line]) -> dict:
     return {"items_total": str(items), **ship, "per_explanation": per, "_diags": diags}
 
 
+def _history(exps: list[Explanation], hist: dict, diags: list[Diagnostic], events: list[dict]) -> None:
+    """Task 25 section 3.3: this export's explanations against earlier exports of the same shipment (prior_history).
+    The default total is this export's; every relation found carries the other reading as an event.
+    - REPEATED_EXPLANATION: same wording and same Event Date as an earlier export's explanation (exported again);
+      other reading: this explanation's counted amounts left out.
+    - REPLACES_EARLIER_EXPORT: a counted line with the same charge as an earlier export's line, and the text has a
+      replacement word; other reading: the earlier amount netted off (change minus the earlier amount).
+    - SAME_CHARGE_EARLIER_EXPORT: the same without a replacement word (correction or new charge is not stated).
+    - REPLACEMENT_WITHOUT_EARLIER: the text has a replacement word but no earlier line of the same charge exists in
+      this export or in the history (raised also when no history was provided: the earlier claim is not in view)."""
+    items = [it for it in hist.get("items", []) if isinstance(it, dict) and "lines" in it]
+    for k, e in enumerate(exps):
+        if not e.usable:
+            continue
+        ed = e.event_date.isoformat() if e.event_date else None
+        rep_items = [it for it in items if it["text_key"] == text_key(e.text) and it["event_date"] == ed]
+        counted = [ln for ln in e.lines if ln.status == COUNTED]
+        if rep_items:
+            ev_id = f"E{len(events) + 1}"
+            events.append({"event": ev_id, "flag": "SHIP.HISTORY.REPEATED_EXPLANATION",
+                           "alt_change": -sum((ln.amount for ln in counted), Decimal(0)), "fixed": True,
+                           "removes": [ln.line_id for ln in counted], "claim": e.expl_id})
+            diags.append(diag("SHIP.HISTORY.REPEATED_EXPLANATION", "shipment", {
+                "event": ev_id, "explanation": e.expl_id, "earlier": [{"export": it["export"], "explanation": it["explanation"]}
+                                                                      for it in rep_items],
+                "default": "counted in this export", "other_reading": "already handled in an earlier export: left out"}, "6"))
+            continue
+        found_earlier = any(ln.replaced_by and exps[ln.expl] is not e and ln.replaced_by.startswith(e.expl_id + ":")
+                            for x in exps[:k] for ln in x.lines)
+        for ln in counted:
+            if ln.is_tax or ln.key is None:
+                continue
+            prior = [(it, pl) for it in items for pl in it["lines"] if not pl["is_tax"] and pl["key"] == ln.key]
+            if not prior:
+                continue
+            found_earlier = True
+            code = "SHIP.HISTORY.REPLACES_EARLIER_EXPORT" if e.replacement_word else "SHIP.HISTORY.SAME_CHARGE_EARLIER_EXPORT"
+            ev_id = f"E{len(events) + 1}"
+            events.append({"event": ev_id, "flag": code, "fixed": True,
+                           "alt_change": -sum((Decimal(pl["amount"]) for _, pl in prior), Decimal(0))})
+            diags.append(diag(code, "shipment", {
+                "event": ev_id, "line": _ev(ln), "charge": ln.key,
+                "earlier": [{"export": it["export"], "explanation": it["explanation"], "event_date": it["event_date"],
+                             "amount": pl["amount"]} for it, pl in prior],
+                **({"replacement_word": e.replacement_word} if e.replacement_word else {}),
+                "default": "this export's amount counts", "other_reading": "the earlier export's amount netted off"}, "6"))
+        if e.replacement_word and not found_earlier:
+            diags.append(diag("SHIP.HISTORY.REPLACEMENT_WITHOUT_EARLIER", "shipment", {
+                "explanation": e.expl_id, "replacement_word": e.replacement_word, "history": hist.get("status"),
+                "default": "counted as written"}, "6"))
+
+
 def rollup(shipment_key: str, shipment_amount: Decimal | None, explanations: list[Explanation],
            display: dict | None = None, prior_history: "PriorHistory | None" = None,
            relation_suggestions: list[dict] | None = None) -> dict:
@@ -332,7 +520,9 @@ def rollup(shipment_key: str, shipment_amount: Decimal | None, explanations: lis
     every line and its status, the default change and new total, the other-reading totals, the gap columns, flags
     and the shipment's recommendation. `display` is copied into the result unchanged (e.g. the SAP BOL).
     `prior_history` (default: not provided) and `relation_suggestions` (default: none) are the extension points of
-    task 20; neither changes a total today."""
+    task 20; neither changes a total today. The task-25 switches are read from rules.yaml (`rollup_switches`)."""
+    sw = rollup_switches()
+    review, ratio_add = sw["balance_due_ratio"] == "review", sw["balance_due_ratio"] == "add"
     exps = sorted(explanations, key=lambda e: (e.event_date is None, e.event_date or datetime.min, e.first_row))
     diags: list[Diagnostic] = []
     events: list[dict] = []
@@ -347,7 +537,7 @@ def rollup(shipment_key: str, shipment_amount: Decimal | None, explanations: lis
     # rule 6a / 6c (within each explanation)
     for k, e in enumerate(exps):
         if e.usable:
-            _balance_due(e, diags, events, k)
+            _balance_due(e, diags, events, k, sw["balance_due_ratio"])
 
     def tied(a: int, b: int) -> bool:
         return exps[a].event_date == exps[b].event_date
@@ -360,12 +550,50 @@ def rollup(shipment_key: str, shipment_amount: Decimal | None, explanations: lis
         if not e.usable:
             continue
         mine = [ln for ln in e.lines if ln.status == COUNTED and not ln.is_tax]
+        # task 40: a suspected duplicate (same wording, same counted amounts, entered within the window)
+        dup_of: set[int] = set()
+        my_counted = [ln for ln in e.lines if ln.status == COUNTED]
+        if sw["suspected_duplicate"] == "flag" and my_counted and e.event_date is not None:
+            for m in range(n):
+                x = exps[m]
+                theirs = [ln for ln in x.lines if ln.status == COUNTED]
+                if not x.usable or x.event_date is None or text_key(x.text) != text_key(e.text) \
+                        or sorted(ln.amount for ln in theirs) != sorted(ln.amount for ln in my_counted):
+                    continue
+                gap = abs((e.event_date - x.event_date).total_seconds()) / 60
+                if gap > DUP_WINDOW_MIN:
+                    continue
+                dup_of.add(m)
+                ev_id = f"E{len(events) + 1}"
+                events.append({"event": ev_id, "flag": "SHIP.ROLLUP.SUSPECTED_DUPLICATE", "fixed": True,
+                               "alt_change": -sum((ln.amount for ln in my_counted), Decimal(0)),
+                               "removes": [ln.line_id for ln in my_counted], "claim": e.expl_id, "strength": STRICT})
+                diags.append(diag("SHIP.ROLLUP.SUSPECTED_DUPLICATE", "shipment", {
+                    "event": ev_id, "explanation": e.expl_id, "duplicate_of": x.expl_id,
+                    "minutes_apart": str(Decimal(str(gap)).quantize(Decimal("0.1"))),
+                    "window_minutes": str(DUP_WINDOW_MIN), "lines": [_ev(ln) for ln in my_counted],
+                    "earlier": [_ev(ln) for ln in theirs], "default": "both claims count",
+                    "other_reading": "the later claim repeats the earlier one: count it once",
+                    "switch": "rollup.suspected_duplicate = flag"}, "6"))
         # rule 6b: adjacent explanations, one counted amount each, ratio 1.03-1.07
         prev = exps[n - 1]
         pc = [ln for ln in prev.lines if ln.status == COUNTED]
         cc = [ln for ln in e.lines if ln.status == COUNTED]
         ratio_done: set[str] = set()
         if prev.usable and len(pc) == 1 and len(cc) == 1 and not pc[0].is_tax and not cc[0].is_tax \
+                and not (pc[0].key is not None and pc[0].key == cc[0].key) and _ratio_ok(cc[0].amount, pc[0].amount) \
+                and (review or ratio_add):
+            ev_id = f"E{len(events) + 1}"
+            code = "SHIP.ROLLUP.RATIO_FOR_REVIEW" if review else "SHIP.ROLLUP.RATIO_ADDED"
+            events.append({"event": ev_id, "flag": code, "alt_change": -pc[0].amount, "fixed": True,
+                           "removes": [pc[0].line_id], "claim": e.expl_id})
+            diags.append(diag(code, "shipment", {
+                "case": "adjacent_explanations", "event": ev_id, "earlier": _ev(pc[0]), "later": _ev(cc[0]),
+                "ratio": str((cc[0].amount / pc[0].amount).quantize(Decimal("0.0001"))), "default": "both amounts count",
+                "other_reading": "the later amount replaces the earlier one",
+                "switch": f"rollup.balance_due_ratio = {sw['balance_due_ratio']}"}, "6"))
+            ratio_done.add(cc[0].line_id)
+        elif prev.usable and len(pc) == 1 and len(cc) == 1 and not pc[0].is_tax and not cc[0].is_tax \
                 and not (pc[0].key is not None and pc[0].key == cc[0].key) and _ratio_ok(cc[0].amount, pc[0].amount):
             ev_id = f"E{len(events) + 1}"
             pc[0].status, pc[0].replaced_by, pc[0].event = SUPERSEDED, cc[0].line_id, ev_id
@@ -381,16 +609,29 @@ def rollup(shipment_key: str, shipment_amount: Decimal | None, explanations: lis
         for ln in mine:
             if ln.line_id in ratio_done or ln.key is None:
                 continue
-            earlier = [x for x in counted_nontax(n) if x.key == ln.key]
+            earlier = [x for x in counted_nontax(n) if x.key == ln.key and x.expl not in dup_of]
             if not earlier:
                 continue
             ev_id = f"E{len(events) + 1}"
+            if sw["same_charge_later"] == "add":   # switch: both count (task 40: also when the text has a
+                # replacement word; code never takes the earlier amount out, the word is kept in the evidence)
+                events.append({"event": ev_id, "flag": "SHIP.ROLLUP.SAME_CHARGE_ADDED",
+                               "alt_change": -sum((x.amount for x in earlier), Decimal(0)), "fixed": True,
+                               "removes": [x.line_id for x in earlier], "claim": e.expl_id})
+                diags.append(diag("SHIP.ROLLUP.SAME_CHARGE_ADDED", "shipment", {
+                    "event": ev_id, "charge": ln.key, "earlier": [_ev(x) for x in earlier], "later": _ev(ln),
+                    "default": "added", "other_reading": "the later explanation's amount replaces the earlier ones",
+                    **({"replacement_word": e.replacement_word} if e.replacement_word else {}),
+                    "same_amount": any(_same_amount(x.amount, ln.amount) for x in earlier),
+                    "switch": "rollup.same_charge_later = add"}, "6"))
+                continue
             for x in earlier:
                 x.status, x.replaced_by, x.event = SUPERSEDED, ln.line_id, ev_id
             events.append({"event": ev_id, "flag": "SHIP.ROLLUP.SUPERSEDED_SAME_CHARGE", "alt_change": None})
             diags.append(diag("SHIP.ROLLUP.SUPERSEDED_SAME_CHARGE", "shipment", {
                 "event": ev_id, "charge": ln.key, "replaced": [_ev(x) for x in earlier], "by": _ev(ln),
-                "default": "the later explanation's amount counts once"}, "6"))
+                "default": "the later explanation's amount counts once",
+                **({"replacement_word": e.replacement_word} if e.replacement_word else {})}, "6"))
             if any(tied(x.expl, n) for x in earlier):
                 diags.append(diag("SHIP.ROLLUP.ORDER_TIED", "shipment", {
                     "event": ev_id, "explanations": sorted({exps[x.expl].expl_id for x in earlier} | {e.expl_id})}, "6"))
@@ -398,16 +639,20 @@ def rollup(shipment_key: str, shipment_amount: Decimal | None, explanations: lis
         for ln in mine:
             if ln.status != COUNTED:
                 continue
-            earlier = counted_nontax(n)
+            earlier = [x for x in counted_nontax(n) if x.expl not in dup_of]
             why = [(x, r) for x in earlier if (r := _undecidable(ln, x))]
             if why:
                 diags.append(diag("SHIP.ROLLUP.RELATION_UNDECIDED", "shipment", {
                     "line": _ev(ln), "earlier": [_ev(x) | {"why": r} for x, r in why],
                     "default": "added to the earlier lines"}, "6"))
-            same = [x for x in earlier if _same_amount(x.amount, ln.amount)]
+            # task 40: with same_charge_later = add a pair with the same charge already has SAME_CHARGE_ADDED (its
+            # evidence says when the amounts are equal); rule 5 then covers the other charges only: one relation, one flag
+            same = [x for x in earlier if _same_amount(x.amount, ln.amount)
+                    and not (sw["same_charge_later"] == "add" and x.key is not None and x.key == ln.key)]
             if same:
                 ev_id = f"E{len(events) + 1}"
-                events.append({"event": ev_id, "flag": "SHIP.ROLLUP.SAME_AMOUNT_EARLIER", "alt_change": -ln.amount})
+                events.append({"event": ev_id, "flag": "SHIP.ROLLUP.SAME_AMOUNT_EARLIER", "alt_change": -ln.amount,
+                               "removes": [ln.line_id], "claim": e.expl_id})
                 diags.append(diag("SHIP.ROLLUP.SAME_AMOUNT_EARLIER", "shipment", {
                     "event": ev_id, "line": _ev(ln), "earlier": [_ev(x) for x in same],
                     "default": "added", "other_reading": "count the amount once"}, "6"))
@@ -436,11 +681,13 @@ def rollup(shipment_key: str, shipment_amount: Decimal | None, explanations: lis
         else:
             diags.append(diag("SHIP.ROLLUP.TAX_PARTLY_ORPHANED", "shipment", {
                 "explanation": e.expl_id, "taxes_kept": [_ev(t) for t in taxes], "replaced": [_ev(x) for x in gone]}, "6"))
+    hist = (prior_history or NoPriorHistory()).lookup(shipment_key)
+    _history(exps, hist, diags, events)
     lines = [ln for e in exps for ln in e.lines]
     change = sum((ln.amount for ln in lines if ln.status == COUNTED), Decimal(0))
     for ev in events:                 # the other reading of a replacement adds back everything that event replaced
         hit = [ln.amount for ln in lines if ln.event == ev["event"]]
-        if ev["flag"] != "SHIP.ROLLUP.SAME_AMOUNT_EARLIER" and hit:
+        if ev["flag"] != "SHIP.ROLLUP.SAME_AMOUNT_EARLIER" and not ev.get("fixed") and hit:
             ev["alt_change"] = sum(hit, Decimal(0))
     original = shipment_amount
     alternatives = [{"event": ev["event"], "flag": ev["flag"], "change": str(change + ev["alt_change"]),
@@ -453,11 +700,25 @@ def rollup(shipment_key: str, shipment_amount: Decimal | None, explanations: lis
         alt = next((a for a in alternatives if a["event"] == evid), None)
         if alt:
             d.evidence["other_reading_change"], d.evidence["other_reading_new_total"] = alt["change"], alt["new_total"]
+    by_line = {ln.line_id: ln for ln in lines}
+    suggestions = []                  # task 40: what code would have taken out, as suggestions only
+    for ev in events:
+        rem = [x for x in ev.get("removes") or [] if x in by_line and by_line[x].status == COUNTED]
+        if not rem:
+            continue
+        suggestions.append({"suggestion_id": f"S{len(suggestions) + 1}", "event": ev["event"], "flag": ev["flag"],
+                            "strength": ev.get("strength", POSSIBLE), "claim": ev.get("claim"), "removes": rem,
+                            "amount": str(-sum((by_line[x].amount for x in rem), Decimal(0))), "counted": False})
     gaps = gap_fields(exps, lines)
     diags += gaps.pop("_diags")
-    hist = (prior_history or NoPriorHistory()).lookup(shipment_key)
     undecided = [d.evidence for d in diags if d.code == "SHIP.ROLLUP.RELATION_UNDECIDED"]
     flags = flags_from(diags)
+    if not sw["notify_on_supersede"]:   # switch: a replacement alone does not send the shipment to a person
+        for f in flags:
+            if f["code"] in SUPERSEDE_FLAGS and f["severity"] != "info":
+                f["severity_before_switch"], f["severity"], f["switch"] = f["severity"], "info", "rollup.notify_on_supersede = false"
+                lowered(f)                  # task 28: an info flag carries no review type
+        flags.sort(key=lambda f: {"attention": 0, "return": 1, "info": 2}[f["severity"]])   # stable: keeps the group order
     own = recommend(flags)
     worst = min([own["recommendation"]] + [e.recommendation for e in exps], key=REC_ORDER.index)
     return {
@@ -484,6 +745,7 @@ def rollup(shipment_key: str, shipment_amount: Decimal | None, explanations: lis
         "prior_history": hist,
         "relation_undecided": bool(undecided),
         "relation_suggestions": list(relation_suggestions or []),
+        "suggestions": suggestions,
         "flags": flags,
         "shipment_flags_recommendation": own["recommendation"],
         "recommendation": worst,

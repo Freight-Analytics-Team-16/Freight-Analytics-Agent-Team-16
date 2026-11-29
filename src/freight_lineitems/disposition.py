@@ -10,18 +10,21 @@ from __future__ import annotations
 from collections import defaultdict
 
 from freight_lineitems.config import RULES
+from freight_lineitems.flag_types import review_fields
 from freight_lineitems.schemas import Diagnostic
 
 FLAG_RULES: dict = RULES["flags"]
 REVIEW_GROUPS: dict[str, list[str]] = RULES.get("review_groups", {})
 GROUP_OF = {c: g for g, cs in REVIEW_GROUPS.items() for c in cs}
 GROUP_RANK = {g: i for i, g in enumerate(REVIEW_GROUPS)}
-RECOMMENDATIONS = {"HUMAN_REVIEW": "建议人工审核", "RETURN_SUGGESTED": "建议退回承运商", "PASSED_CHECKS": "解析通过检查"}
+RECOMMENDATIONS = {"HUMAN_REVIEW": "\u5efa\u8bae\u4eba\u5de5\u5ba1\u6838", "RETURN_SUGGESTED": "\u5efa\u8bae\u9000\u56de\u627f\u8fd0\u5546", "PASSED_CHECKS": "\u89e3\u6790\u901a\u8fc7\u68c0\u67e5"}
 
 
 def flags_from(diags: list[Diagnostic]) -> list[dict]:
     """Group diagnostics by code. A code missing from rules.yaml becomes an `attention` flag marked unconfigured,
-    so a forgotten rule is visible instead of silently ignored."""
+    so a forgotten rule is visible instead of silently ignored. Task 28: every flag also carries `review_type`,
+    `reason` and `targets` (flag_types.review_fields, config/flag_types.yaml); they are display only and change
+    neither the severity nor the recommendation."""
     groups: dict[str, list[Diagnostic]] = defaultdict(list)
     for d in diags:
         groups[d.code].append(d)
@@ -43,6 +46,8 @@ def flags_from(diags: list[Diagnostic]) -> list[dict]:
         by = [c for c in RULES.get("subsumption", {}).get(f["code"], []) if c in present]
         if by and f["severity"] != "info":
             f["severity_before_subsumption"], f["severity"], f["subsumed_by"] = f["severity"], "info", by
+    for f in out:   # task 28: after subsumption, so a flag lowered to info carries no review type
+        f |= review_fields(f["code"], f["severity"], groups[f["code"]])
     order = {"attention": 0, "return": 1, "info": 2}
     # task 14 C6: within a severity, internal inconsistencies first, then unclear wording, then the rest
     return sorted(out, key=lambda f: (order[f["severity"]], GROUP_RANK.get(f["review_group"], len(GROUP_RANK)), f["code"]))

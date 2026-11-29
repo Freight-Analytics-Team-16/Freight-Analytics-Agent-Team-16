@@ -46,6 +46,7 @@ def _load(name: str) -> dict:
 RULES = _load("rules.yaml")
 TAXONOMY = _load("taxonomy.yaml")
 TAX = _load("tax_rules.yaml")
+FLAG_TYPES = _load("flag_types.yaml")      # task 28: review types, reasons and decision points (display only)
 CODES: dict = TAXONOMY["codes"]
 
 CANADIAN = set(TAX["provinces"])
@@ -91,6 +92,9 @@ def versions() -> dict[str, str]:
         "skill_layout": _skill_layout(),
         "screen_skill_sha": file_sha(SKILL_PATH.parents[1] / "screening-for-instructions" / "SKILL.md")
         if (SKILL_PATH.parents[1] / "screening-for-instructions" / "SKILL.md").exists() else "missing",
+        # task 43: the spaced-number step's skill (skill/reading-spaced-numbers)
+        "spaced_skill_sha": file_sha(SKILL_PATH.parents[1] / "reading-spaced-numbers" / "SKILL.md")
+        if (SKILL_PATH.parents[1] / "reading-spaced-numbers" / "SKILL.md").exists() else "missing",
         # audit L4: the example library and the full system prompt (SKILL.md + taxonomy + examples) are versioned too
         "examples_sha": file_sha(ex_path) if ex_path is not None else "missing",
         "examples_source": ex_source,          # dev_redacted | synthetic | missing

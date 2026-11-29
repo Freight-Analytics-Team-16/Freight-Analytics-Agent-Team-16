@@ -33,6 +33,7 @@ from import_annotations import load_long  # noqa: E402
 
 from freight_lineitems.config import RULES, RUNS_DIR  # noqa: E402
 from freight_lineitems.numbers import parse  # noqa: E402
+from freight_lineitems.history_sources import NO_HISTORY  # noqa: E402
 
 GOLD = ROOT / "data" / "interim" / "annotation" / "final"
 DETAIL = ROOT / "data" / "interim" / "eval" / "annotations"
@@ -126,7 +127,7 @@ def main() -> None:
     for r in rows:
         by_ship.setdefault(r["shipment"], []).append(r)
     from freight_lineitems.pipeline import shipments_of as rollup_results  # task 20: one shipment path
-    ships = {s["shipment_key"]: s for s in rollup_results(cv.explanations(run_id))}
+    ships = {s["shipment_key"]: s for s in rollup_results(cv.explanations(run_id), prior_history=NO_HISTORY)}
     ship_rows = Counter()
     for s in full:
         rs = by_ship.get(s, [])

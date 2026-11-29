@@ -19,7 +19,7 @@ from decimal import Decimal
 from freight_lineitems.config import RUNS_DIR
 from freight_lineitems.records import MOCK_DIR
 
-ZH = {"PASSED_CHECKS": "解析通过检查", "HUMAN_REVIEW": "建议人工审核", "RETURN_SUGGESTED": "建议退回承运商"}
+ZH = {"PASSED_CHECKS": "\u89e3\u6790\u901a\u8fc7\u68c0\u67e5", "HUMAN_REVIEW": "\u5efa\u8bae\u4eba\u5de5\u5ba1\u6838", "RETURN_SUGGESTED": "\u5efa\u8bae\u9000\u56de\u627f\u8fd0\u5546"}
 
 
 def signed_sum(reading: dict | None, table: dict) -> Decimal | None:

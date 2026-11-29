@@ -26,6 +26,7 @@ flowchart TB
 
   REC["Recommendation per explanation<br/>passed checks, human review or return suggested"]:::code
   ROLL["Shipment roll-up<br/>lines, new total, change, other readings, gap"]:::code
+  LED["Processing ledger (task 30)<br/>the roll-up result as PROCESS and VOID entries per claim; handling of every number"]:::code
 
   subgraph OUTPUTS["Three outputs"]
     O1["Reading output<br/>one JSON per explanation"]:::out
@@ -33,27 +34,30 @@ flowchart TB
     O3["Client table<br/>CSV and JSON in the client's format"]:::out
   end
 
+  CNT["Count check (task 30)<br/>claims and shipments in = stored, or the run fails"]:::code
   UI["Review page and reviewer decisions<br/>records what a person decided; no payment decision"]:::person
 
   IN --> RED --> INJ --> NUM --> RT --> M
   M -- "submit" --> C
   C -- "failed: back to the model" --> M
-  C --> REC --> ROLL
+  C --> REC --> ROLL --> LED
   INJ -. "flag" .-> REC
   REC --> O1
-  ROLL --> O2 & O3
+  LED --> O1 & O2
+  ROLL --> O3
+  O1 & O2 --> CNT
   O1 & O2 --> UI
 
-  P1["planned: cross-batch history<br/>brings in earlier batches of the same shipment; plugs into the roll-up (prior_history)"]:::planned
+  P1["cross-batch history (task 25)<br/>earlier exports of the same shipment, given to the run; checked in the roll-up (prior_history)"]:::code
   P2["planned: history-reading skill<br/>suggests how explanations relate; plugs into the roll-up (relation suggestions)"]:::planned
-  P6["planned: replacement words<br/>reads words such as REVISED from the text; feeds the roll-up"]:::planned
+  P6["replacement words (task 25)<br/>code finds words such as REVISED in the text; the roll-up uses them"]:::code
   P3["planned: review page by shipment<br/>opens each shipment from the client table, then its explanations"]:::planned
   P4["planned: feedback to rule tuning<br/>reviewer decisions and flag feedback guide changes to rules.yaml"]:::planned
   P5["planned: stronger injection screening<br/>an open-source detection model as an extra layer"]:::planned
 
   P5 -.-> INJ
-  M -.-> P6 -.-> ROLL
-  P1 -.-> ROLL
+  P6 --> ROLL
+  P1 --> ROLL
   P2 -.-> ROLL
   O3 -.-> P3 -.-> UI
   UI -.-> P4
@@ -76,20 +80,25 @@ connect.
 | Checks | the reading is accepted only if every id exists, every quote is in the text, the arithmetic holds and every credit sign has support next to its amount; otherwise it goes back to the model, then to a person | `checks.py` |
 | Recommendation per explanation | flags give one of three recommendations by written rules | `disposition.py`, `config/rules.yaml` |
 | Shipment roll-up | combines the explanations of one shipment: replaced lines, new total, change, other readings, stated amount due and gap | `rollup.py`, `pipeline.finish_batch` |
-| Three outputs | reading output, shipment output and the client's table, each with a written contract | [reading contract](reading_output_contract.md), [shipment contract](shipment_output_contract.md) |
-| Review page and reviewer decisions | a local page that shows each shipment's result and records the reviewer's decision; decisions export to CSV | `review_ui.py` |
+| Processing ledger (task 30) | rewrites the roll-up result without deciding anything new: each number is Processed (posted from its claim) or Context; each claim has a block of PROCESS and VOID entries (a later claim that replaces an earlier one voids it instead of changing it); flags about two claims belong to the later claim | `ledger.py`, `pipeline.finish_batch`, [shipment contract](shipment_output_contract.md) section 8.2 |
+| Three outputs | reading output, shipment output and the client's table, each with a written contract (the client table has no ledger column) | [reading contract](reading_output_contract.md), [shipment contract](shipment_output_contract.md) |
+| Count check (task 30) | at the end of every run, the claims and shipments that came in are compared with those stored; a missing one fails the run and is named; a record whose database write failed is stored in a minimal form with a flag | `pipeline.write_outputs`, `db.write_run` |
+| Review page and reviewer decisions | a local page that shows each claim's reading, its processing block and the shipment ledger, and records the reviewer's decisions and corrections (including removing or adding a void) in a separate review file; a read-only Dictionary page lists every word with its definition and the client's confirmation state | `review_app.py` (start: `python -m freight_lineitems.review_app --db <run.sqlite>`) |
 
 ## Planned additions
 
-Only additions already written into the project documents are drawn. None of them is built.
+Only additions already written into the project documents are drawn. Task 25 (2026-11-27) built two of them, now
+drawn as solid boxes: cross-batch history (`rollup.ResultsHistory`, passed as `run_batch(..., prior_history=...)` or
+`finish_batch(..., prior_history=...)`; nothing loads earlier exports by itself) and replacement words (`rules.yaml`
+`history.replacement_words`, read by code, not by the model). The rest is not built.
 
 | planned box | what it would do | where it connects | written in |
 |---|---|---|---|
-| Cross-batch history | connect earlier export files of the same shipment | `rollup.PriorHistory`, `pipeline.finish_batch(prior_history=...)`; today it reports "not provided" | [shipment contract](shipment_output_contract.md) section 5.1 |
+| Cross-batch history (built, task 25) | connect earlier export files of the same shipment | `rollup.ResultsHistory`, `pipeline.run_batch(prior_history=...)`; without it the output says "not provided" | [shipment contract](shipment_output_contract.md) section 5.1 |
 | History-reading skill | suggest how explanations of a shipment relate when the rules leave it undecided | `finish_batch(relation_suggestions=...)` | [shipment contract](shipment_output_contract.md) section 5.2 |
-| Replacement words | read words such as "REVISED" that say one explanation replaces another | the shipment roll-up | [project summary](status/2026-11-16_project_summary.md) section 6 |
+| Replacement words (built, task 25) | read words such as "REVISED" that say one explanation replaces another | the shipment roll-up, `rules.yaml` `history` | [shipment contract](shipment_output_contract.md) section 5.1 |
 | Review page by shipment | open the review page by shipment from the client table, then each explanation | the review page | [project summary](status/2026-11-16_project_summary.md) section 8 |
-| Feedback to rule tuning | use reviewer decisions and `flag_feedback` to tune rule settings | `review_ui --export-decisions`, `config/rules.yaml` | [shipment contract](shipment_output_contract.md) section 6 |
+| Feedback to rule tuning | use reviewer decisions and `flag_feedback` to tune rule settings | the review file's log (`review_store.py`), `config/rules.yaml` | [shipment contract](shipment_output_contract.md) section 6 |
 | Stronger injection screening | an open-source prompt-injection detection model as an extra screening layer | the injection screening step | architecture review of 15 November (internal) |
 
 A Chinese pipeline diagram from the status board is in `docs/status/pipeline_flow.zh.html`.

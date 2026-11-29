@@ -113,3 +113,58 @@ def test_per_record_rows_never_silently_dropped(tmp_path):
     db.write_run(con, "run1", "test", [a], res, {"model": "m"}, RULES)
     with pytest.raises(sqlite3.IntegrityError):
         db.write_run(con, "run1", "test", [a], res, {"model": "m"}, RULES)
+
+
+@pytest.mark.parametrize("sub", [
+    {"response_type": "FIRST", "reason": "r", "numbers": None, "line_items": None, "relations": None,
+     "unrecognized_reads": None},
+    {"response_type": "FIRST", "numbers": [{"kind": "CHARGE_AMOUNT"}, "#1", None],
+     "line_items": [{"charge_codes": None}, "x"], "relations": [{}, 3], "unrecognized_reads": [{}, "y"]},
+    {},
+])
+def test_schema_invalid_submission_is_written_not_crashed(tmp_path, sub):
+    """T26 section 2 (ported from L1b 8a588d9): a submission that failed the schema check is still stored;
+    missing keys, None lists and non-dict entries must not crash the SQLite write after the run."""
+    a = record("LIFTGATE $15.00", "15", rid="dev#r1")
+    res = _result(a, "FAILED_CHECKS")
+    res["process"]["attempts"][0]["raw_submission"] = sub
+    res["process"]["attempts"][0]["claim"] = None
+    con = db.connect(tmp_path / "t.sqlite")
+    db.write_run(con, "run1", "test", [a], [res], {"model": "m"}, RULES)
+    assert con.execute("SELECT COUNT(*) FROM parse_attempt").fetchone()[0] == 1
+
+
+def test_schema_invalid_attempt_is_stored_without_crashing(tmp_path):
+    """Task L1b: a local model's schema-invalid submission (fields missing, null lists, a number without id) is kept as
+    a raw attempt; writing the run must not fail on it."""
+    rec = record("LIFTGATE $15.00", "15", rid="dev#r1")
+    rec.row_number = 0
+    res = _result(rec, "FAILED_CHECKS")
+    res["judgment"] = {"flags": [], "recommendation": "PASSED_CHECKS", "decisive_flags": [], "diagnostics": []}
+    bad = {"numbers": [{"kind": "CHARGE_AMOUNT"}, "#1"], "line_items": [{"raw_charge_label": "LIFTGATE"}, None],
+           "relations": None, "unrecognized_reads": [{"digits_read": "15"}]}
+    res["process"]["attempts"].insert(0, {"attempt_no": 1, "raw_submission": bad, "repair_errors": [
+        {"code": "RUN.SUBMIT.SCHEMA_INVALID", "path": "reason", "evidence": {"msg": "Field required"}, "allowed_fixes": []}],
+        "response_type": None, "claim": None})
+    res["process"]["attempts"][1]["attempt_no"] = 2
+    con = db.connect(tmp_path / "t.sqlite")
+    db.write_run(con, "run1", "test", [rec], [res], {"model": "m"}, RULES)
+    assert con.execute("SELECT count(*) FROM parse_attempt").fetchone()[0] == 2
+
+
+def test_a_number_listed_twice_in_one_attempt_is_stored_once(tmp_path):
+    """Task L5 smoke (e2b): a local model listed one number id twice; the checks reject that as a repair error, the raw
+    submission keeps both entries, and the run is written with one number_reading for that id."""
+    rec = record("LIFTGATE $15.00", "15", rid="dev#r1")
+    rec.row_number = 0
+    res = _result(rec, "FAILED_CHECKS")
+    res["judgment"] = {"flags": [], "recommendation": "PASSED_CHECKS", "decisive_flags": [], "diagnostics": []}
+    sub = dict(res["process"]["attempts"][0]["raw_submission"])
+    sub["numbers"] = list(sub["numbers"]) + [dict(sub["numbers"][0])]
+    res["process"]["attempts"][0]["raw_submission"] = sub
+    con = db.connect(tmp_path / "t.sqlite")
+    db.write_run(con, "run1", "test", [rec], [res], {"model": "m"}, RULES)
+    tid = sub["numbers"][0]["id"]
+    assert con.execute("SELECT count(*) FROM number_reading WHERE token_id = ?", (tid,)).fetchone()[0] == 1
+    raw = json.loads(con.execute("SELECT raw_submission FROM parse_attempt").fetchone()[0])
+    assert len(raw["numbers"]) == len(sub["numbers"])

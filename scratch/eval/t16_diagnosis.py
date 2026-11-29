@@ -148,7 +148,7 @@ def mock():
         pks = [duplicates.normalize_pk(recs[x].get("order_id")) for x in g["row_ids"]]
         if len(pks) > 1 and (any(not p for p in pks) or len(set(pks)) < len(pks)):
             b_reasons.append("copy_same_or_empty_pk")
-        exp_a = g["expected_recommendation"] != "解析通过检查"
+        exp_a = g["expected_recommendation"] != "\u89e3\u6790\u901a\u8fc7\u68c0\u67e5"
         if g["failure_mode"] == "understanding_one_amount_two_fees" and not b_reasons:
             exp_b = False
         else:

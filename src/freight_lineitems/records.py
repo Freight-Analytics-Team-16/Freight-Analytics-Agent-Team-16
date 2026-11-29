@@ -102,6 +102,12 @@ def load_excel(path: Path, sheet: str | int = 0, prefix: str = "xlsx") -> list[I
     return _from_frame(df, "excel", prefix)
 
 
+def load_frame(df: pd.DataFrame, prefix: str) -> list[InputRecord]:
+    """Task 42: an export already read and checked by imports.check_file (every cell as text or None, under the
+    pipeline's column names). Record ids are `<prefix>#r<row>` (0-based data row), as for every other loader."""
+    return _from_frame(df.reset_index(drop=True), "excel", prefix)
+
+
 def load_mock(path: Path = MOCK_DIR / "mock_records.jsonl") -> list[InputRecord]:
     path = assert_readable(path)
     out = []

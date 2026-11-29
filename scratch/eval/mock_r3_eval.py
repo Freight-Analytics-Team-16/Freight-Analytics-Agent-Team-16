@@ -32,8 +32,9 @@ import compare_variants as cv  # noqa: E402
 
 from freight_lineitems.records import MOCK_R3_DIR  # noqa: E402
 from freight_lineitems.pipeline import shipments_of as rollup_results  # task 20: one shipment path  # noqa: E402
+from freight_lineitems.history_sources import NO_HISTORY  # noqa: E402
 
-ZH = {"PASSED_CHECKS": "解析通过检查", "HUMAN_REVIEW": "建议人工审核", "RETURN_SUGGESTED": "建议退回承运商"}
+ZH = {"PASSED_CHECKS": "\u89e3\u6790\u901a\u8fc7\u68c0\u67e5", "HUMAN_REVIEW": "\u5efa\u8bae\u4eba\u5de5\u5ba1\u6838", "RETURN_SUGGESTED": "\u5efa\u8bae\u9000\u56de\u627f\u8fd0\u5546"}
 OUT = ROOT / "data" / "interim" / "eval" / "mock_r3"
 
 
@@ -70,7 +71,7 @@ def main() -> None:
         if g.get("expected_order_count") is not None:
             c["order_count_agrees"] += r["facts"].get("n_orders") == g["expected_order_count"]
         c["event_recommendation_agrees"] += ZH[r["judgment"]["recommendation"]] == g["expected_recommendation"]
-    ships = {s["shipment_key"]: s for s in rollup_results(ex)}
+    ships = {s["shipment_key"]: s for s in rollup_results(ex, prior_history=NO_HISTORY)}
     detail = []
     mode_of = {g["mock_id"]: g["failure_mode"] for g in gt}
     four, four_by_mode, sys_wrong_sheet_right = Counter(), {}, []

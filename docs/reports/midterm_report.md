@@ -1,7 +1,7 @@
 # Midterm report (16 November 2026, Base v1)
 
 Team 16, CMU Intro to AI, client project for PPG. For the course staff and the client. This is the course's midterm
-deliverable. Chinese version: [`2026-11-16_midterm_report.zh.md`](../status/2026-11-16_midterm_report.zh.md). Numbers
+deliverable. Chinese version: `2026-11-16_midterm_report.zh.md` (not in the public copy). Numbers
 match the project summary ([`2026-11-16_project_summary.md`](../status/2026-11-16_project_summary.md)), which also gives
 the evidence behind each. The pipeline diagram is in [`docs/flow.md`](../flow.md).
 

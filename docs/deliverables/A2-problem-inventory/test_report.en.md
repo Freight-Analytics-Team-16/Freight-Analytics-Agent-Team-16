@@ -4,11 +4,11 @@
 - **Card colour**: 🟩 Light green (board: [A2](../../../STATUS.md#card-a2))
 - **Card type**: analysis card. The "check" is script reproducibility and number cross-checking, not a test of a feature.
 - **Compiled on**: 2026-11-03 (task 04). Content is taken from task 03's deliverable; no check was rerun this time.
-- Deliverable description: [README.en.md](README.en.md); comparison table: [results/comparison.md](results/comparison.md); examples: `results/examples.md` (contains client text; not public); Chinese version (authoritative): [test_report.zh.md](test_report.zh.md)
+- Deliverable description: [README.en.md](README.en.md); comparison table: results/comparison.md (not in the public copy); examples: `results/examples.md` (contains client text; not public); Chinese version (authoritative): test_report.zh.md (not in the public copy)
 
 ## 1. Claim
 
-The key numbers marked 【事实】 (fact) in the two problem-inventory reports (`docs/analysis/01_problem_inventory.md`, `01b_version_pairs.md`) are reproduced unchanged by rerunning the scripts under `scratch/analysis/`; the discrepancies are listed and do not affect the reports' conclusions.
+The key numbers marked "fact" in the two problem-inventory reports (`docs/analysis/01_problem_inventory.md`, `01b_version_pairs.md`) are reproduced unchanged by rerunning the scripts under `scratch/analysis/`; the discrepancies are listed and do not affect the reports' conclusions.
 
 ## 2. Why this evidence level
 
@@ -41,8 +41,8 @@ Unit wording: 580, 164 and 87 in 01b §0 are event counts, not row counts; count
 ## 7. Limitations
 
 - All counts hold for the dev split only.
-- Extraction relies on regexes over the scripts' print format; if that format changes, the script shows "（未匹配）" (no match) rather than a wrong number.
-- Only 61 key numbers are covered, not every number in the reports; 【推测】 (inference) content is out of scope.
+- Extraction relies on regexes over the scripts' print format; if that format changes, the script shows a "no match" marker rather than a wrong number.
+- Only 61 key numbers are covered, not every number in the reports; content marked "inference" is out of scope.
 - A "match" only shows that rerunning the script gives the same number, not that the script's rules (e.g. a4's regexes, a9's relation labels) are themselves correct.
 - Conclusions from manual reading (e.g. the 85 pairs checked one by one) cannot be reproduced by a script.
 
@@ -57,6 +57,6 @@ uv run python scratch/deliverables/A2_reproduce_inventory.py
 ## 9. Check plan for moving up to Dark green
 
 - **Independent data or reviewer**: checked by a teammate other than the author of the reports (human review).
-- **Method**: the teammate randomly picks about 20 【事实】 (fact) numbers from the text of 01 and 01b (without looking at the comparison table) and runs the matching scripts to check them; then randomly picks 5 of the 85 pairs in 01b and reads the original text to judge the relation label (duplicate submission, modified version, unrelated new dispute).
+- **Method**: the teammate randomly picks about 20 numbers marked "fact" from the text of 01 and 01b (without looking at the comparison table) and runs the matching scripts to check them; then randomly picks 5 of the 85 pairs in 01b and reads the original text to judge the relation label (duplicate submission, modified version, unrelated new dispute).
 - **Threshold**: all spot-checked numbers match, or the difference is already in the comparison table; no disagreement on the relation labels of the 5 pairs `[suggestion, to be confirmed]`. The threshold must be written into the card's "done when" before the check starts.
 - **Depends on B04**: no, it can be done now.

@@ -36,6 +36,7 @@ from freight_lineitems import charge_map  # noqa: E402
 from freight_lineitems.checks import region_value  # noqa: E402
 from freight_lineitems.config import RUNS_DIR  # noqa: E402
 from freight_lineitems.records import MOCK_DIR, load_dev, load_mock, load_mock_r3, load_mock_r4  # noqa: E402
+from freight_lineitems.history_sources import NO_HISTORY  # noqa: E402
 
 COLOURS = ("PASSED_CHECKS", "HUMAN_REVIEW", "RETURN_SUGGESTED")
 # pre-stated in docs/autorun/tuning_log.zh.md (task 14 stage 2), before any variant run
@@ -144,7 +145,7 @@ def jake(run: str) -> dict:
     """The client's two examples rolled up on a run's readings (expectations from the git-ignored file)."""
     exp = json.loads((ROOT / "data" / "interim" / "tests" / "jake_examples.json").read_text())
     from freight_lineitems.pipeline import shipments_of as rollup_results  # task 20: one shipment path
-    ships = {s["sap_bol"]: s for s in rollup_results(explanations(run))}
+    ships = {s["sap_bol"]: s for s in rollup_results(explanations(run), prior_history=NO_HISTORY)}
     res = {}
     for i, e in enumerate(exp["examples"], 1):
         s = ships.get(e["sap_bol"])

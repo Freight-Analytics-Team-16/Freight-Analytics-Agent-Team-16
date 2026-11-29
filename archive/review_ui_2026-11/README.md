@@ -1,0 +1,1 @@
+The first review page (task U2, by invoice; `python -m freight_lineitems.review_ui`), replaced by the task-29 page `src/freight_lineitems/review_app.py`; kept for reference only, not imported, not tested (task 30 section 8, 2026-11-28).

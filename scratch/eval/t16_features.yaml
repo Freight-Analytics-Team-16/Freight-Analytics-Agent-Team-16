@@ -44,6 +44,6 @@ mock_fee_names:
   in_taxonomy: [liftgate service, liftgate delivery, tail lift, fuel surcharge, detention, inside delivery, dock appointment fee,
                 base charge, tax, sales tax, credit correction, freight credit, overpayment credit]
   history_or_reference: [prior accessorial, prior payment, historical billed amount, historical payment, historical amount, prior invoice, prior balance]
-  no_charge_named: [balance due, 未说明费用]
+  no_charge_named: [balance due, "\u672a\u8bf4\u660e\u8d39\u7528"]   # the second term is a Chinese label of the annotation files, written as an escape in the public copy
   not_in_taxonomy: [yard escort, inside placement, border handling, additional stop, dock assist, rounding remainder, accessorial,
                     moonlight gate escort, winter tarp thawing, magnetic seal witness, remote lantern staging, quarantine chalk marking]

@@ -3,7 +3,7 @@
 Team 16, CMU Intro to AI, client project for PPG. State of the repository at Base v1 (tag `base-v1`, branch `mvp-v1`): the internal checkpoint `mvp-v1.4` plus the
 release documents. Midterm report, case study and team update: [`docs/reports/`](../reports/README.md); pipeline
 diagram: [`docs/flow.md`](../flow.md).
-Chinese version: [`2026-11-16_project_summary.zh.md`](2026-11-16_project_summary.zh.md). Every number below names
+Chinese version: `2026-11-16_project_summary.zh.md` (not in the public copy). Every number below names
 its evidence level: **in sample** (data we looked at while building), **independent** (data not used while building)
 or **human annotation** (compared with answers written by people).
 

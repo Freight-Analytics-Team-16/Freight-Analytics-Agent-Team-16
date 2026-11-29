@@ -91,6 +91,10 @@ class LLMInput(Strict):
     unrecognized: list[UnrecognizedRegion]
     origin_province: str | None
     destination_province: str | None
+    # task 43: how the spaced-number step read each place of digits separated by spaces (spaced.llm_view). Only set
+    # when the claim has such a place; None is left out of the message (agent.run_agent), so the input of every other
+    # claim is unchanged.
+    spaced_numbers: list[dict] | None = None
 
 
 # --------------------------------------------------------------------------------------------- model output

@@ -34,6 +34,7 @@ from freight_lineitems.disposition import flags_from, recommend  # noqa: E402
 from freight_lineitems.reading_checks import reading_diagnostics  # noqa: E402
 from freight_lineitems.pipeline import shipments_of as rollup_results  # task 20: one shipment path  # noqa: E402
 from freight_lineitems.schemas import Diagnostic, ParseResult, Submission  # noqa: E402
+from freight_lineitems.history_sources import NO_HISTORY  # noqa: E402
 
 OUT = ROOT / "data" / "interim" / "eval" / "t19"
 RUNS = {"dev": "devFullV12-5d09", "mock3": "mockR3V12-f0d3"}
@@ -92,7 +93,7 @@ def fingerprint(run: str) -> dict:
             per.setdefault(r["dispute_id"], {}).setdefault("db_counted", {})[r["token_id"]] = bool(r["counted_in_claim"])
         con.close()
     ships = {}
-    for s in rollup_results(ex):
+    for s in rollup_results(ex, prior_history=NO_HISTORY):
         ships[s["shipment_key"]] = {"default_change": s["default_change"], "recommendation": s["recommendation"],
                                     "flags": sorted(x["code"] for x in s["flags"]),
                                     "lines": sorted((ln["line_id"], ln["status"], ln["amount"]) for ln in s["lines"])}

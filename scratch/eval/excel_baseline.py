@@ -41,6 +41,7 @@ import compare_variants as cv  # noqa: E402
 from freight_lineitems.checks import region_value  # noqa: E402
 from freight_lineitems.records import load_dev  # noqa: E402
 from freight_lineitems.pipeline import shipments_of as rollup_results  # task 20: one shipment path  # noqa: E402
+from freight_lineitems.history_sources import NO_HISTORY  # noqa: E402
 
 TOL = Decimal("0.005")
 OUT = ROOT / "data" / "interim" / "eval" / "excel_baseline"
@@ -81,7 +82,7 @@ def main() -> None:
     by_ship: dict[str, list[dict]] = {}
     for e in expl:
         by_ship.setdefault(e["facts"]["source"]["shipment_key"], []).append(e)
-    ships = rollup_results(expl)
+    ships = rollup_results(expl, prior_history=NO_HISTORY)
     out_rows, stats = [], {"B1": Counter(), "B2": Counter()}
     for sh in ships:
         es = by_ship[sh["shipment_key"]]
