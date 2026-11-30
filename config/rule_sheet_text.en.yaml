@@ -159,14 +159,14 @@ SHIP.COPY.SAME_OR_NO_PK:
   when: One explanation appears on several rows and some of those rows have no PK or repeat a PK.
   look: The rows may be exported copies of one explanation, or the same explanation submitted again. The PK values are not enough to tell.
 SHIP.ROLLUP.SUPERSEDED_SAME_CHARGE:
-  when: A later explanation on the same shipment has a line with the same charge as an earlier counted line.
-  look: By default the later line replaces the earlier one in the shipment total. Check that it is a correction and not a second charge of the same kind.
+  when: "A later claim on the same shipment has a line with the same charge as an earlier counted line, and the setting same_charge_later is replace. With the current setting (add) this flag is not raised; see SHIP.ROLLUP.SAME_CHARGE_ADDED."
+  look: "The later line replaces the earlier one in the shipment total. Check that it is a correction and not a second charge of the same kind."
 SHIP.ROLLUP.SAME_AMOUNT_EARLIER:
   when: A line has the same amount as an earlier counted line but a different charge.
   look: By default both are added. The total with the amount counted once is shown next to it. Check which is right.
 SHIP.ROLLUP.RATIO_SUPERSEDED:
-  when: An amount is 1.03 to 1.07 times an earlier amount, in a text with BALANCE DUE or in the next explanation, so it looks like a restated amount.
-  look: By default only the later amount counts. Check that this is a restatement and not a second charge.
+  when: "An amount is 1.03 to 1.07 times an earlier amount (in a text with BALANCE DUE, or in the next claim), and the setting balance_due_ratio is update. With the current setting (review) this flag is not raised; see SHIP.ROLLUP.RATIO_FOR_REVIEW."
+  look: "The later amount replaces the earlier one in the total. Check that it is a restatement and not a second charge."
 SHIP.ROLLUP.BALANCE_DUE_UNRESOLVED:
   when: The text has BALANCE DUE next to other dollar amounts and none of the known patterns explains how they relate.
   look: The model's reading stands. Check what the balance due amount is meant to cover.
@@ -174,8 +174,8 @@ SHIP.ROLLUP.BALANCE_DUE_READING_DIFFERS:
   when: Code decides from the BALANCE DUE wording which amounts count, and the model counted something else.
   look: The model's reading is kept and the difference is shown. Check which amounts the text asks for.
 SHIP.ROLLUP.TAX_PARTLY_ORPHANED:
-  when: Some but not all lines of an explanation were replaced by a later explanation, so its tax stays.
-  look: The tax may belong to the replaced lines. Check whether the tax still applies.
+  when: "Some but not all lines of a claim were replaced, so the tax of that claim stays."
+  look: "The tax may belong to the replaced lines. Check whether it still applies."
 SHIP.ROLLUP.RELATION_UNDECIDED:
   when: Code cannot decide whether one line replaces another, for example a free-text charge on either side, an amount with no charge name, or one amount for several overlapping charges.
   look: By default both are added. Decide whether one replaces the other.
@@ -192,5 +192,38 @@ SHIP.ROLLUP.ECHO_OF_HISTORY_AMOUNT:
   when: A later counted amount equals, or is 1.03 to 1.07 times, an amount an earlier explanation read as history.
   look: The earlier reading may have missed a claim that the later explanation restates. No total changes.
 SHIP.ROLLUP.ORDER_TIED:
-  when: Two explanations have the same Event Date, so which is earlier rests on the row order.
-  look: A replacement between them depends on that order. Check that the direction is right.
+  when: "Two claims have the same Event Date, so which is earlier rests on the row order."
+  look: "A replacement or suggestion between them depends on that order. Check that the direction is right."
+SHIP.ROLLUP.SAME_CHARGE_ADDED:
+  when: "A later claim on the same shipment has a line with the same charge as an earlier counted line. With the current setting both lines count."
+  look: "Nothing is taken out of the total. The total with the earlier line left out is shown as the other reading and listed as a suggestion that counts for nothing until a reviewer confirms it. Decide whether the later line is a correction or a second charge."
+SHIP.ROLLUP.RATIO_FOR_REVIEW:
+  when: "An amount is 1.03 to 1.07 times an earlier amount (in a text with BALANCE DUE, or in the next claim), so it may restate the earlier amount. This is what the current setting does with such a pair."
+  look: "Nothing is replaced and the model's reading stands. The total with the earlier amount left out is shown as the other reading and listed as a suggestion that a reviewer can confirm or dismiss."
+SHIP.ROLLUP.RATIO_ADDED:
+  when: "Same situation as SHIP.ROLLUP.RATIO_FOR_REVIEW, when the setting balance_due_ratio is add. Not the current setting."
+  look: "Both amounts are added. Shown for information; the other reading (the later amount replaces the earlier one) is shown next to it."
+SHIP.ROLLUP.SUSPECTED_DUPLICATE:
+  when: "A later claim on the same shipment has the same wording and the same counted amounts as an earlier claim, and it was entered within the allowed number of minutes of it (see the settings)."
+  look: "Both claims count. The suggestion to leave out the later one counts for nothing until a reviewer confirms it. Check whether it is the same dispute entered twice or a real second submission."
+SHIP.HISTORY.REPEATED_EXPLANATION:
+  when: "An earlier export (supplied as history) has an explanation with the same wording and Event Date for this shipment. Only raised when an earlier export is supplied; the default run has none."
+  look: "It may be the same explanation exported again. The other reading leaves it out."
+SHIP.HISTORY.REPLACES_EARLIER_EXPORT:
+  when: "A line has the same charge as one in an earlier export (supplied as history) and the text uses a replacement word such as REVISED or UPDATED. Only raised when an earlier export is supplied."
+  look: "The text says it replaces the earlier line. Check whether it should."
+SHIP.HISTORY.SAME_CHARGE_EARLIER_EXPORT:
+  when: "A line has the same charge as one in an earlier export (supplied as history) and nothing in the text says it is a correction or a new charge. Only raised when an earlier export is supplied."
+  look: "It may be the same charge entered again or a new one. A person decides."
+SHIP.HISTORY.REPLACEMENT_WITHOUT_EARLIER:
+  when: "The text uses a replacement word, but no earlier line of the same charge exists in this export or the history supplied."
+  look: "The text refers to something earlier that the system cannot find. Check whether an earlier claim is missing from the data."
+NUM.SPACE.UNDECIDED:
+  when: "Digits are separated by spaces (for example \"400 00\" or \"8 400.00\") and the step that classifies them could not tell how they are read."
+  look: "The parser's number table is kept and the claim goes to a person. Check how the digits are meant to be read."
+NUM.SPACE.NOT_CLASSIFIED:
+  when: "Digits are separated by spaces and the classification step gave no usable answer (no call, an error, or an answer that never fit the text)."
+  look: "The parser's number table is kept. Check how the digits are meant to be read."
+NUM.SPACE.READING_DISAGREES:
+  when: "The reading counts a part that the spaced-number step called context (a reference, date or measure), or reads an amount part as a quantity or a reference."
+  look: "The two steps disagree about one number. Check which reading fits the text."

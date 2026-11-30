@@ -12,7 +12,7 @@ Nothing here is evidence about model accuracy.
 
 Usage:
   uv run python scratch/demo/build_offline_demo.py                  # writes data/interim/runs/demo-offline
-  uv run python -m freight_lineitems.review_ui --run demo-offline   # then open http://127.0.0.1:8765/
+  uv run python -m freight_lineitems.review_app --db data/interim/runs/demo-offline/run.sqlite   # then open http://127.0.0.1:8766/
 """
 
 from __future__ import annotations
@@ -26,10 +26,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from freight_lineitems import pipeline
 from freight_lineitems.config import RUNS_DIR, ROOT
+from freight_lineitems.history_sources import NO_HISTORY
 from freight_lineitems.offline import OFFLINE_MODEL, read_one
-from freight_lineitems.pipeline import finish_batch, prepare, run_record, write_outputs
+from freight_lineitems.pipeline import assert_counts, finish_batch, prepare, run_record, write_outputs
 from freight_lineitems.records import group_explanations, load_csv
 
 RUN_ID = "demo-offline"
@@ -103,16 +103,18 @@ def main(argv: list[str] | None = None) -> None:
     readings = {f"{RUN_ID}#r{k}": v for k, v in stored.items()}
     reps = [g[0] for g in group_explanations(records)]
     results = [read_one(prepare(r), readings.get(r.record_id)) for r in reps]
-    results, ships = finish_batch(records, results)
+    results, ships = finish_batch(records, results, prior_history=NO_HISTORY, relation_suggestions=None)
     settings = {"model": OFFLINE_MODEL}
-    write_outputs(out_dir, RUN_ID, RUN_ID, records, results, ships, settings)
+    counts = write_outputs(out_dir, RUN_ID, RUN_ID, records, results, ships, settings,
+                           prior_history=NO_HISTORY, relation_suggestions=None)
     (out_dir / "run_info.json").write_text(json.dumps({
         "run_id": RUN_ID, "n_records": len(records), "n_explanations": len(reps), "n_shipments": len(ships),
         "mode": "demo: hand-written readings, no model call, screening skipped",
-        "run_record": run_record(settings) | {"screening_enabled": False}}, indent=1, default=str))
+        "run_record": run_record(settings) | {"screening_enabled": False}, "counts": counts}, indent=1, default=str))
+    assert_counts(counts, RUN_ID)
     counts = Counter(r["judgment"]["recommendation"] for r in results)
     print(f"demo run written to {out_dir}: {len(records)} rows, {len(results)} explanations, {len(ships)} shipments, {dict(counts)}")
-    print("open it with: uv run python -m freight_lineitems.review_ui --run " + RUN_ID)
+    print(f"open it with: uv run python -m freight_lineitems.review_app --db {out_dir / 'run.sqlite'}")
 
 
 if __name__ == "__main__":

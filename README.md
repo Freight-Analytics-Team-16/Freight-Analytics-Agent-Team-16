@@ -284,10 +284,10 @@ SQLite store, JSON and CSV exports).
 
 ```
 uv run python scratch/demo/build_offline_demo.py
-uv run python -m freight_lineitems.review_ui --run demo-offline
+uv run python -m freight_lineitems.review_app --db data/interim/runs/demo-offline/run.sqlite
 ```
 
-Then open `http://127.0.0.1:8765/`. The review screen is in English. The records cover each colour (passed checks, human
+Then open `http://127.0.0.1:8766/`. The review page is in English. The records cover each colour (passed checks, human
 review, return suggested), a sum with a stated total, order copies, a credit with tax, an empty text, digits only, a text
 with no number, an instruction-like text, a redacted name and a reading whose quoted evidence is not in the text. The
 numbers are not evidence about model accuracy: the readings are written by hand. `tests/test_offline_demo.py` fails if a
