@@ -4,6 +4,8 @@ The default provider is now **ngrok free**, retaining the existing password gate
 
 ## Start
 
+On a fresh clone, first run `uv sync`, then download the appropriate [official ngrok executable](https://ngrok.com/download/mac-os) into `data/interim/local-preview/tools/ngrok`. The preconfigured Mac already has it.
+
 1. Sign up/sign in at https://dashboard.ngrok.com/ using the free plan.
 2. Open https://dashboard.ngrok.com/get-started/your-authtoken and copy your authtoken.
 3. Stop the old sharing launcher with Ctrl-C. Run `./deploy/start_temporary.command` in the repository.
@@ -20,6 +22,6 @@ The original gateway checks passed (12 tests). Provider parsing and command-cons
 
 Cloudflare returned HTTP 429 in the user's Terminal. Localhost.run allocated a domain after correcting nested-domain parsing, but both the user's browser and external probes encountered TLS protocol errors. Direct authenticated access to the local gateway returned HTTP 200 with the full app page. This establishes local app/gateway functionality; it does not establish the root cause of the external TLS failure. The localhost.run and Cloudflare providers remain explicit command-line options, not defaults.
 
-**Ngrok setup awaits the user's free-account login/authtoken. No ngrok link has been generated or verified yet.** After connection, verify unauthenticated denial, authenticated page access, synthetic upload/precheck, review persistence and export, preferably from a second device. Press Ctrl-C to stop sharing.
+**Presentation access established on 30 November 2026:** the host user opened the password-protected ngrok site, and Kylie confirmed access from her side. The configured development address is https://gallery-hypnotize-bonanza.ngrok-free.dev . Credentials stay private. This confirms page access, not live-model extraction accuracy or complete online workflow acceptance. The model API key was not configured during this setup. Verify any remaining live-processing and import/export acceptance checks before presenting. Press Ctrl-C to stop sharing.
 
-No paid Render resource was created. Deployment files are on the `deploy/temporary` branch; main's parser/review logic is unchanged. Status files checked, no change.
+No paid Render resource was created. The deployment adapter leaves the parser/review logic unchanged. Status files checked, no change.
