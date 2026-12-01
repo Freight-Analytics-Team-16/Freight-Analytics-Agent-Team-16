@@ -34,3 +34,15 @@ def test_ssh_provider_is_isolated_and_targets_only_gateway(sharing, tmp_path):
     assert "PubkeyAuthentication=no" in cmd
     assert cmd[1:3] == ["-F", "/dev/null"]
     assert "StrictHostKeyChecking=accept-new" in cmd
+
+
+@pytest.mark.parametrize("address", ["https://test.ngrok-free.app", "https://test.ngrok-free.dev", "https://test.ngrok.dev"])
+def test_ngrok_address(sharing, address):
+    assert sharing.extract_url('{"msg":"started tunnel","url":"' + address + '"}', "ngrok") == address
+
+
+def test_ngrok_disables_request_inspection(sharing, tmp_path):
+    cmd = sharing.tunnel_command("ngrok", tmp_path / "unused", tmp_path, 18766)
+    assert "--inspect=false" in cmd
+    assert "http://127.0.0.1:18766" in cmd
+    assert str(tmp_path / "ngrok.yml") in cmd

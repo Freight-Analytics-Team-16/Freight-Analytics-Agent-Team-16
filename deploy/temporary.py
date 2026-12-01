@@ -1,6 +1,6 @@
 """Share a local freight app through a password-protected temporary tunnel.
 
-No server subscription. Default: localhost.run over SSH, without an account.
+No server subscription. Default: ngrok free plan (account and authtoken required).
 Runtime details and passwords are written only under git-ignored data/.
 """
 from __future__ import annotations
@@ -21,6 +21,9 @@ from gateway import make_server
 
 
 def tunnel_command(provider, binary, runtime, port):
+    if provider == "ngrok":
+        return [str(runtime / "tools/ngrok"), "http", f"http://127.0.0.1:{port}",
+                "--config", str(runtime / "ngrok.yml"), "--log=stdout", "--log-format=json", "--inspect=false"]
     if provider == "cloudflare":
         return [str(binary), "tunnel", "--no-autoupdate", "--protocol", "http2", "--url", f"http://127.0.0.1:{port}"]
     # Isolate this task from personal SSH config, private keys and SSH agents.
@@ -33,7 +36,10 @@ def tunnel_command(provider, binary, runtime, port):
 
 
 def extract_url(text, provider):
-    suffix = r"trycloudflare\.com" if provider == "cloudflare" else r"(?:lhr\.life|lhr\.rocks|localhost\.run)"
+    if provider == "ngrok":
+        suffix = r"(?:ngrok-free\.app|ngrok-free\.dev|ngrok\.app|ngrok\.dev|ngrok\.io)"
+    else:
+        suffix = r"trycloudflare\.com" if provider == "cloudflare" else r"(?:lhr\.life|lhr\.rocks|localhost\.run)"
     for match in re.finditer(r"https://([a-z0-9-]+(?:\.[a-z0-9-]+)*)\." + suffix + r"\b", text):
         if match.group(1) not in ("admin", "docs", "www"):
             return match.group()
@@ -42,7 +48,7 @@ def extract_url(text, provider):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--provider", choices=("localhost-run", "cloudflare"), default="localhost-run")
+    parser.add_argument("--provider", choices=("ngrok", "localhost-run", "cloudflare"), default="ngrok")
     parser.add_argument("--backend-port", type=int, default=8766)
     parser.add_argument("--port", type=int, default=18766)
     args = parser.parse_args()
@@ -53,6 +59,20 @@ def main():
     binary = runtime / "tools/cloudflared"
     if args.provider == "cloudflare" and not binary.exists():
         raise SystemExit("Install the official cloudflared executable at data/interim/local-preview/tools/cloudflared")
+    if args.provider == "ngrok":
+        if not (runtime / "tools/ngrok").exists():
+            raise SystemExit("Install the official ngrok executable at data/interim/local-preview/tools/ngrok")
+        config_path = runtime / "ngrok.yml"
+        if not config_path.exists():
+            import getpass
+            import yaml
+            print("Free ngrok account required: https://dashboard.ngrok.com/get-started/your-authtoken", flush=True)
+            token = getpass.getpass("Paste your ngrok authtoken here (hidden), then press Enter: ").strip()
+            if not token:
+                raise SystemExit("No token entered; nothing was shared")
+            fd = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as stream:
+                yaml.safe_dump({"version": "3", "agent": {"authtoken": token}}, stream)
     owned_app = None
     connection = http.client.HTTPConnection("127.0.0.1", args.backend_port, timeout=5)
     try:
