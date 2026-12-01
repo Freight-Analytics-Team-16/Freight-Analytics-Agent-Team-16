@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Freight Analytics Agent - mind map and workflow</title>
+<style>
+  body { font-family: "Helvetica Neue", Arial, sans-serif; margin: 24px auto; max-width: 1500px; color: #1c2733; }
+  h1 { color: #12355b; } h2 { color: #12355b; border-bottom: 3px solid #f0a202; padding-bottom: 4px; margin-top: 48px; }
+  .box { border: 1px solid #d5deea; border-radius: 8px; padding: 16px; background: #fff; overflow-x: auto; }
+  p.note { color: #556575; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({ startOnLoad: true, securityLevel: "loose", flowchart: { useMaxWidth: false } });</script>
+</head>
+<body>
+<h1>Freight Analytics Agent: mind map and workflow</h1>
+<p class="note">Needs an internet connection the first time (loads Mermaid from a CDN). The same diagrams are in PROJECT_GUIDE.en.md.</p>
+
+<h2>1. Mind map</h2>
+<div class="box"><pre class="mermaid">
+mindmap
+  root((Freight Analytics Agent))
+    Problem
+      PPG freight audit
+      Carrier free text explains extra charges
+      Reviewers read every line by hand
+    Requirements
+      Client
+        Line items with tax on its own line
+        Shipment table with new total
+        Flags for reviewers
+        Never decide payment
+        No carrier specific rules
+        Protect personal data
+      Course
+        Agentic workflow
+        Pretrained model
+        Five or more custom tools
+        Skill folder
+        Evaluation
+        Client data protection
+        Guardrails on and off
+      TP3
+        README report
+        Runnable demo
+        Hosted agentic app
+        Poster and research paper
+        Responsible AI
+    Pipeline
+      Import and merge copies
+      Redact personal data
+      Number parse
+      Blind model input
+      Model reads with tools
+      Mandatory checks
+      Flags
+      Recommendation
+      Shipment roll up
+      Review page
+    Tools
+      submit line items
+      lookup charge code
+      calculate
+      report uncertainty
+      submit screen result
+    Skills
+      freight dispute line items
+      screening for instructions
+      reading spaced numbers
+    Guardrails
+      Closed tools
+      Blind reading
+      Quoted evidence must be in text
+      Injection screening
+      Person always decides
+    Evidence
+      Human annotation
+      Public synthetic mock
+      Pre registered thresholds
+      Held out test run planned
+    Stack
+      Python 3.12 and uv
+      Claude Sonnet 5.5
+      Anthropic SDK
+      pydantic pandas openpyxl
+      SQLite
+      pytest
+      Streamlit and local review page
+</pre></div>
+
+<h2>2. Workflow</h2>
+<div class="box"><pre class="mermaid">
+flowchart TD
+    A[Carrier explanation text<br/>plus original shipment amount] --> B[1. Import and merge order copies<br/>one explanation per truck]
+    B --> C[2. Redact names, emails, phones]
+    C --> D[3. Number parse<br/>every number and date gets an id]
+    D --> E[4. Blind model input<br/>no Delta, no totals, no carrier]
+    E --> S[Injection screening<br/>separate model call]
+    E --> F{{5. Model reads with tools<br/>lookup_charge_code, calculate,<br/>report_uncertainty}}
+    F --> G[submit_line_items<br/>the only output path]
+    G --> H{Mandatory checks pass?}
+    H -- no, errors returned --> F
+    H -- yes --> I[6. Diagnostics and flags]
+    S --> I
+    I --> J[7. Recommendation<br/>PASSED_CHECKS / HUMAN_REVIEW / RETURN_SUGGESTED<br/>from flags only]
+    J --> K[8. Shipment roll-up and ledger<br/>original + changes = new total]
+    K --> L[9. Outputs<br/>SQLite, JSON, CSV, client table]
+    L --> M[10. Local review page]
+    M --> N[Reviewer decision<br/>a person, always]
+    style F fill:#fff1d6,stroke:#f0c36a
+    style S fill:#fff1d6,stroke:#f0c36a
+    style N fill:#e3f5e8,stroke:#9bd3ab
+    style M fill:#e3f5e8,stroke:#9bd3ab
+</pre></div>
+
+<h2>3. Requirements to solution</h2>
+<div class="box"><pre class="mermaid">
+flowchart LR
+    subgraph Asked[Who asked for what]
+      C1[Client PPG<br/>line items, tax line,<br/>shipment table, flags]
+      C2[Client<br/>never decide payment,<br/>no carrier rules]
+      C3[Client<br/>Delta is an estimate,<br/>costs belong to shipment]
+      K1[Course<br/>7 technical requirements]
+      K2[TP3<br/>report, demo, hosted app,<br/>poster, paper, responsible AI]
+    end
+    subgraph Built[What we built]
+      B1[Reading skill and<br/>submit_line_items]
+      B2[Recommendation from flags only,<br/>no payment field]
+      B3[Blind input and<br/>shipment merge and roll-up]
+      B4[Agent loop, 5 tools, 3 skills,<br/>checks, evaluation]
+      B5[Poster, README, review page,<br/>Streamlit app]
+    end
+    C1 --> B1
+    C2 --> B2
+    C3 --> B3
+    K1 --> B4
+    K2 --> B5
+    B1 --> R[Reviewer sees flags and<br/>decides]
+    B2 --> R
+    B3 --> R
+</pre></div>
+</body>
+</html>

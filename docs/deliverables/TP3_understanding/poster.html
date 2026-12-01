@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Freight Analytics Agent - Team 16 poster</title>
+<style>
+  @page { size: 1800px 1560px; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9edf2; font-family: "Helvetica Neue", Arial, sans-serif; color: #1c2733; }
+  .poster { width: 1800px; min-height: 1560px; margin: 0 auto; background: #fff; display: flex; flex-direction: column; }
+  header { background: #12355b; color: #fff; padding: 28px 48px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { margin: 0; font-size: 52px; letter-spacing: .5px; }
+  header .sub { font-size: 24px; margin-top: 8px; color: #cfe0f3; }
+  header .meta { text-align: right; font-size: 20px; line-height: 1.5; color: #cfe0f3; }
+  .grid { flex: 1; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 22px; padding: 22px 28px; }
+  .col { display: flex; flex-direction: column; gap: 18px; }
+  .card { border: 2px solid #d5deea; border-radius: 10px; padding: 16px 20px; background: #fbfcfe; }
+  .card h2 { margin: 0 0 8px; font-size: 25px; color: #12355b; border-bottom: 3px solid #f0a202; display: inline-block; padding-bottom: 2px; }
+  .card p, .card li { font-size: 18px; line-height: 1.38; margin: 5px 0; }
+  .card ul { margin: 4px 0 4px 20px; padding: 0; }
+  .ex { font-family: Menlo, Consolas, monospace; background: #eef3f9; border-radius: 6px; padding: 8px 10px; font-size: 16px; }
+  .flow { display: flex; flex-direction: column; gap: 5px; }
+  .step { display: flex; align-items: stretch; gap: 8px; }
+  .step .n { width: 30px; background: #12355b; color: #fff; font-weight: bold; text-align: center; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .step .t { flex: 1; border-radius: 6px; padding: 5px 10px; font-size: 16.5px; line-height: 1.25; }
+  .code .t { background: #e3eefb; border: 1px solid #b7cfee; }
+  .llm .t { background: #fff1d6; border: 1px solid #f0c36a; }
+  .human .t { background: #e3f5e8; border: 1px solid #9bd3ab; }
+  .legend { display: flex; gap: 14px; font-size: 15px; margin-top: 4px; }
+  .legend span { padding: 2px 8px; border-radius: 4px; }
+  .l-code { background: #e3eefb; } .l-llm { background: #fff1d6; } .l-human { background: #e3f5e8; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  th, td { border: 1px solid #d5deea; padding: 4px 7px; text-align: left; vertical-align: top; }
+  th { background: #eaf0f8; }
+  .big { display: flex; gap: 10px; margin: 6px 0; }
+  .big div { flex: 1; text-align: center; background: #12355b; color: #fff; border-radius: 8px; padding: 8px 4px; }
+  .big b { display: block; font-size: 32px; } .big small { font-size: 14px; color: #cfe0f3; }
+  .warn { background: #fff4e5; border: 2px solid #f0a202; }
+  .ph { background: #ffe9e9; border: 1px dashed #c0392b; padding: 0 5px; border-radius: 3px; color: #8e1b10; }
+  footer { background: #f1f4f8; padding: 10px 48px; font-size: 16px; color: #3b4b5d; display: flex; justify-content: space-between; }
+  .qr { width: 110px; height: 110px; border: 2px dashed #8a99ab; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 14px; color: #6a7a8c; }
+</style>
+</head>
+<body>
+<div class="poster">
+
+<header>
+  <div>
+    <h1>Freight Analytics Agent</h1>
+    <div class="sub">An AI agent that turns carriers' free-text freight adjustment explanations into checked line items for PPG reviewers</div>
+  </div>
+  <div class="meta">
+    CMU Intro to AI &middot; Team 16 &middot; Client: PPG<br>
+    Authors: <span class="ph">[TEAM NAMES AND GITHUB LINKS]</span><br>
+    github.com/Freight-Analytics-Team-16/Freight-Analytics-Agent-Team-16
+  </div>
+</header>
+
+<div class="grid">
+
+  <!-- LEFT COLUMN -->
+  <div class="col">
+    <div class="card">
+      <h2>The problem</h2>
+      <p>When a carrier bills more than the planned freight amount, it explains the extra charge in one line of messy free text. Reviewers read every line by hand.</p>
+      <div class="ex">LIFTGATE $50 + GST $2.50<br>BALANCE DUE IS 452.50<br>CREDIT MEMO 12345 $(50.00)</div>
+      <ul>
+        <li>Several charges and tax in one line</li>
+        <li>Credits, corrections, repeated copies per order</li>
+        <li>Numbers that are not money (pallets, references)</li>
+        <li>Names, emails, and text that tries to instruct the system</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>What the client asked for</h2>
+      <ul>
+        <li>Structured line items, <b>tax on its own line</b></li>
+        <li>A shipment table: original amount, each charge, new total, change</li>
+        <li>Flags that tell a reviewer where to look</li>
+        <li><b>Never decide whether a charge is paid</b></li>
+        <li>No carrier-specific rules; USD only</li>
+        <li>Protect personal data; never show the client's own Delta estimate to the model</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Course requirements: how we meet them</h2>
+      <table>
+        <tr><th>Requirement</th><th>Ours</th></tr>
+        <tr><td>Agentic workflow</td><td>Tool loop with repair rounds</td></tr>
+        <tr><td>Pretrained model</td><td>Claude Sonnet 5.5</td></tr>
+        <tr><td>5+ custom tools</td><td>5 closed tools</td></tr>
+        <tr><td>Skill folder</td><td>3 skills</td></tr>
+        <tr><td>Evaluation</td><td>Human annotation, mock, test split</td></tr>
+        <tr><td>Data protection</td><td>Redaction, gitignored data</td></tr>
+        <tr><td>Guardrails on/off</td><td>Screening and checks compared</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- MIDDLE COLUMN -->
+  <div class="col">
+    <div class="card">
+      <h2>How it works: the model reads, code decides</h2>
+      <div class="flow">
+        <div class="step code"><div class="n">1</div><div class="t"><b>Import</b> rows; merge order copies into one explanation per shipment</div></div>
+        <div class="step code"><div class="n">2</div><div class="t"><b>Redact</b> names, emails, phones before any model call</div></div>
+        <div class="step code"><div class="n">3</div><div class="t"><b>Number parse</b>: every number and date gets an id</div></div>
+        <div class="step code"><div class="n">4</div><div class="t"><b>Blind input</b>: no expected total, no Delta, no carrier</div></div>
+        <div class="step llm"><div class="n">5</div><div class="t"><b>Model reads</b> with tools: what is each amount (charge, now or history, tax, credit)?<br><i>lookup_charge_code &middot; calculate &middot; report_uncertainty</i></div></div>
+        <div class="step code"><div class="n">6</div><div class="t"><b>submit_line_items</b> (only output path) runs mandatory checks; errors go back to the model, up to 2 repair rounds</div></div>
+        <div class="step llm"><div class="n">7</div><div class="t"><b>Screening</b>: separate model call looks for text addressed to the system; adds a flag only</div></div>
+        <div class="step code"><div class="n">8</div><div class="t"><b>Flags</b> (74 types, 6 review types) and <b>recommendation</b> from flags only: PASSED_CHECKS / HUMAN_REVIEW / RETURN_SUGGESTED</div></div>
+        <div class="step code"><div class="n">9</div><div class="t"><b>Shipment roll-up</b>: original + changes = new total; ledger entries all PROPOSED</div></div>
+        <div class="step human"><div class="n">10</div><div class="t"><b>Review page</b>: a person confirms every record. No approve, deny or payment output exists.</div></div>
+      </div>
+      <div class="legend"><span class="l-code">Code (exact)</span><span class="l-llm">Model (reading)</span><span class="l-human">Person</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Agent tools and skills</h2>
+      <table>
+        <tr><th>Tool (closed: no shell, file or network)</th><th>Job</th></tr>
+        <tr><td>submit_line_items</td><td>Only output path; rejects any amount or quote not in the text</td></tr>
+        <tr><td>lookup_charge_code</td><td>Name to one of 37 codes</td></tr>
+        <tr><td>calculate</td><td>Exact arithmetic</td></tr>
+        <tr><td>report_uncertainty</td><td>Model's doubt becomes a flag</td></tr>
+        <tr><td>submit_screen_result</td><td>Injection screening result</td></tr>
+      </table>
+      <p><b>Skills:</b> freight-dispute-line-items (core + topic notes), screening-for-instructions, reading-spaced-numbers.</p>
+    </div>
+
+    <div class="card">
+      <h2>Demo</h2>
+      <p>Hosted app: <span class="ph">[URL TO FILL]</span> &nbsp;|&nbsp; Local: <code>uv run python -m freight_lineitems.review_app --db &lt;run&gt;/run.sqlite</code></p>
+      <p>Offline demo: 12 claims, 11 shipments &rarr; 6 passed checks, 4 human review, 2 return suggested (no model key needed).</p>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="col">
+    <div class="card">
+      <h2>Results (in sample: read with care)</h2>
+      <div class="big">
+        <div><b>93.9%</b><small>Recall on 101 human-annotated explanations (31/33)</small></div>
+        <div><b>908</b><small>explanations, 813 shipments, dev split</small></div>
+        <div><b>1166</b><small>tests pass</small></div>
+      </div>
+      <ul>
+        <li>0 of 908 screening false alarms</li>
+        <li>Injection mock: 33 of 35 distinct texts sent to a person; no missed one changed an amount</li>
+        <li>Client's two worked examples: every item matches</li>
+        <li>Held-out test split: <b>run once at the end</b> <span class="ph">[RESULT TO FILL]</span></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Local models vs Claude</h2>
+      <table>
+        <tr><th>Model</th><th>s / item</th><th>Silent misreads</th></tr>
+        <tr><td>Claude Sonnet 5.5</td><td>cloud</td><td>0</td></tr>
+        <tr><td>gemma4:e2b (best local)</td><td>2.2</td><td>1</td></tr>
+        <tr><td>gemma4:12b</td><td>9.5</td><td>2</td></tr>
+        <tr><td>granite4.1:8b</td><td>6.0</td><td>5</td></tr>
+      </table>
+      <p>No local model replaces Sonnet as is. A hybrid (local first, Sonnet when unsure) is a planned comparison, not a result.</p>
+    </div>
+
+    <div class="card">
+      <h2>Responsible AI</h2>
+      <ul>
+        <li><b>Human in the loop</b> for every record; no payment decision</li>
+        <li>Model cannot invent numbers; every quote is checked against the text</li>
+        <li>Personal data redacted first (misses about 10.9% of synthetic names)</li>
+        <li>Prompt-injection screening, flag only</li>
+        <li>Evidence labelled honestly: 59% of data is one carrier</li>
+      </ul>
+    </div>
+
+    <div class="card warn">
+      <h2>Limits and next steps</h2>
+      <ul>
+        <li>Mostly in-sample evidence; one independent synthetic set</li>
+        <li>A silent misread can pass if no check catches it</li>
+        <li>Each export must be complete (no cross-batch history)</li>
+        <li>Next: PPG reviewer trial, carrier insights, hybrid cost study</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div><b>References:</b> <span class="ph">[ADD VERIFIED REFERENCES; AT LEAST ONE PAPER FROM THE LAST 3 YEARS]</span></div>
+  <div class="qr">QR: repo<br>or hosted app</div>
+</footer>
+
+</div>
+</body>
+</html>
