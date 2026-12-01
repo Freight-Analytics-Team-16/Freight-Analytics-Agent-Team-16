@@ -1,5 +1,8 @@
 # freight-lineitems
 
+Pre-merge verification: [software and synthetic UI checks, 30 November 2026](docs/reports/final/validation_2026-11-30.md).
+This records software behaviour and test limitations; the held-out model evaluation remains separate.
+
 ## Update of 29 November 2026
 
 What is new since Base v1 (the system never takes an amount out of a total by itself, flag types, the review page
