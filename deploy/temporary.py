@@ -1,6 +1,6 @@
-"""Share an already-running local app through a password-protected Quick Tunnel.
+"""Share a local freight app through a password-protected temporary tunnel.
 
-No server subscription or Cloudflare account. Stop this process to revoke the URL.
+No server subscription. Default: localhost.run over SSH, without an account.
 Runtime details and passwords are written only under git-ignored data/.
 """
 from __future__ import annotations
@@ -20,8 +20,29 @@ import time
 from gateway import make_server
 
 
+def tunnel_command(provider, binary, runtime, port):
+    if provider == "cloudflare":
+        return [str(binary), "tunnel", "--no-autoupdate", "--protocol", "http2", "--url", f"http://127.0.0.1:{port}"]
+    # Isolate this task from personal SSH config, private keys and SSH agents.
+    return ["ssh", "-F", "/dev/null", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15",
+            "-o", "StrictHostKeyChecking=accept-new", "-o", f"UserKnownHostsFile={runtime / 'ssh_known_hosts'}",
+            "-o", "IdentityAgent=none", "-o", "PubkeyAuthentication=no", "-o", "PasswordAuthentication=no",
+            "-o", "KbdInteractiveAuthentication=no", "-o", "ExitOnForwardFailure=yes",
+            "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=3",
+            "-R", f"80:127.0.0.1:{port}", "nokey@localhost.run", "--", "--output", "json"]
+
+
+def extract_url(text, provider):
+    suffix = r"trycloudflare\.com" if provider == "cloudflare" else r"(?:lhr\.life|lhr\.rocks|localhost\.run)"
+    for match in re.finditer(r"https://([a-z0-9-]+)\." + suffix + r"\b", text):
+        if match.group(1) not in ("admin", "docs", "www"):
+            return match.group()
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", choices=("localhost-run", "cloudflare"), default="localhost-run")
     parser.add_argument("--backend-port", type=int, default=8766)
     parser.add_argument("--port", type=int, default=18766)
     args = parser.parse_args()
@@ -30,7 +51,7 @@ def main():
     runtime = root / "data/interim/local-preview"
     runtime.mkdir(parents=True, exist_ok=True)
     binary = runtime / "tools/cloudflared"
-    if not binary.exists():
+    if args.provider == "cloudflare" and not binary.exists():
         raise SystemExit("Install the official cloudflared executable at data/interim/local-preview/tools/cloudflared")
     owned_app = None
     connection = http.client.HTTPConnection("127.0.0.1", args.backend_port, timeout=5)
@@ -48,8 +69,8 @@ def main():
     password = secrets.token_urlsafe(18)
     log_path = runtime / "tunnel.log"
     log = log_path.open("w")
-    child = subprocess.Popen([str(binary), "tunnel", "--no-autoupdate", "--protocol", "http2", "--url",
-                              f"http://127.0.0.1:{args.port}"], stdout=log, stderr=subprocess.STDOUT)
+    command = tunnel_command(args.provider, binary, runtime, args.port)
+    child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
     server = None
 
     def stop(*_):
@@ -63,20 +84,21 @@ def main():
         deadline = time.monotonic() + 45
         match = None
         while child.poll() is None and time.monotonic() < deadline:
-            match = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", log_path.read_text())
+            match = extract_url(log_path.read_text(), args.provider)
             if match:
                 break
             time.sleep(.25)
         if not match:
-            raise SystemExit("No temporary URL obtained; see data/interim/local-preview/tunnel.log")
-        origin = match.group()
+            detail = log_path.read_text()[-1800:]
+            raise SystemExit("Temporary link could not be created. Connection details:\n" + detail)
+        origin = match
         server = make_server(args.port, args.backend_port, origin, "team16", password)
         state = runtime / "temporary-share.json"
         fd = os.open(state, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as output:
             json.dump({"url": origin, "username": "team16", "password": password, "pid": os.getpid(),
-                       "tunnel_pid": child.pid, "backend_port": args.backend_port}, output, indent=2)
-        print(f"Temporary URL: {origin}\nLogin details: {state}\nStop with Ctrl-C.", flush=True)
+                       "tunnel_pid": child.pid, "backend_port": args.backend_port, "provider": args.provider}, output, indent=2)
+        print(f"Temporary URL: {origin}\nUsername: team16\nPassword: {password}\nKeep this terminal open. Stop with Ctrl-C.", flush=True)
 
         def watch():
             child.wait()
