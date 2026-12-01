@@ -5,20 +5,21 @@ Two kinds of findings:
   the text and the submission only. `Ctx` deliberately has no Delta, so nothing here can leak it (decision 3.1).
 - Diagnostic: stored for the reviewer and turned into flags by rules.yaml. Never sent back to the model.
 
-The Delta comparison is not here: it lives in `agent.DeltaJudge`, which holds Delta and returns only
-'consistent' / 'inconsistent' to the model (decision 3.2).
+There is no comparison with the Excel Delta column anywhere at run time (task 14 C1: Delta is the client's own
+estimate, used only as a baseline in evaluation).
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 
 from freight_lineitems.config import CODES, RULES, TAX, category
-from freight_lineitems.schemas import (COUNTED_STATUSES, ITEM_KINDS, MONEY_KINDS, BasisType, Diagnostic, Kind,
-                                       NumberJudgment, ParseResult, RepairError, Status, Submission)
+from freight_lineitems.claim import is_counted, signed_amount, status_counted
+from freight_lineitems.schemas import (ITEM_KINDS, MONEY_KINDS, BasisType, Diagnostic, Kind, NumberJudgment, ParseResult,
+                                       RepairError, Status, Submission)
 
 TOL = Decimal(str(RULES["tolerances"]["amount_abs"]))
 TAX_TOL = Decimal(str(RULES["tolerances"]["tax_abs"]))
@@ -40,6 +41,7 @@ class Ctx:
     origin_state: str | None
     destination_state: str | None
     event_date: datetime | None
+    spaced: list = field(default_factory=list)   # task 43: decisions of the spaced-number step (spaced.decisions)
 
 
 @dataclass
@@ -80,6 +82,56 @@ def exclusion_basis_category(phrase: str | None) -> str | None:
             if (re.search(r"(?<![A-Z])" + re.escape(w) + r"(?![A-Z])", up) if re.search(r"[A-Z]", w) else w in up):
                 return cat
     return None
+
+
+CREDIT_WORDS = [str(w).upper() for w in RULES["exclusion_basis"]["categories"]["credit"]]
+
+
+def credit_words_in(phrase: str | None) -> list[str]:
+    """Credit words (rules.yaml exclusion_basis.categories.credit) found as whole words in a phrase, upper-cased."""
+    up = " ".join((phrase or "").upper().split())
+    return [w for w in CREDIT_WORDS if re.search(r"(?<![A-Z])" + re.escape(w) + r"(?![A-Z])", up)]
+
+
+def credit_marks(text: str, span: tuple[int, int]) -> dict:
+    """Sign marks written around one number (task 23, audit F-01). `minus`: a '-' directly before the number or its
+    '$' ('-$20', '-20', '$-20'), with nothing in between. `parentheses`: the number, with its '$', is enclosed in
+    '(' and ')' ('($45.00)', '( 45.00 )'). A dash with a space before the amount ('FUEL - $12.00') is not `minus`.
+    A dash written against a charge name may be a separator ('LIFTGATE-$69.00'), so `minus` without a credit word
+    or parentheses is the unclear case that goes to a person; see check_submission (task 23b)."""
+    a, b = span
+    raw = text[a:b]
+    m = re.search(r"\d", raw)
+    lead = raw[: m.start()] if m else ""
+    minus = text[:a].endswith("-") or lead.replace("$", "").replace(" ", "").endswith("-")
+    opened = text[:a].rstrip().endswith("(") or lead.lstrip().startswith("(")
+    closed = text[b:].lstrip().startswith(")") or raw.rstrip().endswith(")")
+    return {"minus": minus, "parentheses": opened and closed}
+
+
+MONEY_LIKE_RE = re.compile(r"\$|(?<![\d.])\d[\d,]*\.\d{2}(?!\d)")
+
+
+def money_like_spans(parse) -> list[tuple[int, int]]:
+    """Number-table entries that code judges to look like money (task 23c): a number with '$' or with exactly two
+    decimals; an unrecognized region whose raw text holds a '$' or a number with exactly two decimals. Decided from
+    the number table alone, never from the model's reading, so the model cannot move these boundaries. References,
+    quantities, weights and dates are not money-like and do not cut an amount's local scope."""
+    spans = [n.span for n in parse.numbers if n.has_dollar or n.decimals == 2]
+    spans += [u.span for u in parse.unrecognized if MONEY_LIKE_RE.search(u.raw)]
+    return spans
+
+
+def local_scope(text: str, spans: list[tuple[int, int]], span: tuple[int, int]) -> tuple[int, int]:
+    """The stretch of text that belongs to one amount (task 23b, boundaries from task 23c): from the end of the
+    previous money-like number-table entry (money_like_spans) to the start of the next one; the text edges when there
+    is none. A credit word supports or questions the sign of an amount only when it lies here, so 'CREDIT $10.00 WAS
+    PAID; LIFTGATE $50.00' gives no credit word for the 50.00, while in 'CREDIT MEMO 12345 $50.00' the reference
+    12345 does not cut CREDIT off from the 50.00. A word between two amounts belongs to both."""
+    a, b = span
+    prev_end = max((e for s_, e in spans if e <= a), default=0)
+    next_start = min((s_ for s_, e in spans if s_ >= b), default=len(text))
+    return prev_end, next_start
 
 
 def digits(x) -> str:
@@ -242,6 +294,7 @@ def check_submission(ctx: Ctx, sub: Submission) -> tuple[list[RepairError], list
                          ["add a judgment for every id; use kind REFERENCE/QUANTITY and status NONE for non-money numbers"]))
 
     by_id = {j.id: j for j in judged if j.id in values}
+    money_spans = money_like_spans(ctx.parse)   # task 23c: only money-like entries bound a local scope
     for j in by_id.values():
         path = f"numbers/{j.id}"
         tok = table.get(j.id)
@@ -262,7 +315,7 @@ def check_submission(ctx: Ctx, sub: Submission) -> tuple[list[RepairError], list
                              ["set other_phrase to the verbatim phrase naming the charge"]))
         # decision 3.5: a '$' amount left out of the claim needs a source phrase that says why
         dollar = tok.has_dollar if tok else "$" in (regions[j.id].raw if j.id in regions else "")
-        if dollar and j.kind != Kind.TOTAL and j.status not in COUNTED_STATUSES:
+        if dollar and j.kind != Kind.TOTAL and not is_counted(j.kind, j.status):
             if not phrase_found(j.exclusion_phrase, ctx.text):
                 errs.append(_err("NUM.JUDGMENT.EXCLUSION_UNSUPPORTED", path, {"id": j.id, "exclusion_phrase": j.exclusion_phrase},
                                  ["quote the words in the text that show this amount is not part of this claim",
@@ -278,8 +331,33 @@ def check_submission(ctx: Ctx, sub: Submission) -> tuple[list[RepairError], list
         if j.is_credit and j.kind not in ITEM_KINDS:
             errs.append(_err("NUM.JUDGMENT.CREDIT_ON_NON_ITEM", path, {"id": j.id, "kind": j.kind.value},
                              ["is_credit applies to CHARGE_AMOUNT / UNSPECIFIED_AMOUNT / TAX_AMOUNT only"]))
+        # task 23 / 23b (audit F-01): the sign must have support in the text. Code checks the model's is_credit; it
+        # does not derive the sign, because most dashes before amounts are separators ('PLACEMENT-[PERSON_1]-$69.00').
+        # Support: a credit word in the amount's local scope (bounded by money-like entries only, task 23c), parentheses
+        # around it, or a minus sign written directly before it. A spaced dash ('- $18.00') is no support, raises nothing.
+        span = tok.span if tok else (regions[j.id].span if j.id in regions else None)
+        if span is not None:
+            marks = credit_marks(ctx.text, span)
+            lo, hi = local_scope(ctx.text, money_spans, span)
+            words = credit_words_in(ctx.text[lo:hi])
+            raw = tok.raw if tok else regions[j.id].raw
+            if j.is_credit and not (words or marks["parentheses"] or marks["minus"]):
+                errs.append(_err("NUM.JUDGMENT.CREDIT_UNSUPPORTED", path,
+                                 {"id": j.id, "raw": raw, "local_scope": [lo, hi]},
+                                 ["set is_credit false: the text shows no credit for this amount (no credit word such as "
+                                  "CREDIT or REFUND between the amount before it and the amount after it, no parentheses "
+                                  "around it, no minus sign directly before it)"]))
+            elif j.kind in ITEM_KINDS and is_counted(j.kind, j.status):
+                if marks["minus"] and not (words or marks["parentheses"]):
+                    # separator or minus sign: the text does not say; a person looks whichever way it was read
+                    rec.append(diag("NUM.JUDGMENT.CREDIT_MINUS_UNCLEAR", path, {
+                        "id": j.id, "raw": raw, "is_credit": j.is_credit, "local_scope": [lo, hi]}, "4"))
+                elif not j.is_credit and (words or marks["parentheses"]):
+                    rec.append(diag("NUM.JUDGMENT.CREDIT_MARK_NOT_CREDIT", path, {
+                        "id": j.id, "raw": raw, "credit_words": words, "parentheses": marks["parentheses"],
+                        "minus": marks["minus"], "local_scope": [lo, hi]}, "4"))
 
-    counted = [j for j in by_id.values() if j.status in COUNTED_STATUSES and j.kind in ITEM_KINDS]
+    counted = [j for j in by_id.values() if is_counted(j.kind, j.status)]
 
     # ---- line items
     refs: dict[str, int] = {}
@@ -293,7 +371,7 @@ def check_submission(ctx: Ctx, sub: Submission) -> tuple[list[RepairError], list
                 reason = "unknown id"
             elif j.kind not in ITEM_KINDS:
                 reason = f"kind {j.kind.value} is not an item amount"
-            elif j.status not in COUNTED_STATUSES:
+            elif not status_counted(j.status):
                 reason = f"status {j.status.value} is not counted in this dispute"
             elif refs[li.amount_ref] > 1:
                 reason = "amount already used by another line item"
@@ -331,13 +409,29 @@ def check_submission(ctx: Ctx, sub: Submission) -> tuple[list[RepairError], list
             errs.append(_err("REL.REF.INVALID", f"relations/{k}", {"unknown_ids": bad, "n_operands": len(rel.operand_ids)},
                              ["use number ids from the table", "give at least one operand"]))
 
+    # ---- task 19: the two description fields. Quotes must be in the text; the stated amount due must be a number id.
+    if sub.earlier_claim_quote is not None and not phrase_found(sub.earlier_claim_quote, ctx.text):
+        errs.append(_err("ITEM.PHRASE.NOT_FOUND", "earlier_claim_quote", {"phrase": sub.earlier_claim_quote},
+                         ["quote verbatim from redacted_text the words that mention the earlier claim",
+                          "or set earlier_claim_quote null"]))
+    sid, sev = sub.stated_amount_due_id, sub.stated_amount_due_evidence
+    if (sid is None) != (sev is None):
+        errs.append(_err("ITEM.PHRASE.NOT_FOUND", "stated_amount_due_evidence", {"stated_amount_due_id": sid, "evidence": sev},
+                         ["give both stated_amount_due_id and stated_amount_due_evidence, or set both null"]))
+    elif sid is not None:
+        if sid not in values:
+            errs.append(_err("NUM.REF.UNKNOWN_ID", "stated_amount_due_id", {"given": sid, "valid_ids": list(values)},
+                             ["use a number id from the table", "or set stated_amount_due_id and its evidence null"]))
+        elif not phrase_found(sev, ctx.text):
+            errs.append(_err("ITEM.PHRASE.NOT_FOUND", "stated_amount_due_evidence", {"phrase": sev},
+                             ["quote verbatim from redacted_text"]))
+
     if any(e.code.startswith(("NUM.REF", "REL.REF")) for e in errs):
         return errs, rec, None
 
     # ---- claim arithmetic (no Delta here)
-    sign = lambda j: -1 if j.is_credit else 1  # noqa: E731
-    signed_sum = sum((sign(j) * values[j.id] for j in counted), Decimal("0"))
-    base_sum = sum((sign(j) * values[j.id] for j in counted if j.kind != Kind.TAX_AMOUNT), Decimal("0"))
+    signed_sum = sum((signed_amount(values[j.id], j.is_credit) for j in counted), Decimal("0"))
+    base_sum = sum((signed_amount(values[j.id], j.is_credit) for j in counted if j.kind != Kind.TAX_AMOUNT), Decimal("0"))
     tax_items_no_amt = [(k, li) for k, li in enumerate(sub.line_items) if li.amount_ref is None and any(category(c) == "TAX" for c in li.charge_codes)]
     all_codes = {c for li in sub.line_items for c in li.charge_codes} | {c for j in by_id.values() for c in j.charge_codes}
     rate, prov = tax_rate(ctx, all_codes)
@@ -392,10 +486,11 @@ def check_submission(ctx: Ctx, sub: Submission) -> tuple[list[RepairError], list
                         "province": prov}, "4"))
 
     # ---- numbers and line items: reviewer hints
-    for j in counted:
-        tok = table.get(j.id)
-        if tok and tok.space_merged:
-            rec.append(diag("NUM.JUDGMENT.SPACE_MERGED_IN_CLAIM", f"numbers/{j.id}", {"id": j.id, "raw": tok.raw}, "4"))
+    # task 43: digits separated by spaces are classified before the reading (spaced.py); NUM.JUDGMENT.SPACE_MERGED_IN_CLAIM
+    # is no longer raised. A reading that treats such a place against its decision goes to a person.
+    if ctx.spaced:
+        from freight_lineitems.spaced import disagreements
+        rec += disagreements(ctx.spaced, by_id)
     for k, li in enumerate(sub.line_items):
         path = f"line_items/{k}"
         j = by_id.get(li.amount_ref) if li.amount_ref else None

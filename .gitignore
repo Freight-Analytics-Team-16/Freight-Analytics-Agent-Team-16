@@ -15,10 +15,16 @@ data/
 
 # Local project-status page (kept locally, not shared)
 /agent/
-/00-索引.md
-/01-项目状态.html
+# the local index file and project status page (their names are not ASCII; this public copy uses patterns)
+/00-*.md
+# Reader area: copies of each round's reports (task 14 follow-up); local only
+/CC-response/
+/01-*.html
 
 .DS_Store
 
 # Archify delivery receipts record absolute local paths; regenerated with the HTML
 docs/status/*.delivery.json
+
+# Local copies of files removed from the public team repository on 2026-11-16 (contain client text); never commit
+/agent/removed-public-files-2026-11-16/

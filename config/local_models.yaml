@@ -1,0 +1,18 @@
+# Local model backend (tasks L1b, L5). Read by src/freight_lineitems/local_backend.py.
+# min_ollama_version: the Ollama release verified for this project (docs/deployment/local_model.md). The backend
+# refuses an older server or a pre-release at start-up, then probes that constrained output holds.
+min_ollama_version: "0.40.19"
+# Per model: think, temperature ("default" = the model file's value), num_ctx, parallel (server slots
+# OLLAMA_NUM_PARALLEL; also the number of workers). Chosen by the rule in the L5 pre-registration (section 4.5),
+# not by hand. Environment variables override an entry for one experiment run only.
+# digest (task 32): the first 12 characters of the model's digest on the server (/api/tags), as recorded in
+# docs/deployment/local_model.md (L5). The readiness check (scratch/final/readiness_check.py) refuses another digest;
+# nothing else reads it.
+# Smoke results 2026-11-28 (20 smoke explanations, seeds 7, 11, 13 of the chosen setting; all five past the gate):
+# data/interim/eval/l5/summary.json, choice_<model>.json. gpt-oss:20b did not enter (deviation L5-3; no entry here).
+models:
+  gemma4:e4b-it-qat:       {think: false, temperature: 0, num_ctx: 32768, parallel: 4, digest: "ee6656371218"}        # setting C
+  gemma4:12b-it-qat:       {think: false, temperature: default, num_ctx: 32768, parallel: 4, digest: "38044be4f923"}  # setting A
+  gemma4:e2b-it-q4_K_M:    {think: false, temperature: 0, num_ctx: 32768, parallel: 4, digest: "b37049369adf"}        # setting C
+  nemotron-3.5-bolt:e4b:   {think: false, temperature: 0, num_ctx: 32768, parallel: 4, digest: "69f2be39b309"}        # setting C
+  granite4.1:8b:           {think: false, temperature: 0, num_ctx: 32768, parallel: 1, digest: "444af1c4b2fe"}        # setting C

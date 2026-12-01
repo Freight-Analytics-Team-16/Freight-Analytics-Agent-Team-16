@@ -3,7 +3,7 @@
 - **Evidence level**: in-sample
 - **Card colour**: 🟨 yellow (board: [V2](../../../STATUS.md#card-v2), plan task V3a)
 - **Compiled**: 2026-11-10 (task 10). The plan and thresholds are in `plan.zh.md` in this folder, written and committed before any model call of the off arm and unchanged since. Aggregates only, no row-level data.
-- Chinese version: [test_report.zh.md](test_report.zh.md)
+- Chinese version: test_report.zh.md (not in the public copy)
 
 ## 1. Claim
 

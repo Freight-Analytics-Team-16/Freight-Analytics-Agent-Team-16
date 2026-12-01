@@ -1,0 +1,1420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freight adjustment parser</title>
+<style>
+/* Task 29: layout and colours of the v15 prototype; system fonts only (no external resource). */
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.4;color:#1B1F24;background:#F6F8FA}
+a{color:#0B5CAD}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #F2A900;outline-offset:1px}
+header{background:#0B3F78;color:#fff;padding:12px 24px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}
+header strong.brand{font-size:21px;letter-spacing:.01em}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav button{border-radius:8px;padding:12px 20px;min-height:48px;font-weight:700;font-size:17px;background:transparent;color:#fff;border:2px solid transparent}
+nav button[aria-current=page]{background:#fff;color:#0B3F78;border-color:#fff}
+.hright{margin-left:auto;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.defs{border-radius:8px;padding:10px 14px;min-height:44px;font-weight:600;font-size:14px;background:transparent;color:#fff;border:1px solid #9DB7D5}
+.defs[aria-pressed=true]{background:#fff;color:#0B3F78;border-color:#fff}
+.find{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:600}
+.fi{width:100%;border:1px solid #C4CCD4;border-radius:4px;padding:6px;font:inherit;font-size:13px;background:#fff;color:#1B1F24}
+.find .fi{width:290px;padding:11px;font-size:14px;border-color:#fff}
+main{max-width:1560px;margin:0 auto;padding:16px 24px 48px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:22px}
+.k{font-size:13px;color:#57606A}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.card{background:#fff;border:1px solid #D8DEE4;border-radius:8px}
+.h2{margin:0;font-size:15px;font-weight:700;padding:12px 16px;border-bottom:1px solid #D8DEE4}
+.tiles{display:flex;flex-wrap:wrap;gap:12px}
+.tile{display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #D8DEE4;border-radius:8px;padding:14px 18px;min-width:170px;flex:1 1 170px}
+.tile strong{font-size:28px;line-height:1.15}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid #C4CCD4;background:#fff;border-radius:6px;padding:8px 14px;font-size:14px;font-weight:600;min-height:44px}
+.on{background:#0B5CAD!important;color:#fff!important;border:1px solid #0B5CAD!important}
+.dis{background:#F6F8FA;color:#6E7781;border:1px solid #D8DEE4;cursor:not-allowed}
+.btn[aria-disabled=true],.primary[aria-disabled=true],.tb[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+.pill{border-radius:999px;padding:8px 16px;min-height:44px;font-size:14px;font-weight:600;border:1px solid #C4CCD4;background:#fff}
+.chip{border-radius:6px;padding:6px 12px;min-height:44px;font-size:14px;font-weight:500;border:1px solid #C4CCD4;background:#fff}
+.chip[aria-pressed=true]{background:#E6F0FB;border-color:#0B5CAD;color:#0B3F78}
+.gran{border-radius:6px;padding:8px 14px;min-height:44px;font-size:14px;font-weight:600;border:1px solid #C4CCD4;background:#fff}
+.gran[aria-pressed=true]{background:#1B1F24;color:#fff;border-color:#1B1F24}
+.lk{background:none;border:0;padding:6px 0;color:#0B5CAD;font-weight:600;text-decoration:underline;text-align:left}
+.primary{border:0;border-radius:6px;padding:10px 24px;min-height:44px;font-size:15px;font-weight:700;background:#0B5CAD;color:#fff}
+.bar{flex:1 1 200px;height:10px;background:#EEF1F4;border-radius:999px;overflow:hidden}
+.bar>div{height:100%;background:#0B5CAD}
+.bd{display:inline-flex;align-items:center;gap:6px;border-radius:4px;padding:3px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+.dt{width:8px;height:8px;display:inline-block;flex:none}
+.ps-flag{background:#FFF1D6;color:#7A4B00}.ps-flag .dt{background:#B26A00;transform:rotate(45deg)}
+.ps-none{background:#FBE4E1;color:#8E1B12}.ps-none .dt{background:#8E1B12}
+.ps-ok{background:#E7EEF5;color:#33475B}.ps-ok .dt{border:2px solid #33475B;border-radius:50%}
+.rs-NOT_REVIEWED{background:#fff;color:#57606A;border:1px solid #C4CCD4}
+.rs-OPENED{background:#EEF1F4;color:#33475B}
+.rs-ACCEPTED{background:#0B5CAD;color:#fff}
+.rs-CORRECTED{background:#8A5200;color:#fff}
+.rs-ON_HOLD{background:#57606A;color:#fff}
+.gray{background:#EEF1F4;color:#33475B}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+/* task 34: fixed column widths (measured from the content, adjustable); a table wider than the page scrolls */
+table.t.fx{table-layout:fixed;min-width:100%}
+table.t th,table.t td{padding:8px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #EEF1F4;overflow-wrap:normal;word-break:normal}
+table.t td.nw{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.t td.wr{white-space:normal;overflow-wrap:break-word}
+table.t td.b{font-weight:700}
+table.t tr.recent td{background:#FFF8E1}
+table.t thead tr:first-child th{position:relative}
+.rz{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:3;touch-action:none}
+.rz:hover,.rz:focus-visible{background:linear-gradient(90deg,transparent 3px,#0B5CAD 3px,#0B5CAD 5px,transparent 5px)}
+.more{border:1px solid #C4CCD4;background:#F6F8FA;border-radius:999px;padding:0 7px;margin-left:6px;font-size:12px;font-weight:600;color:#33475B;line-height:18px}
+.mv{display:block}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid #D8DEE4}
+.tab{border:0;border-bottom:3px solid transparent;background:none;border-radius:0;padding:10px 14px;min-height:44px;font-size:14px;font-weight:600;color:#33475B}
+.tab.on{background:none!important;color:#0B3F78!important;border:0!important;border-bottom:3px solid #0B5CAD!important}
+.pager{display:flex;gap:8px;align-items:center;font-size:14px}
+table.t thead tr:first-child th{background:#F6F8FA;border-bottom:1px solid #D8DEE4}
+table.t thead tr:nth-child(2) th{border-bottom:1px solid #D8DEE4;font-weight:400}
+table.t th.num,table.t td.num{text-align:right}
+.hw{display:flex;align-items:flex-start;gap:2px}.hw .hb{flex:1 1 auto;width:auto}.hw .qi{margin-top:7px}
+.hw .q:hover::after,.hw .q:focus::after{left:auto;right:0}   /* inside the scrolling table: open to the left */
+.hb{background:none;border:0;padding:6px 0;font-weight:600;font-size:13px;text-align:inherit;width:100%;white-space:normal;overflow-wrap:normal;word-break:keep-all}
+.tw{overflow-x:auto}
+.empty{padding:24px;color:#57606A}
+.split{display:flex;align-items:flex-start}
+.lp{min-width:0;background:#EEF1F4;border:1px solid #D8DEE4;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.hd{flex:0 0 22px;align-self:stretch;min-height:160px;background:none;border:0;padding:48px 0 0;cursor:col-resize;touch-action:none}
+.hd span{display:block;width:4px;height:72px;border-radius:2px;background:#8C959F;margin:0 auto}
+.hd:hover span,.hd:focus span{background:#0B5CAD}
+.rp{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:14px}
+.rp>.card{min-width:0}
+/* task 40c: one layout of the claim page: reference (narrowest) | shipment ledger | decision on this claim (widest).
+   Each region does one thing; an amount is shown in the ledger only. The two dividers can be dragged. No font is
+   made smaller to fit: the reading is a list of numbers with their fields under them, not a six-column table. */
+.cl3{display:grid;grid-template-columns:minmax(0,22fr) 14px minmax(0,34fr) 14px minmax(0,44fr);gap:0;align-items:start}
+.cl3>.hd{width:14px;padding:48px 0 0;min-height:160px}
+.cl3>.mid{min-width:0;display:flex;flex-direction:column;gap:10px}
+@media (max-width:1100px){.split{flex-direction:column;gap:16px}.split>.lp{flex-basis:auto!important;width:100%}.hd{display:none}.cl3{grid-template-columns:minmax(0,1fr)!important;row-gap:14px}}
+.cap{font-size:13px;letter-spacing:.05em;text-transform:uppercase;font-weight:700}
+.src-text{margin:0;font-size:14px;line-height:1.9;white-space:pre-wrap;overflow-wrap:break-word}
+.src-text [data-nid]{white-space:nowrap}                                   /* a number of the text is never broken */
+.seg-f{box-shadow:0 0 0 2px var(--ft-bd,#B26A00)}                           /* a flagged number, in the colour of its flag type */
+.seg-p{background:#DCEBFB;padding:1px 3px;border-radius:3px}
+.seg-i{background:#E0E5EA;padding:1px 3px;border-radius:3px}
+.seg-x{background:#E0E5EA;padding:1px 3px;border-radius:3px;text-decoration:line-through}
+.seg-sel{background:#FFE2A8!important;outline:2px solid #B26A00;font-weight:700}
+.facts{padding:10px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.facts>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.facts .fv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}       /* an id is never broken; a long one shows whole on hover */
+.facts .fw{overflow-wrap:break-word}
+.jr{padding:10px 16px;border-bottom:1px solid #EEF1F4;display:flex;flex-direction:column;gap:8px}
+.jh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.jh .src{font-size:14px;font-weight:700;color:#1B1F24;white-space:nowrap;padding:2px 0}
+.jh .jv{margin-left:auto;display:flex;gap:8px;align-items:center}
+.jf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.jf>div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.jf .k{font-weight:600}
+.jf>div:nth-child(4){grid-column:1/-1}                                      /* the reasons: the whole width, so no button is cut */
+/* task 40e: locked, the reading is a table: one row per number read; What it is, Charge, Handling, Reason. Cells
+   have no box; the i marks are in the head only. A cell a flag points at is tinted in the colour of its flag type. */
+table.rt{border-collapse:collapse;width:100%;font-size:14px}
+table.rt th,table.rt td{padding:8px 8px;text-align:left;vertical-align:top;border-bottom:1px solid #EEF1F4}
+table.rt th:first-child,table.rt td:first-child{padding-left:16px}
+table.rt th:last-child,table.rt td:last-child{padding-right:16px}
+table.rt th{font-weight:600;background:#F6F8FA;font-size:13px;color:#57606A}
+table.rt tr.jr{display:table-row}
+table.rt th .k{font-size:13px}
+table.rt .fld{display:inline;border:0;background:none;padding:0;min-height:0;border-radius:0}
+table.rt td.flag{background:var(--ft-bg,#FFF8EA);box-shadow:inset 0 -2px 0 var(--ft-bd,#B26A00)}
+table.rt td.chg{background:#E6F0FB;box-shadow:inset 0 -2px 0 #0B5CAD}
+table.rt tr.sel td{background:#FFF1D6}
+table.rt tr.muted td{color:#57606A}
+table.rt .src{font-size:14px;font-weight:700;color:#1B1F24;white-space:nowrap;padding:0}
+table.rt tr.jn td{border-bottom:1px solid #EEF1F4;padding-top:0}
+.inl{white-space:nowrap}
+.fg{padding:10px 16px;display:flex;flex-direction:column;gap:10px}
+.fgt{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-left:4px solid var(--ft-bd,#B26A00);background:var(--ft-bg,#FFF8EA);border-radius:0 4px 4px 0}
+.fgt ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.fgt .aw{font-size:13px;white-space:nowrap;background:#fff;border:1px solid #D8DEE4;border-radius:3px;padding:0 4px;margin-left:4px}
+.psec{padding:10px 16px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid #EEF1F4}
+.psec .k{font-weight:600}
+.ptxt,.reft{margin:0;white-space:pre-wrap;overflow-wrap:break-word;line-height:1.6}
+.issl{display:flex;flex-direction:column;gap:8px}
+.iss{padding:8px 10px;border:1px solid #D8DEE4;border-radius:4px;font-size:14px}
+.iss ul{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.iss li{padding:6px 8px;border-left:4px solid var(--ft-bd,#B26A00);background:var(--ft-bg,#FFF8EA);border-radius:0 4px 4px 0}
+.iss .ititle{font-size:15px;font-variant-numeric:tabular-nums}
+.ptc{padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.ptc .ptxt{font-size:16px;line-height:1.5;font-family:inherit}
+.iss.hit{outline:3px solid #0B5CAD;outline-offset:1px}
+.iss .inum,.fn{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#fff;border:1px solid #57606A;color:#1B1F24;font-size:12px;font-weight:700;text-decoration:none;line-height:1}
+.iss .inum{flex:none;margin-top:2px}
+.fn{margin-left:4px;vertical-align:2px;cursor:pointer}
+.iss .ibody{display:flex;flex-direction:column;gap:4px;min-width:0}
+.iss .iw{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.iss .aw{font-size:14px;font-weight:700;white-space:nowrap;padding:0}
+.iss .isg{background:#fff;border:1px solid #D8DEE4;border-radius:4px;padding:6px 8px}
+.lfoot{padding:8px 14px;display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid #D8DEE4}
+.lchd summary{padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer}
+table.at{border-collapse:collapse;width:100%;font-size:14px;table-layout:fixed}
+table.at col.c1{width:19%}table.at col.c2{width:15%}table.at col.c4,table.at col.c5{width:17%}
+table.at th,table.at td{padding:7px 6px;text-align:left;vertical-align:top;border-bottom:1px solid #EEF1F4;overflow-wrap:break-word}
+table.at th:first-child,table.at td:first-child{padding-left:16px}
+table.at th{font-weight:600;background:#F6F8FA;font-size:13px;color:#57606A}
+table.at .aw{overflow-wrap:normal}
+table.at .tm{display:block;white-space:nowrap}
+.aud{max-height:none}
+.lk0{font-size:13px;color:#57606A}
+.tb[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+.sum1{padding:10px 16px;font-size:15px;background:#F6F8FA;border-top:1px solid #D8DEE4}
+.sum1 strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.jr.sel{background:#FFF1D6}
+.jr.muted .fld{color:#57606A}
+.fld{display:block;border:1px solid #D8DEE4;background:#F6F8FA;border-radius:4px;padding:6px 8px;font-size:14px;min-height:32px;overflow-wrap:break-word;hyphens:auto;hyphenate-limit-chars:13 5 5}
+/* task 40b: words are not cut in the middle. A cell breaks between words; a word longer than its cell is hyphenated,
+   and only a string with no break at all (an id) is cut. Handling ("Processed", "Context") never breaks. */
+.fld.hdl,.jr .tb{white-space:nowrap;hyphens:manual;overflow-wrap:normal}
+.fti{display:inline-block;white-space:nowrap;margin-bottom:2px}
+.fld.flag,.fi.flag{border-color:#B26A00;background:#FFF8EA}
+.fld.chg,.fi.chg,.tb.chg{border-color:#0B5CAD;background:#E6F0FB}
+.row.chg{border:1px solid #0B5CAD;background:#E6F0FB;border-radius:4px;padding:3px}
+.row.flag{border:1px solid #B26A00;background:#FFF8EA;border-radius:4px;padding:3px}
+.src{background:none;border:0;padding:6px 0;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:#33475B;overflow-wrap:anywhere}
+.nt{margin:0 16px 8px;padding:8px 10px;font-size:14px;border-radius:0 4px 4px 0}
+/* task 40: one colour definition per flag type. The class ft-<TYPE> (its three variables) is generated at load from
+   review_terms.yaml flag_types.<TYPE>.color; every place that shows a flag type uses it, always with the type's label. */
+.nt.ft{border-left:4px solid var(--ft-bd,#B26A00);background:var(--ft-bg,#FFF8EA)}
+.bd.ft{background:var(--ft-bg,#FFF8EA);color:var(--ft-fg,#7A4B00);border:1px solid var(--ft-bd,#B26A00);border-left:4px solid var(--ft-bd,#B26A00)}
+.chip.ft,.chip.ft[aria-pressed=true]{background:var(--ft-bg,#FFF8EA);color:var(--ft-fg,#7A4B00);border:1px solid var(--ft-bd,#B26A00);border-left:4px solid var(--ft-bd,#B26A00)}
+.chip.ft[aria-pressed=true]{box-shadow:0 0 0 3px #0B5CAD;font-weight:700}
+.nt-blue{border-left:4px solid #0B5CAD;background:#E6F0FB}
+.tb{border-radius:4px;padding:6px 8px;min-height:36px;font-size:13px;font-weight:600;border:1px solid #C4CCD4;background:#fff}
+.qw{position:relative}
+.q{position:absolute;top:-8px;left:-8px;width:17px;height:17px;border-radius:50%;background:#0B5CAD;color:#fff;font-size:11px;font-weight:700;line-height:17px;text-align:center;cursor:help;z-index:2;font-style:normal;text-transform:none;letter-spacing:0}
+.qi{position:relative;top:0;left:0;display:inline-block;margin-left:5px;vertical-align:1px}
+.q:hover::after,.q:focus::after{content:attr(aria-label);position:absolute;top:22px;left:0;width:270px;background:#1B1F24;color:#fff;font-size:13px;font-weight:400;line-height:1.4;text-align:left;padding:8px 10px;border-radius:6px;z-index:6;white-space:normal;box-shadow:0 4px 12px rgba(27,31,36,.25)}
+.calc{padding:12px 16px;background:#F6F8FA;border-top:1px solid #D8DEE4;display:flex;flex-direction:column;gap:8px}
+.calc3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.calc3>div{background:#fff;border:1px solid #D8DEE4;border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.calc3 strong{font-size:20px;font-variant-numeric:tabular-nums}
+.lg4{display:grid;grid-template-columns:minmax(0,1fr) 110px 120px 120px;gap:4px 10px;padding:8px 16px;border-bottom:1px solid #EEF1F4;font-size:14px;align-items:start}
+.lg4.mine{background:#E6F0FB}
+.bd.chgd{background:#DDF4FF;color:#0B3F78;font-size:12px;margin-left:6px}.bd.rst-PROPOSED{background:#FFF8EA;color:#7A4B00}.bd.rst-ACCEPTED{background:#DAFBE1;color:#116329}.bd.rst-CORRECTED{background:#DDF4FF;color:#0B3F78}
+/* task 40: the shipment ledger card. One row: line | amount | balance, and under them the state and the actions. */
+.lgc{min-width:0}
+/* task 40e: the ledger is a real table: Line | Amount | Balance. One row per line; a claim's heading row; a
+   suggestion is a row too (no box), says it is not in the total, and carries its two buttons. A line a flag is about
+   as a whole is tinted in the colour of that flag type; the type's label appears once in the ledger. */
+table.lg{border-collapse:collapse;width:100%;font-size:14px;table-layout:fixed}
+table.lg col.ca{width:104px}
+table.lg th,table.lg td{padding:7px 10px;text-align:left;vertical-align:top;border:1px solid #D8DEE4}
+table.lg tr>:first-child{border-left:0}table.lg tr>:last-child{border-right:0}
+table.lg th:first-child,table.lg td:first-child{padding-left:14px}
+table.lg th:last-child,table.lg td:last-child{padding-right:14px}
+table.lg th{font-weight:600;background:#F6F8FA;font-size:13px;color:#57606A}
+table.lg .num{text-align:right}
+.lr.mine td{background:#E6F0FB}
+.lr.mine[data-nid]{cursor:pointer}
+.lr.fl td{background:var(--ft-bg,#FFF8EA)}
+.lr.fl td{border-left:0 solid var(--ft-bd,#B26A00)}
+.lr.fl td:first-child{border-left-width:4px;padding-left:10px}
+.lr.sel td{background:#FFF1D6}
+.lr.sel td:first-child{box-shadow:inset 4px 0 0 #B26A00}
+.lr .ln{overflow-wrap:break-word}
+.lr .aw,.lr .amt,.lr .bal,.ls .sa{white-space:nowrap}
+.lr .aw{font-size:13px;color:#33475B}
+.lr .fm,.ls .fm{font-size:12px;padding:1px 6px;white-space:nowrap}
+.lr .fm{margin-left:6px}
+.lr .bal{font-weight:600}
+.lr .la{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px;color:#57606A;margin-top:4px}
+.lr .la .tb{min-height:30px;padding:3px 10px}
+.lr.out .ln>span:not(.la),.lr.out .amt{text-decoration:line-through;color:#6E7781}
+.lr.void td{color:#8E1B12}
+.lr.lo td,.lr.lt td{background:#F6F8FA}
+.lr.lt td{border-top:2px solid #1B1F24;font-size:15px}
+.lr.lt .bal{font-size:18px;color:#0B3F78}
+.lc td{padding-top:8px;padding-bottom:4px;font-size:13px;border-top:1px solid #D8DEE4;border-bottom:0}
+.lc td>span,.lc td>a,.lc td>strong{margin-right:10px}
+.lc.mine td{background:#E6F0FB}
+.amt{display:block;border:1px solid transparent;border-radius:4px;padding:1px 4px;margin:-2px -5px;cursor:cell}
+.amt:hover{border-color:#8C959F;background:#fff}
+.amt.chg{border-color:#0B5CAD;background:#E6F0FB}
+.amt .was{display:block;font-size:12px;color:#57606A}
+.lr.ed .amt{cursor:auto;border-color:transparent;background:none}
+.lr.ed td.bal{display:none}
+.aed{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center}
+.aed .ain{width:112px;font-size:14px;padding:4px 6px;text-align:right}
+.aed .tb{min-height:30px;min-width:32px;padding:2px 8px}
+.aed .aerr{flex:1 1 100%;text-align:right;font-size:13px}
+/* a suggestion row: apart from the entries (indented, dashed), in the colour of its flag type; never in a total */
+.ls td:first-child{padding-left:28px}                                  /* task 40f: a plain row, no flag colour in the ledger */
+.ls .sgt{color:#33475B}
+.ls .snc{display:block;font-size:13px}
+table.rt td[data-field=counted]{white-space:nowrap}
+.lfoot .q{flex:none}
+.ls .sh{display:flex;align-items:baseline;gap:6px}
+.ls .sh .st1{flex:1 1 auto;min-width:0}
+.ls .sh .sa,.ls .sh .snc{flex:0 0 94px;text-align:right}
+.ls .sr{display:block;margin:4px 0 4px}
+.ls .sa{font-weight:700;font-variant-numeric:tabular-nums}
+.ls .tb{min-height:30px;padding:3px 10px}
+.ls .snc{font-size:13px;color:#57606A}
+.ls[data-state=DISMISSED] .sr,.ls[data-state=DISMISSED] .sa{color:#57606A}
+.lch{display:grid;grid-template-columns:132px minmax(0,1fr);gap:2px 10px;padding:7px 14px;border-bottom:1px solid #EEF1F4;font-size:13px}
+.lch .ba{color:#33475B}
+.lchs{max-height:340px;overflow-y:auto}
+.pb{display:grid;grid-template-columns:max-content 100px minmax(0,1fr) minmax(0,1.3fr) auto;gap:4px 10px;padding:7px 16px;border-bottom:1px solid #EEF1F4;font-size:14px;align-items:start}
+.pb .act{font-weight:600;white-space:nowrap;min-width:90px}.pb.vd{background:#FDF3F1}.pb.fl{background:var(--ft-bg,#FFF8EA)}.pb.rm{color:#57606A}.pb.rm .st{text-decoration:line-through}
+.mk{font-size:12px;color:#57606A;margin-left:4px}
+/* task 34 follow-up (decision 3): the arbitration card stays in its place in the right column, not fixed to the bottom */
+.arb{padding:14px 16px;display:flex;flex-direction:column;gap:12px;border-top:4px solid #0B5CAD}
+.arbb{flex:1 1 240px;min-height:64px;text-align:left;border-radius:8px;padding:10px 14px;background:#fff;border:1px solid #C4CCD4}
+.arbb strong{font-size:16px}.arbb span{display:block;font-size:13px}
+.arbb.brn{background:#8A5200;color:#fff;border-color:#8A5200}
+.lgrow{display:grid;grid-template-columns:170px 120px 150px minmax(160px,220px) minmax(0,1fr) 70px;gap:4px 12px;padding:8px 16px;border-bottom:1px solid #EEF1F4;font-size:14px}
+.err{color:#8E1B12;font-size:14px;font-weight:600}
+.scope{margin:0;padding:8px 12px;border-left:4px solid #0B5CAD;background:#E6F0FB;color:#0B3F78;font-size:14px;border-radius:0 4px 4px 0}
+.msg{margin:0;font-size:14px;color:#0B3F78}
+/* task 42: import an export */
+.drop{border:2px dashed #9DB7D5;border-radius:8px;background:#F6F8FA;padding:28px 24px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.drop.over{border-color:#0B5CAD;background:#E6F0FB}
+.problem{border:2px solid #8E1B12;border-radius:8px;background:#fff;padding:14px 18px;display:flex;flex-direction:column;gap:8px}
+.problem h2{margin:0;font-size:19px;color:#8E1B12}
+.notice{margin:0;padding:8px 12px;border-left:4px solid #B26A00;background:#FFF8EA;color:#7A4B00;font-size:14px;border-radius:0 4px 4px 0}
+dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0;font-size:14px}dl.kv dt{color:#57606A}dl.kv dd{margin:0}
+</style>
+</head>
+<body>
+<header>
+<strong class="brand">Freight adjustment parser</strong>
+<nav aria-label="Main" id="nav"></nav>
+<span class="hright">
+<button class="defs" id="dict">Dictionary</button>
+<button class="defs" id="defs" aria-pressed="true">Definitions: on</button>
+<label class="find">Find <input class="fi" id="find" placeholder="Order, bill ID, invoice, BOL or shipment" aria-label="Find a shipment by order, bill ID, carrier invoice, BOL or shipment"></label>
+</span>
+</header>
+<main id="app"><p class="k">Loading…</p></main>
+<script>
+"use strict";
+// Task 29 review page. Every number on this page comes from the server; the page only lays it out.
+const $app = document.getElementById("app");
+let META = null;
+const PREF = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem("t29." + k)); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("t29." + k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
+};
+let defsOn = PREF.get("defs", true);
+// Task 40: the colour of each flag type, from review_terms.yaml, as the class ft-<TYPE> (once, when the terms arrive)
+function flagCss() {
+  if (document.getElementById("ftcss")) return;
+  const st = document.createElement("style");
+  st.id = "ftcss";
+  st.textContent = Object.entries(META.terms.flag_types).map(([k, t]) => ".ft-" + k + "{--ft-fg:" + t.color.fg + ";--ft-bg:" + t.color.bg + ";--ft-bd:" + t.color.border + "}").join("\n");
+  document.head.append(st);
+}
+const tableState = {};          // per table key: filters, sort, dir, tab, type (kept while the page is open)
+let claimUI = null;             // state of the open claim page: editing, draft, selected line
+// Task 34: every navigation gets a number. A page draws only if no later navigation started while it was loading,
+// so a slow page can never replace the page of a later click or of the Back button.
+let ROUTE_GEN = 0;
+let routedHash = null;
+function stale(g) { return g !== ROUTE_GEN; }
+
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "style") e.setAttribute("style", v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(Infinity)) {
+    if (c === null || c === undefined || c === false) continue;
+    e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return e;
+}
+function tip(def, inline) { return defsOn && def ? h("span", { class: inline ? "q qi" : "q", tabindex: "0", role: "note", "aria-label": def }, "i") : null; }
+function reviewerName() { const n = PREF.get("reviewer", ""); return typeof n === "string" ? n.trim() : ""; }
+async function api(path, body) {
+  if (body !== undefined && body && typeof body === "object" && !Array.isArray(body) && reviewerName() && body.reviewer === undefined) body = Object.assign({ reviewer: reviewerName() }, body);
+  const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+// Task 34: a new page opens at the top; Back and Forward return to where that page was scrolled.
+function remember() { try { history.replaceState(Object.assign({}, history.state, { scroll: scrollY }), ""); } catch (e) { /* ignore */ } }
+let pendingScroll = null;
+window.addEventListener("popstate", (e) => { pendingScroll = (e.state && typeof e.state.scroll === "number") ? e.state.scroll : 0; });
+document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[href^="#/"]'); if (a) remember(); }, true);
+function go(hash) { if (location.hash === hash) route(); else { remember(); location.hash = hash; } }
+function linkTo(l) {
+  if (!l) return null;
+  if (l.to === "claim") return "#/claim/" + encodeURIComponent(l.id) + (l.batch ? "?batch=1" : "");
+  return "#/" + l.to + "/" + encodeURIComponent(l.id);
+}
+function parseHash() {
+  const raw = location.hash.replace(/^#\/?/, "");
+  const [path, qs] = raw.split("?");
+  const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+  return { parts, q: new URLSearchParams(qs || "") };
+}
+function terms() { return META.terms; }
+function showError(err) { $app.prepend(h("p", { class: "err", role: "alert" }, String(err.message || err))); }
+
+// ------------------------------------------------------------------ header
+function renderNav(cur, rv) {
+  const nav = document.getElementById("nav");
+  nav.replaceChildren(...[["shipments", "Shipments"], ["claims", "Claims"], ["carriers", "Carriers"], ["orders", "Orders"],
+    ["review", rv && rv.started ? "Review · " + rv.n_done + " of " + rv.n_queue : "Review"]].map(([k, label]) =>
+    h("button", { "aria-current": cur === k ? "page" : "false", onclick: () => go("#/" + k) }, label)));
+  const d = document.getElementById("defs");
+  d.setAttribute("aria-pressed", String(defsOn));
+  d.textContent = defsOn ? "Definitions: on" : "Definitions: off";
+  document.getElementById("dict").setAttribute("aria-current", cur === "dictionary" ? "page" : "false");
+}
+document.getElementById("defs").addEventListener("click", () => { defsOn = !defsOn; PREF.set("defs", defsOn); route(); });
+document.getElementById("dict").addEventListener("click", () => go("#/dictionary"));
+// Task 34: Find searches on Enter only. On "change" it also fired when the box lost focus, e.g. when a link was
+// clicked after typing, and that search raced the link.
+document.getElementById("find").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const v = e.target.value.trim();
+  tableState.shipments = Object.assign({}, tableState.shipments, { tab: "all" });
+  go("#/shipments" + (v ? "?q=" + encodeURIComponent(v) : ""));
+});
+
+// ------------------------------------------------------------------ tables
+const PAGE_SIZE = 50;            // task 34 follow-up (decision 1): 50 rows per page on every list
+function tableQuery(name, opts, paged) {
+  const st = tableState[opts.key] || {};
+  const p = new URLSearchParams();
+  if (opts.scope) p.set("scope", opts.scope);
+  if (opts.q) p.set("q", opts.q);
+  if (st.tab) p.set("tab", st.tab);
+  if (st.type) p.set("type", st.type);
+  if (st.sort) { p.set("sort", st.sort); p.set("dir", String(st.dir || 1)); }
+  for (const [k, v] of Object.entries(st.f || {})) if (v) p.set("f_" + k, v);
+  if (paged) { p.set("offset", String((st.page || 0) * PAGE_SIZE)); p.set("limit", String(PAGE_SIZE)); }
+  return p.toString();
+}
+// ---- column widths (task 34): measured once from the content, adjustable by dragging, kept per table in the browser
+const MEASURE = document.createElement("canvas").getContext("2d");
+function textWidth(s, font) { MEASURE.font = font; return Math.ceil(MEASURE.measureText(s).width); }
+function fonts() {
+  const fam = getComputedStyle(document.body).fontFamily;
+  return { fam, mono: "13px ui-monospace,SFMono-Regular,Menlo,monospace", head: "600 13px " + fam };
+}
+function cellText(c) { return c.vals && c.vals.length > 1 ? c.vals[0] + " +" + (c.vals.length - 1) + "  " : String(c.t); }
+function fitWidth(col, rows, j, cap) {
+  const F = fonts();
+  const font = col.mono ? F.mono : (col.bold ? "700 " : "400 ") + "14px " + F.fam;
+  const head = Math.max(...col.label.split(/\s+/).map((w) => textWidth(w, F.head))) + 16 + (col.define && defsOn ? 24 : 0);   // a head word never breaks
+  let content = 0;
+  for (const r of rows) {
+    const c = r.cells[j];
+    content = Math.max(content, textWidth(cellText(c), font) + (c.badge ? 30 : 0) + (c.vals && c.vals.length > 1 ? 28 : 0));
+  }
+  let w = Math.max(head, content) + 26;
+  if (cap && col.kind === "text") w = Math.min(col.mono ? Math.max(w, 260) : w, col.mono ? 440 : 280);   // free text: room to read, then wrap
+  else if (cap) w = Math.min(w, 420);
+  return Math.max(w, 72);                                         // the Filter box stays readable
+}
+function savedWidths(name) { const v = PREF.get("colw." + name, {}); return v && typeof v === "object" ? v : {}; }
+async function tableBlock(name, opts) {
+  opts = Object.assign({ key: name + (opts && opts.scope ? ":" + opts.scope : "") }, opts || {});
+  const wrap = h("div", { style: "display:flex;flex-direction:column;gap:10px" });
+  const st = tableState[opts.key] = tableState[opts.key] || { f: {} };
+  let first = await api("/api/table/" + name + "?" + tableQuery(name, opts, true));
+  if (first.shown && first.offset >= first.shown) { st.page = 0; first = await api("/api/table/" + name + "?" + tableQuery(name, opts, true)); }
+  const cols = first.cols;
+  const chipsBox = h("div", { class: "row" });
+  const tabsBox = h("div", { class: "tabs", role: "tablist", "aria-label": "Show" });
+  const tools = h("div", { class: "row" });
+  const tbody = h("tbody");
+  const pager = h("div", { class: "pager" });
+  const shown = h("span", { class: "k", style: "margin-left:auto;font-size:14px", "aria-live": "polite" });
+  const colEls = cols.map(() => h("col"));
+  const auto = cols.map((c, j) => fitWidth(c, first.rows, j, true));
+  const W = () => { const s = savedWidths(name); return cols.map((c, j) => Math.max(48, Number(s[c.key]) || auto[j])); };
+  const tbl = h("table", { class: "t fx", "aria-label": first.title });
+  function applyWidths() {
+    const w = W();
+    w.forEach((x, j) => { colEls[j].style.width = x + "px"; });
+    tbl.style.width = w.reduce((a, b) => a + b, 0) + "px";
+  }
+  function setWidth(j, px) {
+    const s = savedWidths(name);
+    s[cols[j].key] = Math.round(px);
+    PREF.set("colw." + name, s);
+    applyWidths();
+  }
+  const resort = () => { st.page = 0; refresh(); };
+  const headCells = [];
+  const head = h("tr", {}, cols.map((c, j) => {
+    const b = h("button", { class: "hb", onclick: () => { st.dir = st.sort === c.key ? -(st.dir || 1) : 1; st.sort = c.key; resort(); } }, c.label, " ", h("span", { "aria-hidden": "true" }));
+    const rz = h("span", { class: "rz", role: "separator", "aria-orientation": "vertical", tabindex: "0", title: "Drag to resize. Double-click to fit the content.",
+      "aria-label": "Resize column " + c.label,
+      ondblclick: (e) => { e.preventDefault(); setWidth(j, fitWidth(c, lastRows, j, false)); },
+      onkeydown: (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setWidth(j, W()[j] + (e.key === "ArrowLeft" ? -16 : 16)); } },
+      onpointerdown: (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const x0 = e.clientX, w0 = W()[j];
+        const move = (ev) => { colEls[j].style.width = Math.max(48, w0 + ev.clientX - x0) + "px"; tbl.style.width = W().reduce((a, b, k) => a + (k === j ? Math.max(48, w0 + ev.clientX - x0) : b), 0) + "px"; };
+        const up = (ev) => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); setWidth(j, Math.max(48, w0 + ev.clientX - x0)); };
+        window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+      } });
+    const th = h("th", { class: c.num ? "num" : "", scope: "col" }, c.define ? h("span", { class: "hw" }, b, tip(c.define, true)) : b, rz);
+    headCells.push([c.key, th, b.lastChild]);
+    return th;
+  }));
+  let timer = null;
+  const inputs = cols.map((c) => h("input", { class: "fi", placeholder: "Filter", "aria-label": "Filter " + c.label, value: (st.f || {})[c.key] || "",
+    oninput: (e) => { st.f = Object.assign({}, st.f, { [c.key]: e.target.value }); clearTimeout(timer); timer = setTimeout(resort, 120); } }));   // task 40b: 120 ms after the last key (was 300), so a filter answers within 0.3 s
+  const frow = h("tr", {}, inputs.map((i) => h("th", {}, i)));
+  tbl.append(h("colgroup", {}, colEls), h("thead", {}, head, frow), tbody);
+  applyWidths();
+  const exp = h("button", { class: "btn", onclick: () => { const a = h("a", { href: "/api/export/" + name + "?" + tableQuery(name, opts, false), download: name + ".xlsx" }); document.body.append(a); a.click(); a.remove(); } }, "Export to Excel");
+  const clr = h("button", { class: "btn", onclick: () => { st.f = {}; st.tab = "all"; st.type = null; st.page = 0; inputs.forEach((i) => { i.value = ""; }); if (opts.q) { document.getElementById("find").value = ""; go("#/shipments"); } else refresh(); } }, "Clear filters");
+  const rst = h("button", { class: "btn", title: "Back to the widths measured from the content", onclick: () => { PREF.set("colw." + name, {}); applyWidths(); } }, "Reset column widths");
+  let lastRows = first.rows;
+  function cellEl(c, col) {
+    if (c.badge) return h("span", { class: "bd " + c.badge }, c.badge.startsWith("ps-") ? h("span", { class: "dt", "aria-hidden": "true" }) : null, c.t);
+    if (c.link) return h("a", { href: linkTo(c.link) }, c.t);
+    // task 40; 40b: each label and the comma after it are one unbreakable unit, so a comma never starts a line and a label is never cut
+    if (c.types) return h("span", { class: "fts" }, c.types.map((t, i) => [h("span", { class: "fti" }, h("span", { class: "bd ft ft-" + t.key }, t.label), i + 1 < c.types.length ? "," : null), i + 1 < c.types.length ? " " : null]));
+    if (c.vals && c.vals.length > 1) {
+      const box = h("span");
+      const shut = () => box.replaceChildren(c.vals[0], h("button", { class: "more", "aria-expanded": "false", "aria-label": "Show all " + c.vals.length + " values", title: c.vals.join(", "), onclick: open }, "+" + (c.vals.length - 1)));
+      function open() { box.replaceChildren(...c.vals.map((v) => h("span", { class: "mv" }, v)), h("button", { class: "more", "aria-expanded": "true", onclick: shut, style: "margin-left:0" }, "show less")); }
+      shut();
+      return box;
+    }
+    return c.t;
+  }
+  function paint(t) {
+    lastRows = t.rows;
+    const from = t.shown ? t.offset + 1 : 0, to = t.offset + t.rows.length;
+    shown.textContent = (t.shown > t.rows.length ? from + "–" + to + " of " : "") + t.shown + " of " + t.total + " shown";
+    for (const [k, th, arrow] of headCells) {
+      arrow.textContent = t.sort === k ? (t.dir === 1 ? "▲" : "▼") : "";
+      th.setAttribute("aria-sort", t.sort === k ? (t.dir === 1 ? "ascending" : "descending") : "none");
+    }
+    tabsBox.replaceChildren(...t.tabs.map((tb) => h("button", { class: "tab" + (tb.on ? " on" : ""), role: "tab", "aria-selected": String(tb.on), "aria-pressed": String(tb.on), onclick: () => { st.tab = tb.key; resort(); } }, tb.label + " · " + tb.count)));
+    tools.replaceChildren(...[...(opts.extraTools || []), t.tabs.length ? tabsBox : null, shown, exp, clr, rst].filter(Boolean));
+    chipsBox.replaceChildren();
+    if (t.chips.length) {
+      chipsBox.append(h("span", { class: "k", style: "font-size:14px" }, "Claims by flag type"));
+      for (const c of t.chips) chipsBox.append(h("button", { class: "chip ft ft-" + c.key, "aria-pressed": String(c.on), onclick: () => { st.type = c.on ? null : c.key; resort(); } }, c.label, tip(META.terms.flag_types[c.key].definition, true), " · ", h("strong", {}, c.count)));
+    }
+    const rows = t.rows.map((r) => h("tr", { class: st.lastRow === r.id ? "recent" : null, onclick: (e) => { if (e.target.closest("a")) st.lastRow = r.id; } }, r.cells.map((cell, j) => {
+      const col = t.cols[j];
+      const nw = ["id", "num", "date", "badge", "multi"].includes(col.kind);
+      const cls = [col.num ? "num" : "", nw ? "nw" : "wr", col.mono ? "mono" : "", col.bold ? "b" : ""].filter(Boolean).join(" ");
+      return h("td", { class: cls, style: col.mono ? "font-size:13px" : null, title: nw && !cell.badge ? cell.t : null, "data-full": cell.t }, cellEl(cell, col));
+    })));
+    tbody.replaceChildren(...rows);
+    if (!t.rows.length) tbody.append(h("tr", {}, h("td", { colspan: String(t.cols.length), class: "empty" }, "Nothing matches these filters.")));
+    const pages = Math.ceil(t.shown / PAGE_SIZE);
+    pager.replaceChildren();
+    if (pages > 1) {
+      const pg = Math.floor(t.offset / PAGE_SIZE);
+      pager.append(h("button", { class: "btn", "aria-disabled": pg ? null : "true", onclick: () => { if (pg) { st.page = pg - 1; refresh(); } } }, "Previous page"),
+        h("span", {}, "Page " + (pg + 1) + " of " + pages + " · rows " + from + "–" + to + " of " + t.shown),
+        h("button", { class: "btn", "aria-disabled": pg + 1 < pages ? null : "true", onclick: () => { if (pg + 1 < pages) { st.page = pg + 1; refresh(); } } }, "Next page"));
+    }
+  }
+  let seq = 0;
+  async function refresh() {
+    const my = ++seq;
+    try {
+      const t = await api("/api/table/" + name + "?" + tableQuery(name, opts, true));
+      if (my !== seq || !wrap.isConnected) return;
+      if (t.shown && t.offset >= t.shown) { st.page = 0; return refresh(); }
+      paint(t);
+    } catch (e) { if (wrap.isConnected) showError(e); }
+  }
+  paint(first);
+  wrap.append(chipsBox, tools, h("div", { class: "card tw" }, tbl), pager);
+  if (opts.hint) wrap.append(h("p", { class: "k", style: "margin:0;font-size:14px" }, opts.hint));
+  return wrap;
+}
+function tiles(list) { return h("div", { class: "tiles" }, list.map((t) => h("div", { class: "tile" }, h("span", { class: "k" }, t[0], t[3] ? tip(t[3], true) : null), h("strong", {}, t[1]), h("span", { style: "font-size:14px" }, t[2] || "")))); }
+// task 36: every export is complete in itself; shown on the Shipments page and every shipment page whatever Definitions says
+function scopeNote() { return h("p", { class: "scope", role: "note" }, META.terms.export_scope.note); }
+// task 38 (audit U-09): next to the totals, what they are: proposed, not payment decisions (always shown)
+function totalsNote(style) { return h("p", { class: "k totals-note", role: "note", style: "margin:0;font-size:14px;" + (style || "") }, META.terms.proposal.totals_note); }
+function titleRow(title, note) { return h("div", { class: "row", style: "gap:6px 16px;align-items:baseline" }, h("h1", {}, title), h("span", { class: "k", style: "font-size:14px" }, note || "")); }
+function crumbs(list, last) { return h("div", { class: "row", style: "gap:6px;font-size:14px" }, list.map(([label, hash]) => [h("a", { href: hash }, label), h("span", { "aria-hidden": "true" }, "›")]), h("span", {}, last)); }
+
+// ------------------------------------------------------------------ pages
+let pendingRate = null;
+async function pageShipments(q, g) {
+  const m0 = await api("/api/meta");
+  if (stale(g)) return;
+  META = m0;
+  if (m0.no_batch) return pageNoBatch(g);      // task 42: nothing imported or opened yet
+  const [meta, rv] = await Promise.all([api("/api/meta"), api("/api/review" + (pendingRate !== null ? "?rate=" + pendingRate : ""))]);
+  if (stale(g)) return;
+  META = meta;
+  const o = meta.overview;
+  const p = rv.plan;
+  const rates = h("span", { class: "row" }, h("span", {}, "Spot-check rate for parsed claims"), rv.rates.map((x) => {
+    const off = rv.started && x < rv.rate_pct;
+    const on = x === rv.rate_pct;
+    return h("button", { class: "btn" + (on ? " on" : off ? " dis" : ""), "aria-pressed": String(on), "aria-disabled": off ? "true" : null, onclick: async () => {
+      if (off || on) return;
+      try {
+        if (rv.started) await api("/api/review/rate", { rate: x }); else pendingRate = x;
+        route();
+      } catch (e) { showError(e); }
+    } }, x + "%");
+  }));
+  // task 38 (audit U-04): with claims on hold the review is not complete; say how many and give the way back to them
+  const text = rv.started ? rv.n_done + " of " + rv.n_queue + " claims reviewed" + (rv.n_on_hold ? " · " + rv.n_on_hold + " on hold" : "")
+    : "Not started · " + (p.n_flagged + p.n_no_reading) + " flagged or with no reading + " + p.n_sample + " spot check of " + p.n_parsed + " parsed = " + p.n_queue + " claims to review";
+  const startLabel = !rv.started ? "Start review" : rv.n_todo ? "Continue review" : rv.n_on_hold ? holdLabel(rv) : "Review complete";
+  const bar = h("div", { class: "card", style: "padding:14px 16px;display:flex;flex-direction:column;gap:12px" },
+    h("div", { class: "row", style: "gap:10px 20px" }, h("strong", {}, "Review of this batch"),
+      h("div", { class: "bar", role: "img", "aria-label": "Review progress" }, h("div", { style: "width:" + (rv.n_queue ? Math.round(100 * rv.n_done / rv.n_queue) : 0) + "%" })),
+      h("span", { style: "font-size:14px" }, text)),
+    h("div", { class: "row", style: "font-size:14px" }, rates,
+      h("span", { class: "k", style: "flex:1 1 240px;font-size:14px" }, rv.started ? "Sample fixed when review started. A higher rate adds claims, none are removed." : "Start review creates the queue and the log, and opens the first claim."),
+      h("button", { class: "primary", onclick: startReview }, startLabel)));
+  const tbl = await tableBlock("shipments", { q, hint: "One row per shipment. Click a column name to sort, type under it to filter. Open a shipment to see its claims." });
+  if (stale(g)) return;
+  renderNav("shipments", rv);
+  $app.replaceChildren(titleRow("Shipments", "Run " + meta.run_id + " · covers disputed shipments only" + (q ? " · find: " + q : "")), scopeNote(),
+    batchCard(),
+    tiles([["Shipments", o.n_shipments, "parsed in this batch"], ["Claims", o.n_claims, o.per + " per shipment"],
+      ["Claims reviewed", o.n_reviewed, "of " + o.n_claims + " claims"], ["Total change claimed" + META.terms.proposal.total_suffix, o.change, "on " + o.original + " original"]]),
+    bar, tbl);
+}
+function holdLabel(rv) { return "Go to the " + (rv.n_on_hold === 1 ? "claim" : rv.n_on_hold + " claims") + " on hold"; }
+async function startReview() {
+  try {
+    let rv = await api("/api/review");
+    if (!rv.started) { rv = await api("/api/review/start", { rate: pendingRate !== null ? pendingRate : rv.rate_pct }); pendingRate = null; }
+    const to = rv.next || rv.on_hold_next;
+    if (to) go("#/claim/" + encodeURIComponent(to) + "?batch=1"); else go("#/review");
+  } catch (e) { showError(e); }
+}
+async function pageShipment(gid, g) {
+  const [s, rv] = await Promise.all([api("/api/shipment/" + encodeURIComponent(gid)), api("/api/review")]);
+  const tbl = await tableBlock("shipment_claims", { scope: gid, hint: "One row per claim on this shipment. Open a claim to see how it was read and to review it." });
+  if (stale(g)) return;
+  renderNav("shipments", rv);
+  $app.replaceChildren(crumbs([["Shipments", "#/shipments"], [s.carrier, "#/carrier/" + encodeURIComponent(s.carrier)]], "Shipment " + gid),
+    titleRow("Shipment " + gid, "Carrier invoice " + (s.cinv || "none") + " · SAP BOL " + (s.bol || "none") + (s.route ? " · " + s.route : "") + " · orders: " + s.pk + " · bill IDs: " + s.bill), scopeNote(),
+    tiles([["Claims", s.n, "on this shipment"], ["Original amount", s.original, "before any claim"], ["Change" + META.terms.proposal.total_suffix, s.change, "added from the claims"],
+      ["New total" + META.terms.proposal.total_suffix, s.total, "original plus change", META.terms.export_scope.new_total.definition], ["Claims reviewed", s.n_reviewed, "of " + s.n]]),
+    totalsNote(), tbl);
+}
+async function pageClaims(g) {
+  const rv = await api("/api/review");
+  const tbl = await tableBlock("claims", { hint: "One row per claim: one dispute entry the carrier submitted, with its text and date. Open a claim to see how it was read and to review it." });
+  if (stale(g)) return;
+  renderNav("claims", rv);
+  $app.replaceChildren(titleRow("Claims", META.overview.n_claims + " claims on " + META.overview.n_shipments + " shipments"), tbl);
+}
+async function pageCarriers(g) {
+  const rv = await api("/api/review");
+  const tbl = await tableBlock("carriers", { hint: "One row per carrier. Counts are facts from the parsed batch, not a rating. Shares are of disputed shipments only: shipments with no dispute are not in this data." });
+  if (stale(g)) return;
+  renderNav("carriers", rv);
+  $app.replaceChildren(titleRow("Carriers", META.overview.n_carriers + " carriers in this batch"), tbl);
+}
+async function pageCarrier(id, gran, g) {
+  const [c, rv] = await Promise.all([api("/api/carrier/" + encodeURIComponent(id)), api("/api/review")]);
+  if (stale(g)) return;
+  const byClaim = gran === "claims";
+  const grans = [["shipments", "By shipment"], ["claims", "By claim"]].map(([k, label]) =>
+    h("button", { class: "gran", "aria-pressed": String((byClaim ? "claims" : "shipments") === k), onclick: () => go("#/carrier/" + encodeURIComponent(id) + (k === "claims" ? "?gran=claims" : "")) }, label));
+  const tbl = await tableBlock(byClaim ? "carrier_claims" : "carrier_shipments", { scope: id, extraTools: grans,
+    hint: byClaim ? "Claims of this carrier. Open a claim to see how it was read and to review it." : "Shipments of this carrier. Switch to By claim to see each dispute entry on its own row." });
+  if (stale(g)) return;
+  renderNav("carriers", rv);
+  $app.replaceChildren(crumbs([["Carriers", "#/carriers"]], id), titleRow(id, "Carrier · disputed shipments only"),
+    tiles([["Shipments", c.n, "with a dispute"], ["Claims", c.claims, c.per + " per shipment"], ["Flagged claims", c.share, c.flagged + " of " + c.claims + " claims"],
+      ["Total change claimed" + META.terms.proposal.total_suffix, c.change, "on " + c.original + " original"]]),
+    tbl);
+}
+async function pageOrders(g) {
+  const rv = await api("/api/review");
+  const o = META.overview;
+  const tbl = await tableBlock("orders", { hint: "One row per order. Amounts are per shipment: the parser does not split a shipment total across its orders. " +
+    o.n_no_order + (o.n_no_order === 1 ? " shipment has" : " shipments have") + " no order number and " + (o.n_no_order === 1 ? "is" : "are") + " not listed here." });
+  if (stale(g)) return;
+  renderNav("orders", rv);
+  $app.replaceChildren(titleRow("Orders", o.n_orders + " orders on " + o.n_order_shipments + " shipments"), tbl);
+}
+async function pageReview(g) {
+  const rv = await api("/api/review");
+  const parts = [];
+  if (!rv.started) {
+    parts.push(titleRow("Review", "No review session yet"),
+      h("div", { class: "card", style: "padding:40px 24px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center" },
+        h("strong", { style: "font-size:17px" }, "Nothing here yet"),
+        h("span", { style: "font-size:14px;max-width:620px" }, "The review queue and the review log are created when you press Start review on the Shipments page. Claims you review one by one from the Claims list are logged here too."),
+        h("button", { class: "btn", onclick: () => go("#/shipments") }, "Go to Shipments")));
+  } else {
+    const c = rv.counts;
+    parts.push(titleRow("Review", "Started " + String(rv.started_at || "").replace("T", " ").slice(0, 16) + " UTC · spot-check rate " + rv.rate_pct + "%"),
+      tiles([["To review", rv.n_todo, "of " + rv.n_queue + " claims in the queue" + (rv.n_on_hold ? " · " + rv.n_on_hold + " on hold" : "")],
+        ["Reviewed", rv.n_done, c.ACCEPTED + " no changes needed · " + c.CORRECTED + " changed · " + c.ON_HOLD + " on hold"],
+        ["Flagged or no reading", rv.n_mandatory, "always in the queue"],
+        ["Spot check", rv.n_spot, "of " + rv.n_parsed + " parsed claims · " + rv.n_spot_corrected + " changed"],
+        ["Not in the queue", rv.n_not_in_queue, "parsed, not sampled"]]),
+      h("div", { class: "card", style: "padding:14px 16px" }, h("div", { class: "row", style: "gap:10px 20px" }, h("strong", {}, "Review progress"),
+        h("div", { class: "bar", role: "img", "aria-label": "Review progress" }, h("div", { style: "width:" + (rv.n_queue ? Math.round(100 * rv.n_done / rv.n_queue) : 0) + "%" })),
+        h("span", { style: "font-size:14px" }, rv.n_done + " of " + rv.n_queue + " claims reviewed" + (rv.n_on_hold ? " · " + rv.n_on_hold + " on hold" : "")),
+        h("span", { class: "k" }, !rv.next && rv.n_on_hold ? "Not complete: " + rv.n_on_hold + (rv.n_on_hold === 1 ? " claim is" : " claims are") + " on hold." : "The spot-check rate is set on the Shipments page."),
+        h("button", { class: "primary", onclick: () => { const to = rv.next || rv.on_hold_next; if (to) go("#/claim/" + encodeURIComponent(to) + "?batch=1"); }, "aria-disabled": rv.next || rv.on_hold_next ? null : "true" },
+          rv.next ? "Continue review" : rv.n_on_hold ? holdLabel(rv) : "Review complete"))),
+      await tableBlock("review", { hint: "The review queue, one row per claim, in review order. Open a claim to review it, or press Continue review to go to the next one without a decision." }));
+  }
+  if (rv.n_log) parts.push(await logBlock());
+  if (stale(g)) return;
+  renderNav("review", rv);
+  $app.replaceChildren(...parts);
+}
+async function logBlock() {
+  const t = await api("/api/table/log");
+  return h("div", { class: "card" },
+    h("div", { class: "row", style: "padding:12px 16px;border-bottom:1px solid #D8DEE4;gap:8px 16px" }, h("strong", {}, "Review log · " + t.total + (t.total === 1 ? " entry" : " entries")),
+      h("span", { class: "k" }, "Written automatically as you work. Newest first."),
+      h("button", { class: "btn", style: "margin-left:auto", onclick: () => { const a = h("a", { href: "/api/export/log", download: "review_log.xlsx" }); document.body.append(a); a.click(); a.remove(); } }, "Export log")),
+    t.rows.map((r) => {
+      const c = r.cells;
+      return h("div", { class: "lgrow" }, h("span", { class: "mono", style: "font-size:13px" }, c[1].t), h("strong", {}, c[3].t),
+        c[4].link ? h("a", { href: linkTo(c[4].link) }, c[4].t) : h("span", {}, c[4].t), h("span", { class: "k" }, c[2].t),
+        h("span", { style: "overflow-wrap:anywhere" }, c[5].t), h("span", { class: "k" }, c[6].t));
+    }));
+}
+
+// ------------------------------------------------------------------ claim page
+async function pageClaim(did, batch, g) {
+  let u = claimUI;
+  if (!u || u.did !== did) {
+    u = { did, batch, editing: false, draft: null, sel: null, errors: [], note: "", seq: 0, busy: false };
+    claimUI = u;
+    await api("/api/claim/" + encodeURIComponent(did) + "/open", { mode: batch ? "batch" : "single" });
+    const v = await api("/api/claim/" + encodeURIComponent(did) + (batch ? "?batch=1" : ""));
+    u.view = v; u.note = v.note || "";
+  }
+  u.batch = batch;
+  const rv = await api("/api/review");
+  if (stale(g) || claimUI !== u) return;
+  renderNav(batch && rv.started ? "review" : "claims", rv);
+  drawClaim();
+}
+async function reloadClaim() {
+  const u = claimUI;
+  const my = u.seq = (u.seq || 0) + 1;            // a later edit's preview wins over an earlier one still in flight
+  if (u.editing) {
+    const p = await api("/api/claim/" + encodeURIComponent(u.did) + "/preview", { correction: u.draft });
+    if (my !== u.seq || claimUI !== u) return;
+    const keepNav = u.view.nav;
+    u.view = p.view; u.view.nav = keepNav; u.errors = p.errors;
+  } else {
+    const v = await api("/api/claim/" + encodeURIComponent(u.did) + (u.batch ? "?batch=1" : ""));
+    if (my !== u.seq || claimUI !== u) return;
+    u.view = v;
+    u.errors = [];
+  }
+  drawClaim();
+}
+// Task 40: one operation of the shipment ledger. The server changes the one state (the correction of the claim that
+// owns the line, or the shipment-level state) and the whole view is loaded again: ledger, reading table, calculation
+// block, badges and arbitration card are all drawn from it. While the reading is unlocked the request carries the
+// draft; an edit of one of this claim's own lines comes back as the changed draft (nothing saved).
+async function ledgerOp(body) {
+  const u = claimUI, v = u.view;
+  if (!u.editing) throw new Error("This claim is locked. Choose Make changes first.");
+  const mode = u.batch && v.nav.mode === "batch" ? "batch" : "single";
+  if (draftDirty(u)) await api("/api/claim/" + encodeURIComponent(u.did) + "/decide", { action: "correct", mode, stay: true, note: u.note, correction: u.draft || {} });
+  await api("/api/shipment/" + encodeURIComponent(v.gid) + "/ledger", Object.assign({ mode, claim: u.did, unlocked: true }, body));
+  if (claimUI !== u) return;
+  const fresh = await api("/api/claim/" + encodeURIComponent(u.did) + (u.batch ? "?batch=1" : ""));
+  if (claimUI !== u) return;
+  u.draft = JSON.parse(JSON.stringify(fresh.saved_correction || {})); u.saved = JSON.stringify(u.draft);
+  u.ledErr = "";
+  await reloadClaim();
+}
+// the unlocked reading has changes that are not saved yet
+function draftDirty(u) { return !!u.editing && JSON.stringify(u.draft || {}) !== (u.saved || "{}"); }
+// task 40f: show the explanation of issue n of the open claim (from a small note of the ledger or of the parse table)
+function showIssue(n) {
+  const u = claimUI; if (!u) return;
+  u.hitIssue = n;
+  $app.querySelectorAll(".iss").forEach((e) => e.classList.toggle("hit", e.dataset.issue === String(n)));
+  const el = $app.querySelector('.iss[data-issue="' + n + '"]');
+  if (el) el.scrollIntoView({ block: "center" });
+}
+function ledgerFail(e) { if (claimUI) { claimUI.ledErr = String(e.message || e); drawClaim(); } }
+// Task 40: the selected number is marked in the carrier text, the reading table and the ledger, in place (no redraw,
+// so a double-click on an amount still reaches the same element)
+function selectNumber(nid) {
+  const u = claimUI;
+  u.sel = u.sel === nid ? null : nid;
+  applySel();
+}
+function applySel() {
+  const u = claimUI;
+  $app.querySelectorAll("[data-nid]").forEach((e) => {
+    const on = u.sel !== null && e.dataset.nid === u.sel;
+    e.classList.toggle(e.dataset.selcls, on);
+    const b = e.querySelector(":scope > .jh > .src, :scope > td > .src");
+    if (b) b.setAttribute("aria-pressed", String(on));
+  });
+}
+function setDraft(id, field, value, added) {
+  const u = claimUI;
+  u.draft = u.draft || {};
+  if (added !== undefined) {
+    u.draft.added[added][field] = value;
+  } else {
+    u.draft.rows = u.draft.rows || {};
+    u.draft.rows[id] = Object.assign({}, u.draft.rows[id], { [field]: value });
+  }
+  reloadClaim().catch(showError);
+}
+async function decide(action, extra) {
+  const u = claimUI;
+  if (u.busy) return;                             // one decision at a time (a double click records it once)
+  u.busy = true;
+  const mode = u.batch && u.view.nav.mode === "batch" ? "batch" : "single";
+  try {
+    const r = await api("/api/claim/" + encodeURIComponent(u.did) + "/decide", Object.assign({ action, mode, note: u.note }, extra || {}));
+    u.editing = false; u.draft = null; u.confirmUndo = false;
+    if (mode === "batch" && ["accept", "correct", "hold"].includes(action)) {
+      claimUI = null;
+      go(r.next ? "#/claim/" + encodeURIComponent(r.next) + "?batch=1" : "#/review");
+      return;
+    }
+    await reloadClaim();
+  } catch (e) { showError(e); } finally { u.busy = false; }
+}
+function drawClaim() {
+  const u = claimUI, v = u.view, T = terms();
+  const nav = v.nav;
+  const isBatch = nav.mode === "batch";
+  const editing = u.editing;
+  const rs = v.review;
+  const noRd = v.status === "none";
+  const tail = isBatch ? ", and go to the next claim." : ".";
+  const stepTo = (d) => d ? () => { claimUI = null; go("#/claim/" + encodeURIComponent(d) + (isBatch ? "?batch=1" : "")); } : null;
+  // top bar
+  const top = h("div", { class: "card row", style: "padding:8px 16px;gap:6px 16px" },
+    isBatch ? [h("a", { href: "#/review" }, "Review queue"), h("span", { "aria-hidden": "true" }, "›")]
+      : [h("a", { href: "#/carrier/" + encodeURIComponent(v.carrier) }, v.carrier), h("span", { "aria-hidden": "true" }, "›"), h("a", { href: "#/shipment/" + encodeURIComponent(v.gid) }, "Shipment " + v.gid), h("span", { "aria-hidden": "true" }, "›")],
+    h("strong", {}, isBatch ? "Review · " + nav.pos + " of " + nav.n : "Claim " + v.position),
+    isBatch ? h("div", { class: "bar", role: "img", "aria-label": "Review progress", style: "height:8px" }, h("div", { style: "width:" + Math.round(100 * nav.done / nav.n) + "%" })) : null,
+    h("span", { style: "font-size:14px" }, isBatch ? nav.done + " reviewed · " + (nav.n - nav.done) + " to go" : nav.pos + " of " + nav.n + " on this shipment"),
+    h("span", { style: "margin-left:auto;display:flex;gap:8px" },
+      h("button", { class: "btn", onclick: stepTo(nav.prev), "aria-disabled": nav.prev ? null : "true" }, "Previous"),
+      h("button", { class: "btn", onclick: stepTo(nav.next), "aria-disabled": nav.next ? null : "true" }, "Next")));
+  const head = h("div", { class: "row", style: "gap:6px 14px" },
+    h("span", { class: "bd ps-" + v.status }, h("span", { class: "dt", "aria-hidden": "true" }), v.status_label),
+    h("h1", {}, v.title), h("span", { class: "bd rs-" + rs }, v.review_label),
+    h("span", { class: "bd gray" }, isBatch ? "In the queue as: " + nav.reason : "Single review"));
+  // Task 40f: three regions, each doing one thing.
+  //   left   reference: the facts of the claim with its text, nothing highlighted, nothing to change.
+  //   middle the shipment ledger, for the overall picture only: amounts and balances, no flag colour, no label, no
+  //          explanation; an issue is a small numbered note that leads to its explanation on the right.
+  //   right  "Claim parse detail": the text as written, the issues one by one (numbered as in the ledger; where,
+  //          what, what is suggested; a suggestion's Confirm and Dismiss), the parse table, then the decision.
+  const I = T.issues;
+  const textPlain = v.segments.map((x) => x.t).join("");
+  const factVal = (x) => { const parts = String(x).split(", "); return parts.map((t) => h("span", { class: /\s/.test(t) ? "fw" : "fv", title: t }, t)); };
+  const left = h("section", { class: "lp", "aria-label": "Reference" },
+    h("strong", { class: "cap", style: "color:#57606A" }, "Reference"),
+    h("div", { class: "card facts" },
+      v.facts.slice(0, 1).map(([k, x]) => h("div", {}, h("span", { class: "k" }, k), factVal(x))),
+      h("div", {}, h("span", { class: "k" }, "Carrier text of this claim"), h("p", { class: "src-text mono reft" }, textPlain)),
+      v.facts.slice(1).map(([k, x]) => h("div", {}, h("span", { class: "k" }, k), factVal(x)))));
+  // the issues of this claim
+  const sugBtn = (label, key, decision) => h("button", { class: "tb", "aria-disabled": editing ? null : "true", title: editing ? null : "Locked. Choose Make changes first.",
+    onclick: (e) => { e.stopPropagation(); if (editing) ledgerOp({ op: "suggestion", key, decision }).catch(ledgerFail); } }, label);
+  // task 40g: the issues by place: one section per number (titled with the value read) or for the claim as a whole;
+  // each thing said once, in a reviewer's words; a suggestion's Confirm and Dismiss sit in its item
+  const issueList = h("div", { class: "issl", "data-issues": String(v.sections.length) },
+    v.sections.length ? v.sections.map((x) => h("div", { class: "iss" + (u.hitIssue === x.n ? " hit" : ""), "data-issue": String(x.n), "data-sec": x.key, id: "issue-" + x.n },
+      h("div", { class: "ibody" },
+        h("strong", { class: "ititle" }, x.title),
+        h("ul", {}, x.items.map((it) => h("li", { class: "ft " + it.cls, "data-type": it.type },
+          h("span", { class: "itx" }, it.text), " ", h("span", { class: "k ity" }, it.label),
+          it.suggestion ? h("div", { class: "isg row", "data-sug": it.suggestion.key, "data-state": it.suggestion.state, style: "gap:6px 8px;margin-top:4px" },
+            it.suggestion.state === "OPEN" ? [sugBtn("Confirm", it.suggestion.key, "confirm"), sugBtn("Dismiss", it.suggestion.key, "dismiss")]
+              : [h("span", { class: "bd gray sst" }, it.suggestion.state_label), sugBtn("Undo", it.suggestion.key, "reopen")]) : null))))))
+      : h("div", { class: "k inone" }, I.none));
+  // the parse table (locked) or the fields of each number (unlocked)
+  const opts = META.options;
+  const fieldDef = Object.fromEntries(T.columns.map((c) => [c.key, c]));
+  const lab = (key, def) => h("span", { class: "k" }, key === "handling" ? v.handling_head : fieldDef[key].label, tip(def || fieldDef[key].definition, true));
+  const rows = [];
+  v.rows.forEach((r) => {
+    const pts = r.flag_points;
+    const cls = (field, pt) => (r.changed[field] ? " chg" : pts.includes(pt) ? " flag" : "");
+    const addedIdx = r.added ? Number(r.id.slice(1)) - 1 : undefined;
+    const set = (field, val) => setDraft(r.id, field, val, addedIdx);
+    const kindDef = (T.kinds[r.kind] || {}).definition;
+    if (!editing) {
+      // only the cell an issue points at is marked (in the colour of the issue's flag type); a cell the model itself
+      // was unsure about says so, with its best guess; an issue that names no field marks the whole row
+      const C = r.cells || {};
+      const whole = C.row;
+      const cell = (field, text, changed) => {
+        const c = C[field] || whole;
+        const shown = c && c.unsure && field !== "as_written" ? I.unsure.replace("{guess}", text) : text;
+        return h("td", { class: (changed ? "chg" : c ? "flag ft " + c.cls : "") || null, "data-field": field, "data-issues": c ? c.issues.join(",") : null },
+          field === "as_written" ? h("button", { class: "src", "aria-pressed": String(u.sel === r.id), title: "The value read. Click to mark this number in the ledger.", onclick: () => selectNumber(r.id) }, text) : shown,
+          c && r.section ? h("a", { class: "fn", "data-fn": String(r.section), href: "#issue-" + r.section, title: "There is an issue here. Click to see it.", onclick: (e) => { e.preventDefault(); showIssue(r.section); } }, "!") : null);
+      };
+      rows.push(h("tr", { class: "jr" + (u.sel === r.id ? " sel" : ""), "data-nid": r.id, "data-selcls": "sel" },
+        cell("as_written", r.read_text, r.changed.value), cell("what", r.kind_label + (r.what_mark ? " (" + r.what_mark + ")" : ""), r.changed.kind),
+        cell("charge", r.charge_name || "(none)", r.changed.charge), cell("counted", r.counted_label, r.changed.reason)));
+      if (r.was || r.added) rows.push(h("tr", { class: "jn", "data-note": r.id }, h("td", { colspan: "4" }, h("div", { class: "nt nt-blue", style: "margin:0" }, h("strong", {}, r.added ? "Added by reviewer." : "Changed by reviewer."), r.was ? " " + r.was : ""))));
+      return;
+    }
+    const vCell = h("input", { class: "fi num" + cls("value", "value"), style: "font-size:14px;width:130px", "aria-label": "Value of " + r.as_written, value: r.value, onchange: (e) => set("value", e.target.value) });
+    const wCell = h("select", { class: "fi" + cls("kind", "what"), style: "font-size:14px", title: r.kind_label, "aria-label": "What it is, " + r.as_written, onchange: (e) => set("kind", e.target.value) },
+      opts.kinds.map((k) => h("option", { value: k.key, selected: k.key === r.kind }, k.label)));
+    const chOpts = [h("option", { value: "", selected: !r.charge }, "(none)")].concat(opts.charges.map((c) => h("option", { value: c.key, selected: c.key === r.charge, title: c.hover }, c.name)));
+    if (r.charge && !opts.charges.some((c) => c.key === r.charge)) chOpts.push(h("option", { value: r.charge, selected: true, disabled: true }, r.charge));
+    const cCell = h("select", { class: "fi" + cls("charge", "charge"), style: "font-size:14px", title: r.charge_name || "(none)", "aria-label": "Charge, " + r.as_written, onchange: (e) => set("charge", e.target.value) }, chOpts);
+    const hCell = h("span", { class: "row" + (r.changed.reason ? " chg" : pts.includes("counted") ? " flag" : ""), style: "gap:4px" }, [["PROCESSED", "Processed", "added"], ["CONTEXT", "Context", "not_asked"]].map(([g, label, dflt]) =>
+      h("button", { class: "tb" + (r.handling === g ? " on" : ""), "aria-pressed": String(r.handling === g), onclick: () => { if (r.handling !== g) set("reason", dflt); } }, label)));
+    const rCell = h("span", { class: "row" + (r.changed.reason ? " chg" : ""), style: "gap:4px" }, opts.reasons.filter((x) => x.handling === r.handling).map((x) =>
+      h("button", { class: "tb" + (r.reason === x.key ? " on" : ""), style: "font-weight:500", "aria-pressed": String(r.reason === x.key), onclick: () => set("reason", x.key) }, x.label)));
+    rows.push(h("div", { class: "jr" + (u.sel === r.id ? " sel" : ""), "data-nid": r.id, "data-selcls": "sel" },
+      h("div", { class: "jh" },
+        h("button", { class: "src", "aria-pressed": String(u.sel === r.id), title: "The value read.", onclick: () => selectNumber(r.id) }, r.read_text),
+        h("span", { class: "jv" }, lab("value"), vCell)),
+      h("div", { class: "jf" },
+        h("div", {}, lab("what", kindDef), wCell),
+        h("div", {}, lab("charge"), cCell),
+        h("div", {}, lab("handling", T.handling[r.handling].definition), hCell),
+        h("div", {}, lab("reason", T.reasons[r.reason].definition), rCell)),
+      r.was || r.added ? h("div", { class: "nt nt-blue", style: "margin:0" }, h("strong", {}, r.added ? "Added by reviewer." : "Changed by reviewer."), r.was ? " " + r.was : "") : null));
+  });
+  const nI = v.issues.length;
+  const readCard = h("div", { class: "card rdc", style: editing ? "border-color:#B26A00" : null },
+    h("div", { class: "row", style: "padding:12px 16px;border-bottom:1px solid #D8DEE4;gap:6px 12px" }, h("strong", { class: "cap" }, I.title),
+      h("span", { style: "font-size:14px" }, v.sections.length ? (v.sections.length > 1 ? v.sections.length + " places with an issue." : "1 place with an issue.") : "")),
+    h("div", { class: "psec" }, h("span", { class: "k" }, I.issues_title), issueList),
+    h("div", { class: "row", style: "padding:10px 16px;border-top:1px solid #D8DEE4;gap:6px 12px" }, h("strong", { class: "cap" }, I.table_title),
+      h("span", { class: "bd", style: editing ? "background:#FFF1D6;color:#7A4B00" : "background:#EEF1F4;color:#33475B" }, editing ? "Unlocked: change any field" : "Locked: choose Make changes to change"),
+      h("span", { class: "bd rst-" + v.reading_state }, v.reading_state_label, tip(v.reading_state_definition, true)),
+      h("span", { style: "font-size:14px" }, editing ? "Changed fields turn blue. They are recorded when you press Save changes." : "")),
+    v.rows.length ? null : h("div", { class: "k", style: "padding:10px 16px" }, "No number was read in this claim."),
+    v.rows.length && !editing ? h("table", { class: "rt", "aria-label": I.table_title },
+      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Amount read", tip(fieldDef.value.definition, true)), h("th", { scope: "col" }, lab("what")), h("th", { scope: "col" }, lab("charge")),
+        h("th", { scope: "col" }, h("span", { class: "k" }, I.counted.head, tip(I.counted.definition, true))))),
+      h("tbody", {}, rows)) : rows,
+    editing ? h("div", { style: "padding:8px 16px" }, h("button", { class: "lk", style: "font-size:14px", onclick: () => { u.draft = u.draft || {}; u.draft.added = (u.draft.added || []).concat([{ value: "0", kind: "CHARGE_AMOUNT", charge: "", reason: "added" }]); reloadClaim().catch(showError); } }, "Add a line to this claim")) : null,
+    u.errors.length ? h("div", { class: "err", role: "alert", style: "padding:8px 16px" }, u.errors.join(" ")) : null);
+  // Task 40e: the decision is whether this claim needs a change now, not whether the parse is right.
+  //   No changes needed   records that; when the claim has changes it first says how many it will undo and waits.
+  //   Make changes        unlocks everything of this claim on the page: the reading, and in the ledger this claim's
+  //                       amounts, Take out / Restore, and its suggestions. Until then all of it is locked.
+  // The reviewer's name is asked once (kept in the browser) and goes with every record.
+  const okOn = rs === "ACCEPTED", corrected = rs === "CORRECTED";
+  const who = reviewerName();
+  const needName = (then) => { if (reviewerName()) return false; u.askName = then || true; drawClaim(); return true; };
+  const nCh = v.n_changes || 0, dirty = draftDirty(u);
+  const okLabel = noRd ? (v.no_reading === "system" ? "Leave without a reading" : "Nothing to read") : "No changes needed";
+  const okSub = okOn ? "Recorded. Click again to undo." : (nCh || dirty) ? "Undo the changes of this claim and record that it needs none" + tail
+    : (noRd ? (v.no_reading === "system" ? "Record that this claim has no reading" : "Confirm the text has nothing to read") : "Leave every reading and amount of this claim as shown") + tail;
+  const badLabel = editing ? "Save changes" : corrected ? "Changed by you" : noRd ? "Enter a reading by hand" : "Make changes";
+  const badSub = editing ? (dirty ? "Record the changes of the reading" + tail : "Ledger changes are saved at once. Nothing else to save.") : corrected ? "Recorded. Click to change again." : noRd ? "Unlock this claim and add the lines yourself." : "Unlock this claim: its reading, its amounts and its suggestions.";
+  const accept = () => decide("accept", nCh ? { confirm_undo: true } : {});
+  const unlock = async () => {
+    try { await api("/api/claim/" + encodeURIComponent(u.did) + "/decide", { action: "reopen", mode: isBatch ? "batch" : "single" }); } catch (e) { showError(e); return; }
+    const fresh = await api("/api/claim/" + encodeURIComponent(u.did) + (u.batch ? "?batch=1" : ""));
+    u.editing = true; u.confirmUndo = false; u.draft = JSON.parse(JSON.stringify(fresh.saved_correction || {})); u.saved = JSON.stringify(u.draft);
+    reloadClaim().catch(showError);
+  };
+  const nameForm = u.askName ? (() => {
+    const inp = h("input", { class: "fi", id: "rvname", style: "font-size:14px;padding:8px;max-width:240px", maxlength: "40", placeholder: "Your name", "aria-label": "Your name", value: who });
+    const save = () => { const n = inp.value.trim(); if (!/^[A-Za-z0-9 ._-]{1,40}$/.test(n)) { u.nameErr = "Use 1 to 40 letters, digits, spaces, dots, hyphens or underscores."; drawClaim(); return; }
+      PREF.set("reviewer", n); const then = u.askName; u.askName = null; u.nameErr = ""; drawClaim(); if (typeof then === "function") then(); };
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } });
+    return h("div", { class: "row namef", style: "gap:8px;background:#F6F8FA;border:1px solid #D8DEE4;border-radius:6px;padding:10px" },
+      h("span", { style: "font-size:14px;flex:1 1 100%" }, "Your name is recorded with every change you make. It is asked once and kept in this browser."),
+      inp, h("button", { class: "btn", onclick: save }, "Save name"), h("button", { class: "lk", style: "font-size:14px", onclick: () => { u.askName = null; u.nameErr = ""; drawClaim(); } }, "Cancel"),
+      u.nameErr ? h("span", { class: "err", role: "alert", style: "flex:1 1 100%" }, u.nameErr) : null);
+  })() : null;
+  const undoBox = u.confirmUndo ? h("div", { class: "row undoq", role: "alertdialog", style: "gap:8px;background:#FFF8EA;border:1px solid #B26A00;border-radius:6px;padding:10px" },
+    h("span", { style: "font-size:14px;flex:1 1 100%" }, "This will undo the " + (nCh === 1 ? "1 change" : nCh + " changes") + " on this claim" + (dirty ? " and drop what is not saved yet" : "") + ":"),
+    h("ul", { style: "margin:0;padding-left:18px;font-size:14px;flex:1 1 100%" }, (v.changes || []).map((c) => h("li", {}, c))),
+    h("button", { class: "btn", onclick: () => { u.confirmUndo = false; accept(); } }, "Undo " + (nCh === 1 ? "the change" : "the " + nCh + " changes") + " and record No changes needed"),
+    h("button", { class: "lk", style: "font-size:14px", onclick: () => { u.confirmUndo = false; drawClaim(); } }, "Cancel, keep the changes")) : null;
+  const arb = h("div", { class: "card arb" },
+    h("div", { class: "row", style: "gap:4px 12px;align-items:baseline" }, h("strong", { class: "cap", style: "color:#0B3F78" }, "Your decision"),
+      h("span", { style: "font-size:14px" }, rs === "ACCEPTED" || rs === "CORRECTED" || rs === "ON_HOLD" ? "Recorded: " + v.review_label.toLowerCase() : editing ? "Unlocked. Ledger changes are saved at once; changes of the reading with Save changes." : "No decision yet"),
+      h("span", { class: "k rvw", style: "margin-left:auto;font-size:14px" }, "Reviewer: ", h("strong", {}, who || "not set"), " ",
+        h("button", { class: "lk", style: "font-size:14px;padding:0", onclick: () => { u.askName = true; drawClaim(); } }, who ? "change" : "set"))),
+    nameForm, undoBox,
+    h("div", { class: "row", style: "gap:10px" },
+      h("button", { class: "arbb" + (okOn ? " on" : ""), "aria-pressed": String(okOn), onclick: () => {
+        if (needName()) return;
+        if (okOn) { decide("undo"); return; }
+        if (nCh || dirty) { u.confirmUndo = true; drawClaim(); return; }
+        accept();
+      } }, h("strong", {}, okLabel), h("span", {}, okSub)),
+      h("button", { class: "arbb" + (editing || corrected ? " brn" : ""), "aria-pressed": String(editing || corrected), onclick: async () => {
+        if (needName()) return;
+        if (editing) { if (dirty) decide("correct", { correction: u.draft || {} }); return; }
+        unlock();
+      } }, h("strong", {}, badLabel), h("span", {}, badSub))),
+    h("label", { class: "row", style: "font-size:14px;flex-wrap:nowrap" }, "Note ",
+      h("input", { class: "fi", style: "font-size:14px;padding:10px", placeholder: editing || corrected ? "Why (optional, kept with the changes)" : "Optional, kept with the decision", value: u.note, oninput: (e) => { u.note = e.target.value; } })),
+    h("div", { class: "row", style: "gap:4px 20px" },
+      h("button", { class: "lk", style: "font-size:14px", onclick: () => { if (needName()) return; if (rs === "ON_HOLD") decide("undo"); else decide("hold"); } }, rs === "ON_HOLD" ? "On hold. Click to undo" : "Hold for later"),
+      editing ? h("button", { class: "lk", style: "font-size:14px", onclick: () => { u.editing = false; u.draft = null; u.confirmUndo = false; reloadClaim().catch(showError); } }, dirty ? "Discard changes and lock" : "Lock again") : null,
+      h("span", { class: "k", style: "margin-left:auto" }, "Every decision and every change is recorded.")));
+  // Task 40e: the audit trail of this claim: every record about it, newest first; one line per stored record
+  const audit = h("div", { class: "card aud", role: "region", "aria-label": "Audit trail" },
+    h("div", { class: "row", style: "padding:12px 16px;border-bottom:1px solid #D8DEE4;gap:6px 12px" }, h("strong", { class: "cap" }, "Audit trail"),
+      h("span", { class: "k", style: "font-size:14px" }, (v.audit || []).length + (v.audit && v.audit.length === 1 ? " record" : " records") + " of this claim. Newest first.")),
+    (v.audit || []).length ? h("table", { class: "at" }, h("colgroup", {}, ["c1", "c2", "c3", "c4", "c5"].map((c) => h("col", { class: c }))),
+      h("thead", {}, h("tr", {}, ["When (UTC)", "Who", "What", "Before", "After"].map((x) => h("th", { scope: "col" }, x)))),
+      h("tbody", {}, v.audit.map((a) => h("tr", { "data-seq": String(a.seq), "data-action": a.action },
+        h("td", { class: "mono aw", style: "font-size:13px" }, String(a.at).split(" ").map((x) => h("span", { class: "tm" }, x))), h("td", { class: "aw" }, a.who),
+        h("td", {}, h("strong", {}, a.action_label), a.what ? h("div", {}, a.what) : null), h("td", {}, a.before || ""), h("td", {}, a.after || "")))))
+      : h("div", { class: "k", style: "padding:10px 16px" }, "Nothing recorded for this claim yet."));
+  // task 40g: the carrier's text in a block of its own at the top, in a normal reading size, exactly as written
+  const textCard = h("div", { class: "card ptc" }, h("div", { class: "k", style: "font-weight:600" }, I.text_title), h("p", { class: "ptxt" }, textPlain || "(the carrier left this field empty)"));
+  const right = h("section", { class: "rp", "aria-label": "Decision on this claim" }, h("strong", { class: "cap", style: "color:#0B3F78" }, "Decision on this claim"), textCard, readCard, arb, audit);
+  // the three columns keep their shares (22 / 34 / 44 unless dragged); each divider moves width between its two
+  // neighbours, none of which goes under 14% of the row (task 40b)
+  const mid = h("section", { class: "mid", "aria-label": T.ledger.ledger_title }, ledgerCard(v));
+  const body = h("div", { class: "cl3" });
+  const DEF = [22, 34, 44];
+  const shares = () => { const w = PREF.get("cols3c", null); return Array.isArray(w) && w.length === 3 && w.every((x) => typeof x === "number" && x >= 14) && Math.abs(w[0] + w[1] + w[2] - 100) < 0.5 ? w : DEF; };
+  const apply = (w) => { body.style.gridTemplateColumns = "minmax(0," + w[0] + "fr) 14px minmax(0," + w[1] + "fr) 14px minmax(0," + w[2] + "fr)"; };
+  const move = (k, w0, pct) => {
+    const d = Math.max(14 - w0[k], Math.min(w0[k + 1] - 14, pct));
+    const w = w0.slice(); w[k] = Math.round((w0[k] + d) * 10) / 10; w[k + 1] = Math.round((w0[k] + w0[k + 1] - w[k]) * 10) / 10;
+    PREF.set("cols3c", w); apply(w);
+  };
+  const handle = (k) => h("button", { class: "hd", "data-divider": String(k + 1), "aria-label": "Resize the " + (k ? "ledger and the decision" : "reference and the ledger") + ". Drag, or use the left and right arrow keys. Double-click to reset.",
+    onkeydown: (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); move(k, shares(), e.key === "ArrowLeft" ? -2 : 2); } },
+    ondblclick: () => { PREF.set("cols3c", null); apply(shares()); },
+    onpointerdown: (e) => {
+      e.preventDefault();
+      const width = body.getBoundingClientRect().width - 28, x0 = e.clientX, w0 = shares();
+      const mv = (ev) => move(k, w0, (ev.clientX - x0) / width * 100);
+      const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
+      window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+    } }, h("span", { "aria-hidden": "true" }));
+  apply(shares());
+  body.append(left, handle(0), mid, handle(1), right);
+  $app.replaceChildren(top, head, body);
+  if (u.focusAmt) {
+    const el = [...$app.querySelectorAll("[data-amt]")].find((x) => x.dataset.amt === u.focusAmt);
+    u.focusAmt = null;
+    if (el) el.focus({ preventScroll: true });
+  }
+}
+// Task 40: the shipment ledger card. Every row, amount and balance comes from the server (v.shipment_ledger); the
+// page adds nothing up. An amount is changed by double-click (or Enter / F2 on the focused amount): Enter or the
+// check button saves, Esc, the cross or a click elsewhere cancels; a refused value is shown next to the box, which
+// stays open. Take out / Restore and Confirm / Dismiss / Undo are one request each.
+function amountCell(key, r, label, save, editable) {
+  const changed = !!r.parser_amount;
+  const show = () => [r.amount, changed ? h("s", { class: "was", title: "The parser's amount" }, r.parser_amount) : null];
+  if (!editable) return h("span", { class: "amt num ro" + (changed ? " chg" : ""), "data-amtro": key, style: "cursor:auto", title: key === "ORIGINAL" || true ? "Locked or read only here" : null }, show());
+  const cell = h("span", { class: "amt num" + (changed ? " chg" : ""), tabindex: "0", role: "button", "data-amt": key, title: "Double-click to change",
+    "aria-label": label + ": " + r.amount + ". Double-click or press Enter to change." }, show());
+  const start = () => {
+    if (cell.dataset.editing) return;
+    const row = cell.closest(".lr"), td = cell.closest("td");
+    const inp = h("input", { class: "fi num ain", value: r.raw, inputmode: "decimal", "aria-label": "New amount, " + label });
+    const ok = h("button", { class: "tb", "aria-label": "Save the amount", title: "Save (Enter)" }, "✓");
+    const no = h("button", { class: "tb", "aria-label": "Cancel", title: "Cancel (Esc)" }, "✗");
+    const err = h("span", { class: "err aerr", role: "alert" });
+    const box = h("span", { class: "aed" }, inp, ok, no, err);
+    let busy = false;
+    const cancel = (refocus) => {
+      delete cell.dataset.editing; row.classList.remove("ed"); if (td) td.colSpan = 1;
+      cell.setAttribute("role", "button"); cell.setAttribute("tabindex", "0");
+      cell.replaceChildren(...show().filter(Boolean));
+      if (refocus) cell.focus({ preventScroll: true });
+    };
+    const commit = async () => {
+      if (busy) return;
+      if (inp.value.trim() === r.raw) { cancel(true); return; }
+      busy = true;
+      // task 40e: after a save the cell is a plain amount again: nothing keeps the focus, so no outline is left on it
+      try { await save(inp.value); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } catch (e) { err.textContent = String(e.message || e); busy = false; inp.focus(); }
+    };
+    inp.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") { e.preventDefault(); commit(); } else if (e.key === "Escape") { e.preventDefault(); cancel(true); }
+    });
+    for (const b of [ok, no]) b.addEventListener("mousedown", (e) => e.preventDefault());   // the box keeps the focus
+    ok.addEventListener("click", (e) => { e.stopPropagation(); commit(); });
+    no.addEventListener("click", (e) => { e.stopPropagation(); cancel(true); });
+    box.addEventListener("focusout", (e) => { if (!busy && cell.dataset.editing && !box.contains(e.relatedTarget)) cancel(false); });
+    box.addEventListener("dblclick", (e) => e.stopPropagation());
+    cell.dataset.editing = "1"; row.classList.add("ed"); if (td) td.colSpan = 2;
+    cell.removeAttribute("role"); cell.removeAttribute("tabindex");
+    cell.replaceChildren(box);
+    inp.focus(); inp.select();
+  };
+  cell.addEventListener("dblclick", start);
+  cell.addEventListener("keydown", (e) => { if (e.target === cell && (e.key === "Enter" || e.key === "F2")) { e.preventDefault(); start(); } });
+  return cell;
+}
+function ledgerCard(v) {
+  const u = claimUI, T = terms(), L = v.shipment_ledger, S = T.suggestions;
+  // task 40e: everything of this claim is locked until Make changes; rows of other claims are read only on this page
+  const open = !!u.editing;
+  const LOCKED = "Locked. Choose Make changes first.";
+  const act = (label, body, attrs) => h("button", Object.assign({ class: "tb", "aria-disabled": open ? null : "true", title: open ? null : LOCKED,
+    onclick: (e) => { e.stopPropagation(); if (open) ledgerOp(body).catch(ledgerFail); } }, open ? (attrs || {}) : {}), label);
+  const flagMarks = (r) => r.flags.map((f) => h("span", { class: "bd ft fm " + f.cls, title: defsOn ? T.flag_types[f.type].definition : null }, f.label));
+  const card = h("div", { class: "card lgc", role: "region", "aria-label": T.ledger.ledger_title },
+    h("div", { class: "row", style: "padding:10px 14px;border-bottom:1px solid #D8DEE4;gap:6px 12px" }, h("strong", { class: "cap" }, T.ledger.ledger_title),
+      h("span", { class: "k inl" }, v.gid), h("span", { class: "k rvn" }, v.reviewed_text),
+      h("span", { class: "bd lks", style: open ? "background:#FFF1D6;color:#7A4B00" : "background:#EEF1F4;color:#33475B" }, open ? "Unlocked: this claim" : "Locked"),
+      h("button", { class: "btn", style: "margin-left:auto;min-height:36px;padding:4px 12px", onclick: () => { const a = h("a", { href: "/api/export/ledger?scope=" + encodeURIComponent(v.gid), download: "ledger.xlsx" }); document.body.append(a); a.click(); a.remove(); } }, "Export to Excel")),
+    u.ledErr ? h("div", { class: "err", role: "alert", style: "padding:8px 14px" }, u.ledErr) : null,
+    !L.complete ? h("div", { class: "nt ft ft-NO_READING", style: "margin-top:8px" }, h("strong", {}, T.ledger.not_representable.label + "."), " " + T.ledger.not_representable.definition) : null,
+    null);
+  // task 40f: the ledger is for the overall picture: no flag colour, no label, no explanation. An issue is a small
+  // numbered note next to its claim (hover: the type; click: its explanation on that claim's page).
+  const note = (did, n) => h("a", { class: "fn", "data-fn": String(n), href: "#/claim/" + encodeURIComponent(did) + "?issue=" + n, title: "There is an issue here. Click to see it.",
+    onclick: (e) => { if (did === u.did) { e.preventDefault(); showIssue(n); } else claimUI = null; } }, "!");
+  const body = h("tbody");
+  const table = h("table", { class: "lg", "aria-label": T.ledger.ledger_title }, h("colgroup", {}, h("col"), h("col", { class: "ca" }), h("col", { class: "ca" })),
+    h("thead", {}, h("tr", { class: "lh" }, h("th", { scope: "col" }, "Line"), h("th", { class: "num", scope: "col" }, "Amount"), h("th", { class: "num", scope: "col" }, "Balance"))), body);
+  card.append(table);
+  const chargeName = (c) => (c === "(no charge named)" ? "No charge named" : c);
+  const noteLabel = {};                              // one hover text per note: the type of its issue
+  for (const r of L.rows) if (r.row === "CLAIM") for (const x of r.issues || []) noteLabel[r.did + ":" + x.n] = x.label;
+  for (const r of L.rows) {
+    if (r.row === "ORIGINAL") {
+      body.append(h("tr", { class: "lr lo", "data-row": "ORIGINAL" },
+        h("td", { class: "ln" }, h("strong", {}, "Original"), tip(T.ledger.opening.definition, true),
+          r.overridden ? h("span", { class: "la" }, h("span", { class: "bd chgd", style: "margin-left:0" }, r.state_label), open ? act("Reset", { op: "original_reset" }, { title: "Back to the amount in the data: " + r.parser_amount }) : null) : null),
+        h("td", { class: "num" }, amountCell("ORIGINAL", r, "Original amount", (val) => ledgerOp({ op: "original", value: val }), open)),
+        h("td", { class: "num bal" }, r.balance)));
+    } else if (r.row === "CLAIM") {
+      body.append(h("tr", { class: "lc" + (r.mine ? " mine" : ""), "data-claim": r.did }, h("td", { colspan: "3" },
+        r.mine ? h("strong", {}, r.where) : h("a", { href: "#/claim/" + encodeURIComponent(r.did), onclick: () => { claimUI = null; }, style: "font-weight:600" }, r.where),
+        r.mark ? note(r.did, r.mark) : null,
+        h("span", { class: "k" }, r.date), h("span", { class: "bd rs-" + r.review, style: "font-size:12px" }, r.review_label))));
+    } else if (r.row === "LINE") {
+      const sel = r.mine && u.sel === r.nid;
+      const label = r.where + " " + r.charge + " " + r.as_written;
+      const canAct = open && r.mine;                 // changing, taking out and restoring only once this claim is unlocked
+      body.append(h("tr", { class: "lr" + (r.mine ? " mine" : "") + (r.excluded ? " out" : "") + (sel ? " sel" : ""), "data-row": "LINE", "data-line": r.line_id,
+        "data-nid": r.mine ? r.nid : null, "data-selcls": r.mine ? "sel" : null,
+        onclick: (e) => { if (r.mine && !e.target.closest("button,a,input,.amt")) selectNumber(r.nid); } },
+        h("td", { class: "ln" }, h("span", { title: defsOn && r.charge_hover ? r.charge_hover : null }, chargeName(r.charge)), r.mark ? note(r.did, r.mark) : null,
+          r.excluded || canAct ? h("span", { class: "la" },
+            r.excluded ? h("span", { class: "bd gray st" }, r.state_label) : null,
+            canAct ? (r.excluded ? act("Restore", { op: "restore", line_id: r.line_id }, { title: "Put this amount back in the total" })
+              : act("Take out", { op: "exclude", line_id: r.line_id }, { title: "Take this amount out of the total. The line stays here and can be restored." })) : null) : null),
+        h("td", { class: "num" }, amountCell(r.line_id, r, label, (val) => ledgerOp({ op: "amount", line_id: r.line_id, value: val }), !r.excluded && canAct)),
+        h("td", { class: "num bal" }, r.balance)));
+    } else if (r.row === "VOID") {
+      body.append(h("tr", { class: "lr void" + (r.mine ? " mine" : ""), "data-row": "VOID" },
+        h("td", { class: "ln" }, T.actions.VOID.label + ": " + r.line), h("td", { class: "num" }, r.amount), h("td", { class: "num bal" }, r.balance)));
+    } else if (r.row === "SUGGESTION" && false) {     // task 40g: suggestions are shown on the right only
+      body.append(h("tr", { class: "lr ls" + (r.mine ? " mine" : ""), "data-row": "SUGGESTION", "data-sug": r.key, "data-state": r.state },
+        h("td", { class: "ln" }, h("span", { class: "sgt" }, T.issues.suggested.replace("{amount}", String(r.amount).replace(/^-/, ""))),
+          r.issue_n ? note(r.did, r.issue_n, noteLabel[r.did + ":" + r.issue_n] || S.label) : null,
+          h("span", { class: "k snc" }, r.state === "CONFIRMED" ? r.state_label : r.state === "DISMISSED" ? r.state_label + " · " + r.not_counted : r.not_counted)),
+        h("td", { class: "num sa" }, r.amount),
+        h("td", { class: "num" }, "")));
+    } else if (r.row === "TOTAL") {
+      body.append(h("tr", { class: "lr lt", "data-row": "TOTAL" }, h("td", { class: "ln" }, h("strong", {}, r.line), tip(r.definition, true)), h("td", { class: "num bal", colspan: "2" }, r.balance)));
+    }
+  }
+  const help = L.status_rule + " " + (open ? "Double-click an amount of this claim to change it." : "Choose Make changes to change this claim.") + " A numbered note is an issue: its explanation is on the right, on the page of its claim.";
+  card.append(h("div", { class: "lfoot" }, totalsNote(), tip(help, true)));
+  card.append(h("details", { class: "lchd" }, h("summary", {}, T.ledger.changes_title + " (" + L.log.length + ")"),
+    h("div", { class: "lchs" }, L.log.length ? L.log.map((e) => h("div", { class: "lch", "data-action": e.action },
+      h("span", { class: "mono", style: "font-size:12px" }, e.at, h("br"), h("span", { class: "k" }, e.reviewer)),
+      h("span", {}, h("strong", {}, e.action_label), " · ", e.claim, e.detail ? h("div", { style: "overflow-wrap:anywhere" }, e.detail) : null,
+        e.before || e.after ? h("div", { class: "ba" }, "Before: ", h("span", { class: "bf" }, e.before || "none"), " · After: ", h("strong", { class: "af" }, e.after || "none")) : null)))
+      : h("div", { class: "k", style: "padding:4px 14px 12px" }, "No change yet."))));
+  return card;
+}
+
+// ------------------------------------------------------------------ dictionary (read only)
+let dictQuery = "";
+async function pageDictionary(g) {
+  const d = await api("/api/dictionary");
+  const rv = await api("/api/review");
+  if (stale(g)) return;
+  renderNav("dictionary", rv);
+  const list = h("div", { style: "display:flex;flex-direction:column;gap:14px" });
+  const paint = () => {
+    const q = dictQuery.trim().toLowerCase();
+    list.replaceChildren(...d.sections.map((sec) => {
+      const its = sec.items.filter((it) => !q || [it.label, it.definition, it.ppg_names, it.relation, it.code, it.client.comment].some((x) => (x || "").toLowerCase().includes(q)));
+      if (!its.length) return null;
+      return h("div", { class: "card" }, h("h2", { class: "h2" }, sec.title + " (" + its.length + ")"),
+        its.map((it) => h("div", { style: "padding:8px 16px;border-bottom:1px solid #EEF1F4;display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,2.2fr) minmax(150px,1fr);gap:4px 14px" },
+          h("div", {}, h("strong", {}, it.label), it.code ? h("div", { class: "k mono", style: "font-size:12px" }, it.code) : null),
+          h("div", { style: "display:flex;flex-direction:column;gap:2px" }, h("span", {}, it.definition),
+            it.ppg_names ? h("span", { class: "k" }, "On PPG's list: " + it.ppg_names) : null,
+            it.relation ? h("span", { class: "k" }, it.relation) : null),
+          h("div", { style: "display:flex;flex-direction:column;gap:2px" },
+            h("span", { class: "bd " + (it.client.key === "CORRECT" ? "rs-ACCEPTED" : it.client.key === "NEEDS_CHANGE" ? "rs-ON_HOLD" : "gray") }, it.client.label),
+            it.client.date ? h("span", { class: "k", style: "font-size:12px" }, it.client.date) : null,
+            it.client.comment ? h("span", { style: "font-size:13px" }, "Client: “" + it.client.comment + "”") : null))));
+    }).filter(Boolean));
+  };
+  const box = h("input", { class: "fi", style: "max-width:360px", placeholder: "Find a word or a definition", "aria-label": "Find in the dictionary", value: dictQuery,
+    oninput: (e) => { dictQuery = e.target.value; paint(); } });
+  paint();
+  $app.replaceChildren(titleRow("Dictionary", "Every word on the review page and what it means"),
+    h("div", { class: "card row", style: "padding:10px 16px;gap:8px 14px" }, h("span", { class: "bd gray" }, d.locked), h("span", { style: "font-size:14px" }, d.locked_note)),
+    h("p", { class: "k", style: "margin:0" }, d.feedback_loaded ? "The client's confirmation is shown next to each item, apart from the definition. A requested change has not been applied." : "No client answers have been recorded yet."),
+    box, list);
+}
+
+// ------------------------------------------------------------------ task 42: import an export
+// Step 0 of the pipeline, done by code: upload, the file check, a confirmation screen, then processing in the
+// background with its progress and a summary. Every count comes from the server.
+const STATE_LABEL = { RUNNING: "Processing", DONE: "Processed", FAILED: "Stopped with an error", INTERRUPTED: "Interrupted" };
+let importUI = { step: "choose" };
+function fmtTime(t) { return t ? String(t).replace("T", " ").replace(/\+00:00$/, "").slice(0, 16) + " UTC" : ""; }
+function wsp() { return META && META.workspace; }
+function scopeImport() { const w = wsp(); return h("p", { class: "scope", role: "note" }, w.scope.sentence + " " + w.scope.note); }
+async function openBatch(bid, to) {
+  await api("/api/batches/open", { batch_id: bid });
+  META = null; pendingRate = null;
+  for (const k of Object.keys(tableState)) delete tableState[k];
+  go(to || "#/shipments");
+}
+function batchCard() {
+  const w = wsp();
+  if (!w) return null;
+  const open = w.batches.find((b) => b.batch_id === w.open);
+  const others = w.batches.filter((b) => b.batch_id !== w.open && b.state === "DONE");
+  const pending = w.batches.filter((b) => b.state !== "DONE");
+  const sel = others.length ? h("label", { class: "row", style: "font-size:14px" }, "Open another batch",
+    h("select", { class: "fi", style: "width:auto;padding:8px", onchange: (e) => { if (e.target.value) openBatch(e.target.value).catch(showError); } },
+      h("option", { value: "" }, "Choose…"), others.map((b) => h("option", { value: b.batch_id }, b.file_name + " · imported " + fmtTime(b.imported_at))))) : null;
+  return h("div", { class: "card", style: "padding:14px 16px;display:flex;flex-direction:column;gap:10px" },
+    h("div", { class: "row", style: "gap:10px 20px" }, h("strong", {}, "Batch"),
+      open ? h("span", { style: "font-size:14px" }, open.file_name + " · imported " + fmtTime(open.imported_at) + " · " + open.n_rows + " rows") : null,
+      sel, h("button", { class: "primary", style: "margin-left:auto", onclick: () => { importUI = { step: "choose" }; go("#/import"); } }, "Import an export")),
+    open && open.summary ? summaryLine(open.summary) : null,
+    pending.map((b) => h("p", { class: "msg" }, STATE_LABEL[b.state] + ": " + b.file_name + " · " + b.n_done + " of " + b.n_claims + " claims processed · ",
+      h("a", { href: "#/import/" + encodeURIComponent(b.batch_id) }, b.state === "RUNNING" ? "Show progress" : "Show and resume"))));
+}
+function summaryLine(s) {
+  return h("p", { class: "msg" }, s.n_claims + " claims processed: " + s.n_passed + " passed, " + s.n_flagged + " flagged, " + s.n_failed +
+    " processing failed (sent to Review)" + (s.n_empty ? ", " + s.n_empty + " with empty text (sent to Review)" : "") + ".");
+}
+function pageNoBatch(g) {
+  renderNav("shipments", null);
+  const w = wsp();
+  const pending = w ? w.batches.filter((b) => b.state !== "DONE") : [];
+  $app.replaceChildren(titleRow("Shipments", "No batch open"),
+    h("div", { class: "card", style: "padding:40px 24px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center" },
+      h("strong", { style: "font-size:17px" }, w ? "Import an export to start" : "No run is open"),
+      h("span", { style: "font-size:14px;max-width:640px" }, w ? "Import the AutoPay dispute export from OTM (an Excel workbook). The file is checked first; nothing is processed until you confirm. When processing is done, the batch opens here, with the spot check and Start review." : "Start the page with a run database (--db)."),
+      w ? h("button", { class: "primary", onclick: () => { importUI = { step: "choose" }; go("#/import"); } }, "Import an export") : null,
+      pending.map((b) => h("p", { class: "msg" }, STATE_LABEL[b.state] + ": " + b.file_name + " · " + b.n_done + " of " + b.n_claims + " claims processed · ",
+        h("a", { href: "#/import/" + encodeURIComponent(b.batch_id) }, b.state === "RUNNING" ? "Show progress" : "Show and resume")))));
+}
+async function uploadFile(f) {
+  const r = await fetch("/api/import/upload", { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(f.name) }, body: f });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+async function chooseFile(f) {
+  if (!f) return;
+  importUI = { step: "checking", name: f.name };
+  drawImport();
+  try { importUI = { step: "result", name: f.name, res: await uploadFile(f) }; } catch (e) { importUI = { step: "choose", error: String(e.message || e) }; }
+  drawImport();
+}
+function importSteps(cur) {
+  const steps = [["choose", "1 Choose file"], ["check", "2 Check"], ["confirm", "3 Confirm"], ["run", "4 Processing"], ["done", "5 Summary"]];
+  return h("ol", { class: "row", style: "list-style:none;margin:0;padding:0;gap:6px 18px;font-size:14px", "aria-label": "Import steps" },
+    steps.map(([k, label]) => h("li", { "aria-current": k === cur ? "step" : null, style: k === cur ? "font-weight:700;color:#0B3F78" : "color:#57606A" }, label)));
+}
+function drawImport() {
+  const u = importUI;
+  const parts = [crumbs([["Shipments", "#/shipments"]], "Import an export"), titleRow("Import an export", "AutoPay dispute export from OTM")];
+  if (u.step === "choose" || u.step === "checking") {
+    parts.push(importSteps(u.step === "checking" ? "check" : "choose"), scopeImport());
+    if (u.error) parts.push(h("p", { class: "err", role: "alert" }, u.error));
+    const input = h("input", { type: "file", id: "import-file", accept: ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", style: "font-size:14px", onchange: (e) => chooseFile(e.target.files[0]) });
+    const zone = h("div", { class: "drop", id: "drop" },
+      h("strong", { style: "font-size:16px" }, u.step === "checking" ? "Checking " + u.name + " …" : "Choose the export file"),
+      h("span", { style: "font-size:14px" }, "An Excel workbook (.xlsx), up to 50 MB. The data is read from the first sheet; column names in row 1."),
+      u.step === "checking" ? null : h("label", { class: "row", style: "font-size:14px;font-weight:600" }, "File", input),
+      h("span", { class: "k", style: "font-size:13px" }, "Or drop the file here. The file itself is never changed."));
+    zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+    zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("over"); chooseFile(e.dataTransfer.files[0]); });
+    parts.push(zone);
+  } else if (u.res.duplicate) {
+    const b = u.res.duplicate;
+    parts.push(importSteps("check"), h("div", { class: "problem", role: "alert", style: "border-color:#B26A00" },
+      h("h2", { style: "color:#7A4B00" }, "This file was already imported"),
+      h("span", {}, "The same file (same content, SHA-256 " + String(b.file_sha256).slice(0, 12) + "…) is the batch " + b.file_name + ", imported " + fmtTime(b.imported_at) + " (" + STATE_LABEL[b.state].toLowerCase() + "). It is not imported again."),
+      h("div", { class: "row" }, b.state === "DONE" ? h("button", { class: "primary", onclick: () => openBatch(b.batch_id).catch(showError) }, "Open that batch")
+        : h("button", { class: "primary", onclick: () => go("#/import/" + encodeURIComponent(b.batch_id)) }, "Show that batch"),
+        h("button", { class: "btn", onclick: () => { importUI = { step: "choose" }; drawImport(); } }, "Choose another file"))));
+  } else if (!u.res.ok) {
+    const pr = u.res.problems;
+    parts.push(importSteps("check"), h("div", { class: "problem", role: "alert" },
+      h("h2", {}, "There is a problem: the file was not imported"),
+      h("span", {}, u.res.file_name + " was refused as a whole; nothing was processed. Correct the export and import it again."),
+      pr.some((x) => x.column || x.row) ? h("div", { class: "card tw" }, h("table", { class: "t" },
+        h("thead", {}, h("tr", {}, h("th", {}, "Column"), h("th", { class: "num" }, "Row"), h("th", {}, "Problem"))),
+        h("tbody", {}, pr.map((x) => h("tr", {}, h("td", {}, x.column || ""), h("td", { class: "num" }, x.row || ""), h("td", {}, x.message))))))
+        : pr.map((x) => h("strong", {}, x.message)),
+      u.res.notes.map((n) => h("span", { class: "k", style: "font-size:14px" }, n)),
+      h("div", { class: "row" }, h("button", { class: "btn", onclick: () => { importUI = { step: "choose" }; drawImport(); } }, "Choose another file"))));
+  } else {
+    const r = u.res, sm = r.summary, m = r.model, est = r.estimate;
+    parts.push(importSteps("confirm"), h("p", { class: "msg" }, "The file passed the check. Nothing has been processed yet. Check the summary and confirm."),
+      tiles([["Rows", sm.n_rows, "in the first sheet"], ["Claims", sm.n_claims, sm.n_order_copies ? "after merging " + sm.n_order_copies + " order copies" : "no order copies to merge"],
+        ["Shipments", sm.n_shipments, sm.n_carriers + " carriers"], ["Estimated time", "about " + est.minutes + " min", est.basis]]),
+      h("div", { class: "card", style: "padding:14px 18px;display:flex;flex-direction:column;gap:10px" },
+        h("dl", { class: "kv" },
+          h("dt", {}, "File"), h("dd", {}, r.file_name + " (" + Math.max(1, Math.round(r.file_bytes / 1024)) + " KB, sheet " + sm.sheet + ")"),
+          h("dt", {}, "Event dates"), h("dd", {}, (sm.first_event || "none") + " to " + (sm.last_event || "none")),
+          h("dt", {}, "Model"), h("dd", { id: "import-model" }, m.label),
+          h("dt", {}, "API key"), h("dd", {}, m.key),
+          h("dt", {}, "Worked examples"), h("dd", {}, m.examples === "dev_redacted" ? "redacted examples from the development data (local file)" : m.examples === "synthetic" ? "the synthetic examples shipped with the skill" : "none found"),
+          h("dt", {}, "Estimated cost"), h("dd", {}, "$" + est.usd.toFixed(2) + " (API list-price estimate, not an invoice)")),
+        r.notes.map((n) => h("span", { class: "k", style: "font-size:14px" }, n)),
+        r.same_rows ? h("p", { class: "notice" }, "The rows of this file are the same as in the batch " + r.same_rows.file_name + ", imported " + fmtTime(r.same_rows.imported_at) + ". The file itself is different, so it can be imported as a new batch.") : null,
+        m.problem ? h("p", { class: "err", role: "alert" }, m.problem) : null),
+      scopeImport(),
+      h("div", { class: "row" },
+        h("button", { class: "primary", id: "import-start", "aria-disabled": m.ready ? null : "true", onclick: async () => {
+          if (!m.ready || importUI.starting) return;
+          importUI.starting = true;
+          try {
+            const res = await api("/api/import/start", { upload_id: r.upload_id });
+            if (res.duplicate) { importUI = { step: "result", name: r.file_name, res: { duplicate: res.duplicate } }; drawImport(); return; }
+            importUI = { step: "choose" }; META = null;
+            go("#/import/" + encodeURIComponent(res.batch.batch_id));
+          } catch (e) { importUI.starting = false; showError(e); }
+        } }, "Start processing"),
+        h("button", { class: "btn", onclick: () => { importUI = { step: "choose" }; go("#/shipments"); } }, "Cancel"),
+        h("span", { class: "k", style: "font-size:14px" }, "Processing runs in the background. You can leave this page.")));
+  }
+  $app.replaceChildren(...parts);
+}
+async function pageImport(g) {
+  if (!wsp()) { META = await api("/api/meta"); if (stale(g)) return; }
+  if (!wsp()) throw new Error("This page was started for one run (--db); it has no import entry.");
+  renderNav("shipments", null);
+  drawImport();
+}
+async function pageImportBatch(bid, g) {
+  const b = await api("/api/import/status?batch=" + encodeURIComponent(bid));
+  if (stale(g)) return;
+  renderNav("shipments", null);
+  drawImportBatch(b);
+  if (b.state === "RUNNING") {
+    const tick = async () => {
+      if (stale(g)) return;
+      try {
+        const nb = await api("/api/import/status?batch=" + encodeURIComponent(bid));
+        if (stale(g)) return;
+        drawImportBatch(nb);
+        if (nb.state === "RUNNING") setTimeout(tick, 1500); else META = null;
+      } catch (e) { if (!stale(g)) showError(e); }
+    };
+    setTimeout(tick, 1500);
+  }
+}
+function drawImportBatch(b) {
+  const pct = b.n_total ? Math.round(100 * b.n_done / b.n_total) : 0;
+  const parts = [crumbs([["Shipments", "#/shipments"]], b.file_name), titleRow(b.state === "DONE" ? "Import summary" : "Processing " + b.file_name, "Imported " + fmtTime(b.imported_at) + " · model " + b.model)];
+  parts.push(importSteps(b.state === "DONE" ? "done" : "run"));
+  if (b.state !== "DONE") {
+    parts.push(h("div", { class: "card", style: "padding:14px 16px;display:flex;flex-direction:column;gap:10px" },
+      h("div", { class: "row", style: "gap:10px 20px" }, h("strong", {}, STATE_LABEL[b.state]),
+        h("div", { class: "bar", role: "progressbar", "aria-label": "Claims processed", "aria-valuemin": "0", "aria-valuemax": String(b.n_total || 0), "aria-valuenow": String(b.n_done || 0) }, h("div", { style: "width:" + pct + "%" })),
+        h("span", { style: "font-size:14px", id: "import-progress" }, b.n_done + " of " + b.n_total + " claims processed")),
+      b.state === "RUNNING" && !b.n_done ? h("span", { style: "font-size:14px" }, "Preparing: every claim's text is redacted and its numbers are found before the model reads it. This takes a minute or two for a large export.") : null,
+      b.state === "RUNNING" ? h("span", { class: "k", style: "font-size:14px" }, "You can leave this page; processing continues while the app runs. If the app is stopped, the batch can be resumed, and claims already processed are not processed again.") : null,
+      b.error ? h("p", { class: "err", role: "alert" }, "Stopped: " + b.error) : null,
+      b.state === "INTERRUPTED" ? h("p", { class: "msg" }, "Processing stopped before the end (the app was closed). Claims already processed are kept.") : null,
+      b.state === "INTERRUPTED" || b.state === "FAILED" ? h("div", { class: "row" },
+        h("button", { class: "primary", id: "import-resume", onclick: async () => { try { await api("/api/import/resume", { batch_id: b.batch_id }); META = null; route(); } catch (e) { showError(e); } } }, "Resume processing"),
+        h("span", { class: "k", style: "font-size:14px" }, "Only the claims not processed yet are processed.")) : null),
+      scopeImport());
+  } else {
+    const s = b.summary;
+    parts.push(h("p", { class: "msg" }, "Processing is done. " + s.n_claims + " claims on " + s.n_shipments + " shipments are ready for review."),
+      tiles([["Processed", s.n_claims, "claims, from " + b.n_rows + " rows"], ["Passed", s.n_passed, "parsed, no flag", terms().parse_state.PARSED.definition],
+        ["Flagged", s.n_flagged, "parsed, at least one flag", terms().parse_state.PARSED_FLAGGED.definition],
+        ["Processing failed", s.n_failed, "no reading; sent to Review", "The system has no usable reading for the claim. It is always in the review queue."]]
+        .concat(s.n_empty ? [["Empty text", s.n_empty, "no reading; sent to Review"]] : [])),
+      h("p", { class: "k totals-note", style: "margin:0;font-size:14px" }, terms().proposal.totals_note),
+      scopeImport(),
+      h("div", { class: "row" }, h("button", { class: "primary", id: "import-open", onclick: () => openBatch(b.batch_id).catch(showError) }, "Open in Shipments"),
+        h("span", { class: "k", style: "font-size:14px" }, "On the Shipments page: the spot-check rate and Start review for this batch.")));
+  }
+  $app.replaceChildren(...parts);
+}
+
+// ------------------------------------------------------------------ router
+async function route() {
+  const g = ++ROUTE_GEN;
+  if (routedHash === location.hash) keepScroll = true;
+  routedHash = location.hash;
+  const { parts, q } = parseHash();
+  $app.setAttribute("aria-busy", "true");
+  try {
+    if (!META) META = await api("/api/meta");
+    if (stale(g)) return;
+    flagCss();
+    const page = parts[0] || "shipments";
+    if (page !== "claim") claimUI = null;
+    if (META.no_batch && !["shipments", "import", "dictionary"].includes(page)) return go("#/shipments");   // task 42
+    if (page === "import" && parts[1]) await pageImportBatch(parts[1], g);
+    else if (page === "import") await pageImport(g);
+    else if (page === "shipments") await pageShipments(q.get("q") || "", g);
+    else if (page === "shipment") await pageShipment(parts[1], g);
+    else if (page === "claims") await pageClaims(g);
+    else if (page === "carriers") await pageCarriers(g);
+    else if (page === "carrier") await pageCarrier(parts[1], q.get("gran"), g);
+    else if (page === "orders") await pageOrders(g);
+    else if (page === "review") await pageReview(g);
+    else if (page === "claim") { await pageClaim(parts[1], q.get("batch") === "1", g); if (!stale(g) && /^[0-9]+$/.test(q.get("issue") || "")) { issueJump = Number(q.get("issue")); } }
+    else if (page === "dictionary") await pageDictionary(g);
+    else return go("#/shipments");
+  } catch (e) { if (!stale(g)) { $app.replaceChildren(); showError(e); } }
+  // the page a browser test (and a person) can rely on: the hash it shows, done loading
+  if (!stale(g)) {
+    $app.dataset.route = location.hash; $app.setAttribute("aria-busy", "false");
+    const h1 = $app.querySelector("h1");
+    document.title = (h1 ? h1.textContent + " · " : "") + "Freight adjustment parser";
+    if (pendingScroll !== null) { scrollTo(0, pendingScroll); pendingScroll = null; } else if (!keepScroll) scrollTo(0, 0);
+    if (issueJump !== null) { const n = issueJump; issueJump = null; showIssue(n); }
+    keepScroll = false;
+  }
+}
+let issueJump = null;            // task 40f: "#/claim/<id>?issue=n" shows that issue's explanation once the page is drawn
+let keepScroll = false;         // a redraw of the same page (a decision, a rate) keeps its place
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

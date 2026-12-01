@@ -6,7 +6,7 @@ The Chinese version (`README.zh.md`) is authoritative; this file mirrors it.
 
 ## What this card does
 
-Checks whether the key 【事实】 (fact) numbers in the two problem-inventory reports, `docs/analysis/01_problem_inventory.md` and `docs/analysis/01b_version_pairs.md`, are reproduced unchanged by rerunning the scripts in `scratch/analysis/`. Neither the scripts nor the reports were modified; this card only reruns, extracts and compares.
+Checks whether the key numbers marked "fact" in the two problem-inventory reports, `docs/analysis/01_problem_inventory.md` and `docs/analysis/01b_version_pairs.md`, are reproduced unchanged by rerunning the scripts in `scratch/analysis/`. Neither the scripts nor the reports were modified; this card only reruns, extracts and compares.
 
 ## Inputs and outputs
 
@@ -56,7 +56,7 @@ One unit-labelling issue, counted as a match: 01b §0 says the largest, second a
 ## Limitations
 
 - All counts hold for the dev split only, not for the test split or the full data.
-- Extraction relies on regexes over the scripts' print format; if that format changes, the reproduction script shows "(未匹配)" (no match) rather than a wrong number.
-- The report values were copied by hand into the comparison list and cover 61 key numbers, not every number in the reports; 【推测】 (inference) content is out of scope.
+- Extraction relies on regexes over the scripts' print format; if that format changes, the reproduction script shows a "no match" marker rather than a wrong number.
+- The report values were copied by hand into the comparison list and cover 61 key numbers, not every number in the reports; content marked "inference" is out of scope.
 - A match only shows that the script yields the same number again, not that the script's rules (e.g. a4's regexes, a9's relation labels) are correct; the reports themselves say these rules were written from a read-through of the dev split and are not guaranteed for unseen carriers.
 - Conclusions from manual reading in 01b (e.g. "all 85 ordered pairs checked by hand") cannot be reproduced by a script.

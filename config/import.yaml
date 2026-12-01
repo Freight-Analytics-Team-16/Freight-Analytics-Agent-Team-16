@@ -1,0 +1,64 @@
+# Task 42: step 0 of the pipeline, importing an OTM AutoPay dispute export (imports.py). Everything a change in PPG's
+# export can touch lives here, so a renamed column is a change of this file, not of the code.
+version: import-1
+
+file:
+  # only Office Open XML workbooks; .xls (Excel 97-2003), .xlsm and CSV are refused with a message
+  extensions: [".xlsx"]
+  max_bytes: 50000000        # 50 MB; the 2022 export is well under 1 MB
+  sheet: first               # the first sheet of the workbook is the data
+  header_row: 1              # column names in row 1, data from row 2
+
+# The columns, under the name the pipeline uses (records.EXPECTED_COLUMNS, the names of the 2022 export) and the header
+# the export uses for it. When PPG's export renames a column, change `header` only.
+#   kind: id      read as text, never as a number (a number cell becomes its integer digits, e.g. 01234 stays as stored)
+#         amount  read as a Decimal from the cell's stored digits, never through a float
+#         date    an Excel date cell, or text in one of `date_formats`
+#         text    read as text
+# `required: true` only for the columns a run actually reads (records._from_frame). The others are kept as read when
+# present (stored with the row), shown on the review page when they are, and never required.
+columns:
+  SHIPMENT_GID:      {header: SHIPMENT_GID,      kind: id,     required: true}   # one per SAP BOL; the shipment key
+  PK:                {header: PK,                kind: id,     required: true}   # order; may be blank in a row
+  Carrier Invoice:   {header: Carrier Invoice,   kind: id,     required: true}
+  Descritipion:      {header: Descritipion,      kind: text,   required: true}   # (sic) the carrier's free text
+  Shipment Amount:   {header: Shipment Amount,   kind: amount, required: true}   # the original amount
+  Carrier:           {header: Carrier,           kind: id,     required: true}
+  Source State:      {header: Source State,      kind: text,   required: true}
+  Destination State: {header: Destination State, kind: text,   required: true}
+  Event Date:        {header: Event Date,        kind: date,   required: true}
+  Reason Code:       {header: Reason Code,       kind: id,     required: true}
+  # shown on the review page when present (shipment page, orders, route); not required
+  SAP BOL:           {header: SAP BOL,           kind: id}
+  Invoice/Bill ID:   {header: Invoice/Bill ID,   kind: id}
+  Source City:       {header: Source City,       kind: text}
+  Destination City:  {header: Destination City,  kind: text}
+  Shipment Indicator: {header: Shipment Indicator, kind: id}
+  Shipment Number:   {header: Shipment Number,   kind: id}
+  US/CAN:            {header: US/CAN,            kind: text}
+  Dispute Status:    {header: Dispute Status,    kind: id}
+  Source Address:    {header: Source Address,    kind: text}
+  Destination Address: {header: Destination Address, kind: text}
+  # The client's own spreadsheet estimates, not OTM columns. Kept as read when present, for evaluation only: no runtime
+  # step reads them and they never reach the model (CLAUDE.md, records.BASELINE_COLUMNS). Never required.
+  Delta:                {header: Delta,                kind: amount, baseline: true}
+  Invoice Amount:       {header: Invoice Amount,       kind: amount, baseline: true}
+  Invoice Dups Removed: {header: Invoice Dups Removed, kind: amount, baseline: true}
+
+# text forms accepted in a date column when the cell is text instead of an Excel date
+date_formats: ["%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d", "%m/%d/%Y %H:%M:%S", "%m/%d/%Y %H:%M", "%m/%d/%Y"]
+
+# how many problems the pre-check lists before it stops counting (the file is refused at the first one anyway)
+max_problems_listed: 50
+
+# Estimates shown on the confirmation screen. Seconds and cost per claim come from the budget ledger's earlier runs of
+# the same model when there are any (median of runs with at least `min_claims_for_history` claims); otherwise these.
+estimate:
+  min_claims_for_history: 50
+  seconds_per_claim: 1.3        # task 19 routed dev run: 908 claims in about 19 minutes with 6 workers
+  usd_per_claim: 0.0115         # same run: $10.31 / 908 (API list-price proxy, not an invoice)
+  reserve_factor: 1.3           # the budget reservation is this times the cost estimate
+  workers: 6
+
+# where imports live: git-ignored (everything under data/), relative to the repository root
+workspace: data/interim/imports

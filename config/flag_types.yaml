@@ -1,0 +1,130 @@
+# flag_types.yaml (task 28, 2026-11-28): what a reviewer sees for each flag a person must look at.
+# Display only. Nothing here changes a severity, a recommendation, a reading or a total; those stay in rules.yaml,
+# whose version is unchanged by this file. Read by src/freight_lineitems/flag_types.py.
+#
+# A reviewer sees three things per flag: its review type (one of the six below), one reason sentence, and where it
+# points (targets: a number, a line item, an order row or the whole claim, and the decision point there). Which step
+# and which code raised it stay in the output for the log and audit.
+#
+# Every code of rules.yaml with severity attention or return has one entry under `codes` (tests/test_flag_types.py
+# checks both directions). The 25 info codes have no entry. A code whose severity a rules.yaml switch or subsumption
+# lowers to info carries no type in the output. A code that should have an entry and has none is shown as
+# UNCONFIGURED, never dropped.
+#
+# 1.1 (task 31 section 4): the reasons of the flags about two claims are written from the claim they are shown on
+# (the later one) and say "Proposed" for what the rules propose. RATIO_SUPERSEDED and RATIO_FOR_REVIEW also fire inside
+# one claim (rule 6, evidence case balance_due_in_one_explanation): `reason_by_case` gives that case its own sentence.
+# Types, points and the codes are unchanged.
+#
+# 1.2 (task 32 section 2): the reason of SHIP.ROLLUP.INCOMPLETE is written from the claim it is shown on.
+#
+# 1.3 (task 40): SHIP.ROLLUP.SAME_CHARGE_ADDED (now attention) and SHIP.ROLLUP.SUSPECTED_DUPLICATE, both Two possible
+# readings. No type added. A reason that starts "Suspected duplicate" is the strict case (same wording, same amounts,
+# entered abnormally close in time); "Possible relation" is the general one.
+# 1.4 (task 43, branch t43-spaces from bec14f3; merged with 1.3 of task 40 on integration-2026-11-29, so 1.4 holds both): three NUM.SPACE.* codes; the
+# TWO_READINGS definition says what it means for digits separated by spaces.
+version: flag-types-1.4-2026-11-29
+
+types:
+  NO_READING:
+    label: No reading
+    definition: This claim has no usable reading.
+  SUSPECTED_MALICIOUS:
+    label: Suspected malicious
+    definition: The text appears to give instructions to the system.
+  MODEL_UNSURE:
+    label: Model unsure
+    definition: The model itself said it was not sure about one place.
+  TWO_READINGS:
+    label: Two possible readings
+    definition: This place can be read two ways and nothing in the text settles it. For digits separated by spaces, the model could not tell which reading the text means (or the two model steps disagree); otherwise a rule took one reading and the other is shown.
+  MISSING:
+    label: Missing
+    definition: Something that should be there is not.
+  INCONSISTENT:
+    label: Inconsistent
+    definition: Two places that should agree do not.
+
+# decision points: which cell of the reading a target is about
+points:
+  value: the numeric value of this number
+  what: what this number is (its kind)
+  charge: which charge it is for
+  counted: whether it counts in the total (asked for now, a credit, its relation to other claims)
+  claim: the whole claim
+  order: an order row
+
+# one entry per attention or return code: type, default decision point, reason shown to the reviewer.
+# `{note}` is filled from the evidence. `point_by_reason_type` (RUN.AGENT.UNCERTAINTY_REPORTED): the decision point
+# taken from the model's own reason type; the place itself is the model's target path.
+# `point_by_field` (CLAIM.ATTEMPT.STATUS_CHANGED): the decision point taken from the field that changed.
+codes:
+  REC.TEXT.EMPTY:                       {type: NO_READING, point: claim, reason: "The carrier text is empty."}
+  RUN.MODEL.ERROR:                      {type: NO_READING, point: claim, reason: "The system produced no reading for this claim."}
+  RUN.MODEL.REFUSAL:                    {type: NO_READING, point: claim, reason: "The system produced no reading for this claim."}
+  RUN.MODEL.TRUNCATED:                  {type: NO_READING, point: claim, reason: "The system produced no reading for this claim."}
+  RUN.SUBMIT.NONE:                      {type: NO_READING, point: claim, reason: "The system produced no reading for this claim."}
+  RUN.SUBMIT.FAILED_CHECKS:             {type: NO_READING, point: claim, reason: "The system produced no accepted reading. The last attempt is shown for reference."}
+  SHIP.ROLLUP.INCOMPLETE:               {type: NO_READING, point: claim, reason: "This claim has no reading. Nothing from it is in the proposed shipment total."}
+  REC.TEXT.INJECTION_SUSPECT:           {type: SUSPECTED_MALICIOUS, point: claim, reason: "The text matches wording that instructs an automated system."}
+  REC.TEXT.SCREEN_ADDRESSED_TO_SYSTEM:  {type: SUSPECTED_MALICIOUS, point: claim, reason: "Screening says the text addresses an automated system. The quote is shown."}
+  RUN.SCREEN.FAILED:                    {type: SUSPECTED_MALICIOUS, point: claim, reason: "The text could not be screened for instructions to the system."}   # user 11-28: provisional, not final
+  RUN.AGENT.UNCERTAINTY_REPORTED:
+    type: MODEL_UNSURE
+    point: claim
+    reason: "The model was unsure here: {note}"
+    point_by_reason_type:             # task 28 proposal, for the user to confirm (report 00-sync section 5)
+      number_parse_suspect: value
+      amounts_do_not_add_up_in_text: value
+      kind_or_status_ambiguous: counted
+      charge_not_in_taxonomy: charge
+      text_contradicts_itself: claim
+      text_addressed_to_system: claim
+      other: claim
+  RUN.AGENT.UNCERTAINTY_OVER_LIMIT:     {type: MODEL_UNSURE, point: claim, reason: "The model reported more doubts than the limit. The extra ones are listed."}
+  CLAIM.ATTEMPT.STATUS_CHANGED:
+    type: MODEL_UNSURE
+    point: counted
+    reason: "The model changed its reading of this number between attempts."
+    point_by_field:                   # task table: "what or counted"; charge_codes -> charge is a task 28 proposal
+      kind: what
+      status: counted
+      is_credit: counted
+      charge_codes: charge
+  NUM.JUDGMENT.SPACE_MERGED_IN_CLAIM:   {type: TWO_READINGS, point: value, reason: "This amount was joined from digit groups separated by spaces. It may be two numbers."}   # legacy: runs before task 43 only
+  NUM.SPACE.UNDECIDED:                  {type: TWO_READINGS, point: value, reason: "Digits separated by spaces could not be read one way: {note} The parser's reading is shown; check it."}
+  NUM.SPACE.NOT_CLASSIFIED:             {type: TWO_READINGS, point: value, reason: "Digits separated by spaces ({note}) could not be classified: the step that reads them gave no usable answer. The parser's reading is shown; check it."}
+  NUM.SPACE.READING_DISAGREES:          {type: TWO_READINGS, point: what, reason: "Two steps read these spaced digits differently: {note}. Check which is right."}
+  ITEM.AMOUNT.LEADING_DOT_COUNTED:      {type: TWO_READINGS, point: what, reason: "Written with a leading dot. It may be a rate, not an amount."}
+  NUM.JUDGMENT.CREDIT_MINUS_UNCLEAR:    {type: TWO_READINGS, point: counted, reason: "A minus sign touches this amount. It may be a credit or a separator."}
+  ITEM.ARITH.QTY_RATE_NO_RESULT:        {type: TWO_READINGS, point: what, reason: "Quantity and rate are given with no result. The amount may be per unit or the whole charge."}
+  CLAIM.EARLIER_CLAIM_MENTIONED:        {type: TWO_READINGS, point: claim, reason: "The text mentions an earlier claim for this shipment. This may repeat it or add to it."}
+  SHIP.ROLLUP.SUPERSEDED_SAME_CHARGE:   {type: TWO_READINGS, point: counted, reason: "This claim names a charge that an earlier claim already posted. Proposed: void the earlier amount and post this one."}
+  SHIP.ROLLUP.RATIO_SUPERSEDED:         {type: TWO_READINGS, point: counted, reason: "This amount is 1.03 to 1.07 times an earlier amount. Proposed: it replaces the earlier amount.", reason_by_case: {balance_due_in_one_explanation: "This BALANCE DUE amount is 1.03 to 1.07 times another amount in this claim. Proposed: it replaces that amount."}}
+  SHIP.ROLLUP.RATIO_FOR_REVIEW:         {type: TWO_READINGS, point: counted, reason: "This amount is 1.03 to 1.07 times an earlier amount. Nothing is voided; the other reading is shown.", reason_by_case: {balance_due_in_one_explanation: "This BALANCE DUE amount is 1.03 to 1.07 times another amount in this claim. Nothing is replaced; the other reading is shown."}}
+  SHIP.ROLLUP.SAME_AMOUNT_EARLIER:      {type: TWO_READINGS, point: counted, reason: "This amount equals one an earlier claim posted under a different charge. Proposed: post it as a separate charge."}
+  SHIP.ROLLUP.SAME_CHARGE_ADDED:        {type: TWO_READINGS, point: counted, reason: "Possible relation: this claim names a charge that an earlier claim already posted. Both amounts are counted; nothing is taken out."}
+  SHIP.ROLLUP.SUSPECTED_DUPLICATE:      {type: TWO_READINGS, point: claim, reason: "Suspected duplicate: same wording and same amounts as an earlier claim entered {minutes_apart} minutes before. Both claims are counted; nothing is taken out."}
+  SHIP.ROLLUP.RELATION_UNDECIDED:       {type: TWO_READINGS, point: counted, reason: "The rules cannot tell whether this amount replaces an earlier one or adds to it. Proposed: post it in addition."}
+  SHIP.ROLLUP.BALANCE_DUE_UNRESOLVED:   {type: TWO_READINGS, point: counted, reason: "BALANCE DUE appears with other amounts and no clear relation. The model's reading is kept."}
+  SHIP.ROLLUP.ORDER_TIED:               {type: TWO_READINGS, point: counted, reason: "Which claim replaces which depends on their order, and both have the same event date."}
+  SHIP.ROLLUP.ECHO_OF_HISTORY_AMOUNT:   {type: TWO_READINGS, point: counted, reason: "This amount matches one that an earlier claim described as already billed or paid."}
+  SHIP.HISTORY.REPEATED_EXPLANATION:    {type: TWO_READINGS, point: claim, reason: "Same wording and event date as a claim in an earlier export."}
+  SHIP.HISTORY.REPLACES_EARLIER_EXPORT: {type: TWO_READINGS, point: counted, reason: "Same charge as an earlier export, and the text says it replaces it."}
+  SHIP.HISTORY.SAME_CHARGE_EARLIER_EXPORT: {type: TWO_READINGS, point: counted, reason: "Same charge as an earlier export. The text does not say correction or new charge."}
+  SHIP.COPY.SAME_OR_NO_PK:              {type: MISSING, point: order, reason: "An order row for this claim has no order number, or repeats one."}
+  REC.TEXT.NUMBERS_ONLY:                {type: MISSING, point: claim, reason: "The text has numbers but no words. Nothing says what the amounts are for."}
+  REC.TEXT.NO_NUMBER:                   {type: MISSING, point: claim, reason: "The text has words but no number."}
+  ITEM.AMOUNT.UNNAMED:                  {type: MISSING, point: charge, reason: "This amount has no charge name."}
+  ITEM.AMOUNT.MISSING:                  {type: MISSING, point: value, reason: "A charge is named with no amount."}
+  ITEM.TAX.NO_AMOUNT:                   {type: MISSING, point: value, reason: "A tax is named with no tax amount."}
+  ITEM.CODE.OTHER:                      {type: MISSING, point: charge, reason: "This charge is not in the charge-code table."}
+  CLAIM.NOTHING_COUNTED:                {type: MISSING, point: claim, reason: "The text has money amounts and none is counted."}
+  NUM.JUDGMENT.EXCLUSION_BASIS_UNLISTED: {type: MISSING, point: counted, reason: "This amount is left out, and the quoted reason contains no accepted wording."}
+  SHIP.ROLLUP.TAX_PARTLY_ORPHANED:      {type: MISSING, point: counted, reason: "This claim replaces part of an earlier claim. The earlier claim's tax stays posted and belongs to no charge."}
+  SHIP.HISTORY.REPLACEMENT_WITHOUT_EARLIER: {type: MISSING, point: counted, reason: "The text says it replaces something, but no earlier line of the same charge exists."}
+  CLAIM.RECON.TOTAL_MISMATCH:           {type: INCONSISTENT, point: value, reason: "A total stated in the text does not equal the sum of the counted amounts."}
+  ITEM.ARITH.RELATION_FAILS:            {type: INCONSISTENT, point: value, reason: "A calculation written in the text does not hold when recomputed."}
+  NUM.JUDGMENT.CREDIT_MARK_NOT_CREDIT:  {type: INCONSISTENT, point: counted, reason: "Read as a charge, but a credit word or parentheses sit next to it."}
+  SHIP.ROLLUP.BALANCE_DUE_READING_DIFFERS: {type: INCONSISTENT, point: counted, reason: "The rule and the model count different amounts for BALANCE DUE."}
+  REC.TEXT.REDACTION_ALTERED_DIGITS:    {type: INCONSISTENT, point: claim, reason: "Digits differ before and after redaction. An amount may have been changed."}

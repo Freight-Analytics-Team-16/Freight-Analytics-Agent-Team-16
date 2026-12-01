@@ -1,101 +1,87 @@
-# Progress update since the 2026-11-05 sync (for teammates and their agents)
+# Progress update: 29 November 2026
 
-- **Baseline ("last time")**: commit `5497fd2`, 2026-11-05, "Sync work through 2026-11-05": the last commit sent to the team remote (branch `freight-lineitems`; checked against the remote on 2026-11-10, nothing newer there).
-- **This note describes**: branch `autorun-leg2` at commit `6dc2dd4` (2026-11-10), 39 commits after the baseline. It reaches the team remote as one squashed commit on branch `team-update-2026-11-10`, with real record text replaced by synthetic text in tests and the four English entry files moved to the repository root.
-- English is the main version; Chinese: [`2026-11-10_progress_update.zh.md`](docs/status/2026-11-10_progress_update.zh.md).
+Team 16, CMU Intro to AI, client project for PPG. For the course staff and the team. It covers what changed since the
+last update sent to the team repository (16 November, "Base v1"). The 16 November update is archived in
+[`docs/status/2026-11-16_PROGRESS_UPDATE.md`](docs/status/2026-11-16_PROGRESS_UPDATE.md); it explains what the system
+does from the start. A draft of this update dated 28 November was prepared but never pushed; everything in it is
+included here. Every number below comes from the development data or the public synthetic test set (the "mock");
+nothing here comes from the held-out test split, which has not been run yet.
 
-## 1. Summary
+## In one paragraph
 
-At the baseline the model had never been connected and half the prototype conflicted with the 2026-11-04 decisions. Now the whole pipeline runs end to end in `src/`: read-in and redaction, blind parsing with the model, submission checks, flags, three recommendations, a SQLite store, two exports, and a local review screen. It has run on all 953 dev records and on the public mock. 16 of the 23 Must tasks are done and waiting for acceptance; the 7 left are mostly human work (annotation, questions to Jake, final test run, presentations). **Every result so far is in-sample: nothing is verified yet** (verified 0 of 26 cards).
+The system still reads each carrier explanation (a "claim") into line items, checks them against the text, and rolls
+the claims of one shipment up into the client's table. What is new is everything around a person's review, and one
+rule: the system never takes an amount out of a shipment total by itself. A later claim for the same charge, an
+amount 3% to 7% above an earlier one, or a suspected duplicate is flagged and comes with a suggestion; a reviewer
+decides. Every flag says what kind of problem it is and where it points; a local review page shows the claims, the
+shipment ledger and the reasons, records the reviewer's decision, and can import an export file directly. Failures
+always reach a person. Digits separated by spaces ("8 400.00", "9 642 LBS") are now classified by a model step
+instead of being flagged by default. On 29 November we presented this to the client.
 
-## 2. What changed in the approach (against the 11-05 plan and design)
+## The client meeting of 29 November
 
-| Change | Why |
+We presented progress to PPG on 29 November (slides:
+[`docs/presentations/2026-11-29_ppg_checkin.pptx`](docs/presentations/2026-11-29_ppg_checkin.pptx)).
+We walked through the review page on the development data, the definitions (charge categories, New total, the six
+flag types), the rule for related amounts and the question on exports, and the development results. The client's
+answers are not recorded in this update; they will be added to
+[`QUESTIONS_FOR_JAKE.md`](QUESTIONS_FOR_JAKE.md) once written up. Until then every rule keeps the default described
+there.
+
+The demonstration ran on an earlier commit of the same work; the numbers in this update come from the merged code
+(see "Where the numbers come from" below), so a few of them differ from the slides.
+
+## What is new since 16 November
+
+| Area | What changed |
 |---|---|
-| "Suggest return" is now only for empty text and numbers-only text; everything else that needs attention goes to a human | Only facts the code can decide alone should trigger a return; the owner's rule for leg 2 ([rule changes](docs/autorun/rule_changes_leg2.zh.md)) |
-| The colour comes from three flag severities in `config/rules.yaml`, not from scores | Decision 2.3 can be expressed directly, with no score threshold to tune |
-| Claimed amounts are summed with sign (credits negative) before the comparison with Delta | Comparing absolute values would accept "refund read as charge" |
-| Default redaction changed from Presidio to a word allow-list (**owner has not confirmed, P-20**) | Measured miss rate 29.0% → 10.9% with no measured harm to parsing ([comparison](docs/deliverables/T10-redaction-comparison/README.zh.md)) |
-| Review screen is built by us (standard library + SQLite), not an open-source tool | The tools evaluated cannot expand by invoice or count flags by severity; evaluation was from documentation only ([U1](docs/deliverables/U1-review-tool-evaluation/README.zh.md)) |
-| The baseline experiment is the "guardrails off" arm: one direct-extraction call, no number table, checks or flags | With checks merely switched off the two arms would not differ |
-| Wording tuning uses a "worse" threshold fixed before each run and based on measured run-to-run range; 4 of 5 rounds were reverted | Changes inside the noise must not be kept ([tuning log](docs/autorun/tuning_log.zh.md)) |
-| Real dev examples for the SKILL stay in git-ignored files; the repository holds 5 synthetic ones | Real rows may not enter the repository |
-| Annotation is 3 packs × 45 records with 15 shared (105 distinct), not "100 with 20 double" | Lets two or three people work in parallel; any two packs give 75 records with 15 double-annotated |
-| S1, H1, U1, K1 were planned as human work but were produced by CC | Their outputs came out of the autonomous runs; they still need a human check |
-| Reading the test split or raw file is refused in code unless the owner sets a switch | A deny rule alone did not cover every path |
+| The system never takes an amount out | The default New total of a shipment is the original amount plus every amount the claims of the export ask for (credits subtracted). Code no longer voids or replaces an amount because of another claim. A later claim for the same charge, a later amount 1.03 to 1.07 times an earlier one, an equal amount under another charge, and a suspected duplicate (same wording and amounts within 10 minutes) are flagged (Two possible readings) and each comes with a suggestion such as "take out the earlier 150.00". No total includes a suggestion until a reviewer confirms it. On the development data this raises the New total of 59 of 813 shipments, by exactly the amounts the 16 November rules took out; 81 suggestions on 69 shipments. The rule and the switch values are in `config/rules.yaml` (`rollup`) and in section 9 of [`docs/eval/final_check_method.md`](docs/eval/final_check_method.md). |
+| Six flag types | Every flag a reviewer must look at has one of six types: no reading, suspected malicious, model unsure, two possible readings, missing, inconsistent. Each carries a plain reason and the exact places it points at (a number, a line, another claim). On the development data there are 266 such flags: 4 no reading, 0 suspected malicious, 61 model unsure, 145 two possible readings, 41 missing, 15 inconsistent. Types and reasons live in `config/flag_types.yaml`. |
+| Processing ledger, all proposed | The shipment roll-up is also written as a ledger: claim by claim, the amounts each claim proposes to post, with the running balance. On the development data: 1,041 entries, all PROCESS and all PROPOSED, no VOID; for all 813 shipments the last balance equals the proposed New total. The system posts nothing by itself; a reviewer decides. |
+| Review page | A local web page (it binds to this computer only and loads nothing from the internet), `uv run freight-app`. Lists of shipments, claims, carriers and orders with sorting, filters and Excel export (every export has a Notes sheet with its scope and the New total definition). The claim page has one layout: reference on the left (the carrier text and facts), the shipment ledger in the middle (the only place amounts appear, with numbered notes), and on the right the claim parse detail (the text, every issue by place, the parse table) and the decision. A claim is locked until the reviewer chooses Make changes; the decision is No changes needed or Make changes, and every change is recorded in an audit trail. The run's database is opened read-only; the reviewer's work goes to a separate file. On the full development data every step of a 62-step walk answers within about 0.15 s. |
+| Import an export | On the Shipments page, Import an export takes an OTM export (.xlsx). The whole file is checked first and refused with the column and row when something is wrong (file type, required columns, amounts, dates, rows without a shipment); otherwise a confirmation shows rows, claims, shipments, model, key status and the estimated time and cost. The batch then runs in the background with progress; an interrupted batch resumes without reading anything twice; the same file never makes a second batch (it is keyed by its SHA-256). Instructions: the "Use the app" section of [`README.md`](README.md). |
+| Digits separated by spaces | Code finds every place where digits are separated only by spaces; one model call per claim classifies each place (one number, decimal point written as a space, two amounts, the same amount written twice, quantity and amount, an id or measure next to an amount, not money, or cannot tell); code checks the answer against the text and rebuilds the number table. Only "cannot tell", or an answer that does not match the text, goes to a person. On the development data Sonnet classified all 99 places (94 weights, 5 thousands separators), all checked by hand; the local model fails the check on 54 of them, which then go to a person. Skill: `skill/reading-spaced-numbers/SKILL.md`. |
+| Dictionary page and client confirmation page | Every word the page shows has one definition, kept in `config/review_terms.yaml`, `config/flag_types.yaml` and the charge files. The page has a dictionary built from them, and the same definitions make a confirmation page for the client, as one offline HTML file and one Excel file: the rule questions, 37 charge categories and the page's words (67 items as built by `scratch/client/build_confirmation.py`; the version prepared for the meeting has 72 items and was built outside the repository, see [`QUESTIONS_FOR_JAKE.md`](QUESTIONS_FOR_JAKE.md)). |
+| Failures always reach a person | Model error, refusal, cut-off answer, no submission, a crash while preparing a claim, a failed database write, a claim stopped by the budget: each becomes a flag that sends the claim to a person. A run that stores fewer claims or shipments than came in fails. |
+| The test-split plan | The held-out test split is cut into two halves by whole shipments, and each half is run once by three groups: Sonnet alone (the frozen system), a local model alone (gemma4:e2b), and a hybrid (the local model first; claims with Model unsure or No reading are read again by Sonnet). The scoring is written in advance in [`docs/eval/final_check_method.md`](docs/eval/final_check_method.md) (sections 7 to 10). The freeze locks the fingerprints of the examples, the skill and the system prompt; a run stops new model calls only when the cumulative spending would pass the budget cap; the import of the external annotation and the scoring refuse to run unless the tree is the frozen commit and every run's manifest matches. The whole test day was rehearsed in a temporary clone with a fake model. |
+| Readiness check | Before the one test-split run, `scratch/final/readiness_check.py` checks, in order and stopping at the first failure: the run script's refusal conditions, this machine, the model, and a trial of 12 synthetic claims from the public mock through the whole flow. It ends with `READY` or `NOT READY`. It never reads the test split. |
+| Local models compared | Five open models on a local GPU machine were run through the same pipeline with constrained output (in-sample). The best by our pre-registered rule, gemma4:e2b, still had 1 silent misread on the mock where Sonnet had 0 and sends more claims to a person. None of the five replaces Sonnet as is. Details: [`docs/deployment/local_model.md`](docs/deployment/local_model.md). |
 
-All decisions made without the owner: [decision log](docs/autorun/decision_log.zh.md). Open ones: [pending list](docs/autorun/pending.zh.md).
+## Where the numbers come from
 
-## 3. What can be run and looked at
+The numbers above are a replay of the development data (908 claims, 813 shipments; no model call) with the merged
+code of this update: the readings stored by the full development run of 15 November, with the 99 claims that have
+digits separated by spaces replaced by their reruns of 29 November. Compared with the same replay before the
+spaced-number change (the numbers shown at the meeting), 21 fewer claims are sent to a person (140 instead of 161)
+and 20 fewer shipments (128 instead of 148), mostly because the rerun readings no longer report the merged spaced
+number as a doubt; one shipment total changes (75.27 to 150.00), and that claim is sent to a person.
 
-Data under `data/` is git-ignored: without the dev split, the mock and an API key you can run the tests and read the documents, but not the pipeline.
+## Unchanged
 
-| What | Entry |
+How the model reads a claim and how a reading is checked are the same as on 16 November, apart from the
+spaced-number step above. Charge names and codes are unchanged. The client's earlier answers (13 November) still
+apply.
+
+## Progress
+
+On the status board ([`STATUS.md`](STATUS.md)), 11 of the 28 required work items are built, run on the development
+data and have a deliverable (39%); 1 has evidence from independent data or human review (4%). 1,180 automated tests
+pass (4 skipped).
+
+## Next
+
+| When | What |
 |---|---|
-| Tests (160 pass, 2 skipped) | `uv run pytest -q` |
-| Pipeline on a small sample | `uv run python scratch/autorun/run_sample.py demo --n 10 --seed 1` (see [`README.md`](README.md)) |
-| Review screen | `uv run python -m freight_lineitems.review_ui --run <run_id> --read-only`, then `http://127.0.0.1:8765/` ([U2](docs/deliverables/U2-review-ui/README.zh.md)) |
-| Metrics | `scratch/eval/metrics.py`, definitions in [`docs/eval/metrics.zh.md`](docs/eval/metrics.zh.md) |
-| Annotation | guide [`annotation_guide.en.md`](docs/annotation/annotation_guide.en.md); `scratch/annotation/` builds packs, imports returned files, computes agreement |
-| Rules, skill, architecture | `config/rules.yaml`, `skill/freight-dispute-line-items/`, [`docs/architecture.md`](docs/architecture.md) |
-| Questions for Jake (10, none sent) | [`QUESTIONS_FOR_JAKE.md`](QUESTIONS_FOR_JAKE.md) (tracking table and the not-asking list, in Chinese: [`docs/client/jake_questions.md`](docs/client/jake_questions.md)) |
-| Board and progress | `sh scratch/status/run.sh`, `uv run python scratch/plan/progress.py` |
+| Now | Write up the client's answers from 29 November and set the rules to them (the defaults where there is no answer). |
+| Before the freeze | Two reviewers re-check the changes of this update; then freeze the code, run the readiness check, and run the held-out test split once (two halves, three groups) and compare it with the external annotation. |
+| Final week | Final report and presentation. |
 
-## 4. How to read the numbers
+## Limitations
 
-All in-sample. "Final version" = SKILL v1.2, rules v1.1, allow-list redaction. Reports: [leg 2](docs/deliverables/T10-autorun-leg2/test_report.en.md), [guardrails](docs/deliverables/V3a-guardrails/test_report.en.md).
-
-| Number | Data and version | What it does not show |
-|---|---|---|
-| Passed checks / human review / suggest return = 760 / 188 / 5 | All 953 dev records, **older version** (SKILL v1.1, Presidio) | Not the final version (not re-run). "Passed" means the reading is internally clean and agrees with Delta, not that it is correct or payable |
-| 44 / 54 / 2 and 79 / 19 / 2 | Dev samples A and B2, 100 each, final version | Stratified, not frequency samples; wording was tuned while looking at A |
-| Claim total correct 333 of 360 | Public mock (375 rows), final version | Mock is synthetic and its expected answers are partly out of date (M1); same version varied 327–330 over three runs, so differences of a few are noise |
-| Guardrails on vs off: invented amounts 0 vs 3 (mock) and 4 (A); claim total 333 vs 323; 26 of 27 misreads sent to a human; injection flagged 22 of 30, **threshold 27 not met** | Public mock and sample A, thresholds written before the run | Guardrails make errors visible and stop invented amounts; they do not raise the share read correctly (without one control class: on 283, off 288 of 300) |
-
-No number here says whether the model reads real records correctly: that needs the human annotation (H2a → H3) and the single test-set run (V4).
-
-## 5. How to read the board and the progress file
-
-- [Board](STATUS.md), one colour per card: red = not started; yellow = partly done; light green = built, run on dev, has a deliverable, in-sample evidence only; dark green = met a threshold written in advance on independent data or by human review; grey = removed or not coloured. Now: shaped (light + dark green) 8 of 26 Must cards = 31%; verified (dark green) 0%.
-- [Progress file](docs/status/progress.zh.md), by the 23 Must tasks and plan hours (midpoint of each range, 146.5 h in total). **Workload** = hours of tasks done ÷ all hours = 62.8% (CC side 89.8%, human side 0%). **Completion** = hours × factor (accepted 1.0, done but not accepted 0.7, not done 0) ÷ all hours = 44.0%; nothing is accepted yet.
-- Card IDs and plan task IDs are two different sets; use the "plan task" column.
-
-## 6. Not done yet
-
-Hours are the plan's ranges; difficulty is CC's estimate. Unassigned: pick what you can take.
-
-| Item | Who can do it | Hours | Difficulty | Note |
-|---|---|---|---|---|
-| H2a annotate the packs | Human | 10–14 (about 2 per pack) | Low to medium | Packs and guide ready; nobody has trial-annotated yet |
-| J01 send questions to Jake, follow up, fill in answers | Human | 4–6 | Low | Blocks tax, currency and duplicate rules |
-| D1 mid-term report | Human | 5–8 | Medium | |
-| D2 final presentation, demo, written report | Human | 14–22 | High | Needs V4 numbers |
-| V4 final test-set run, once | Human opens the switch; CC runs | 2–3 | Low, but one shot | Only after everything else is frozen |
-| Accept the 16 done tasks; walk through the review screen as a reviewer | Human | not in plan | Low to medium | Status only changes when a person accepts |
-| M1 update mock expectations, add duplicate cases | CC | 5–8 | Medium | Mock is kept by another agent; who edits is undecided |
-| H3 score the model against annotations | CC | 3–5 | Low | Waits for H2a; threshold not written yet |
-| Re-run all dev records on the final version | CC | under 1, about $10 | Low | Waits for the redaction decision (P-20) |
-
-Optional tasks (R1c, P4b and others) are untouched: see [`docs/plan/2026-11-05_workload_v2.zh.md`](docs/plan/2026-11-05_workload_v2.zh.md).
-
-## 7. Reading order for an agent
-
-1. [`CLAUDE.md`](CLAUDE.md): hard boundaries (no pay/deny logic, no carrier-specific code, data rules, closing checks).
-2. This note, then [`docs/autorun/run_state.zh.md`](docs/autorun/run_state.zh.md): where the work stopped.
-3. [`docs/decisions/2026-11-04_framework_decisions.zh.md`](docs/decisions/2026-11-04_framework_decisions.zh.md): the frozen design decisions.
-4. [`docs/architecture.md`](docs/architecture.md) and [`README.md`](README.md): modules, data flow, commands.
-5. [`progress.zh.md`](docs/status/progress.zh.md) and the [board](STATUS.md): task and card status with evidence.
-6. [`docs/autorun/pending.zh.md`](docs/autorun/pending.zh.md) and [`decision_log.zh.md`](docs/autorun/decision_log.zh.md): what is open, what was decided and why.
-7. `config/rules.yaml` and `skill/freight-dispute-line-items/SKILL.md`: the rules and the model's instructions.
-
-## 8. Known problems and limits
-
-- Nothing is verified; all evidence is in-sample.
-- The full dev run is on an older version than the sample and mock numbers.
-- Injection detection is below its threshold; with allow-list redaction the model reported fewer injections on the mock (18, against 25–27 before).
-- Allow-list redaction still misses 10.9% of synthetic personal-data cases (the suggested target was 2%) and masks charge words it has not seen.
-- One known misread remains on sample A: an overpayment read as a charge instead of a credit; the wording that fixed it was reverted for lowering mock results.
-- Tax, currency and duplicate handling rest on assumptions that wait for Jake's answers; all tax goes to a human.
-- The review screen has a button named "approve": it only records the reviewer's own decision, but the name is close to what the project forbids (P-24).
-- Annotation packs cap each text template at 2 records, so they are not an unbiased frequency sample (P-25); the Excel files were checked by program only.
-- Model spend so far is $71.67 of a $110 cap (API list-price estimate, not a bill); doing every optional item would exceed the cap.
+- All numbers above are in-sample: the development data was seen while building, and the mock is synthetic.
+- The review page has been checked on synthetic data and on the development run, not yet with a reviewer at PPG.
+- About 59% of development rows come from one carrier and one charge type, so overall numbers mostly describe that
+  carrier.
+- The spaced-number step depends on a model call; with the local model more than half of these places go to a person.
+- This public copy leaves out the documents that exist only in Chinese (task files, internal reports, the Chinese
+  status board and the Chinese flow diagram) and the status-board tooling; the English versions are kept.

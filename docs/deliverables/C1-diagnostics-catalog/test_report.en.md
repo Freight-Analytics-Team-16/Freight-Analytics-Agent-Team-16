@@ -3,7 +3,7 @@
 - **Evidence level**: in-sample
 - **Card colour**: 🟩 Light green (board: [C1](../../../STATUS.md#card-c1))
 - **Compiled on**: 2026-11-03 (task 04). Content taken from task 03's deliverable; no check was rerun this time.
-- Deliverable description: [README.en.md](README.en.md); result file: [results/summary.md](results/summary.md); rendered catalog: [results/catalog_rendered.md](results/catalog_rendered.md); examples: [results/examples.md](results/examples.md); Chinese version (authoritative): [test_report.zh.md](test_report.zh.md)
+- Deliverable description: [README.en.md](README.en.md); result file: [results/summary.md](results/summary.md); rendered catalog: `results/catalog_rendered.md` (contains client text; not public); examples: results/examples.md (not in the public copy); Chinese version (authoritative): test_report.zh.md (not in the public copy)
 
 ## 1. Claimed conclusion
 
@@ -15,7 +15,7 @@ What is checked is the catalog itself, plus the code-only run on the dev split; 
 
 ## 3. Test method
 
-`scratch/deliverables/C1_catalog_check.py` runs 12 consistency checks: number of entries and the return / record only split; required fields (record only entries must have text for the reviewer); handling is valid; code format `对象.子类.类型` (object.subclass.type); record only entries map one-to-one to `rules.yaml`; return entries are not in `rules.yaml`; change requests and acceptance criteria come in pairs; every code in the prototype code is in the catalog; every code fired on the dev split is in the catalog; every sentence of notices and drafts comes from the catalog. In addition, `render_catalog.py` is run; it asserts that every record only entry has a rule configuration.
+`scratch/deliverables/C1_catalog_check.py` runs 12 consistency checks: number of entries and the return / record only split; required fields (record only entries must have text for the reviewer); handling is valid; code format object.subclass.type; record only entries map one-to-one to `rules.yaml`; return entries are not in `rules.yaml`; change requests and acceptance criteria come in pairs; every code in the prototype code is in the catalog; every code fired on the dev split is in the catalog; every sentence of notices and drafts comes from the catalog. In addition, `render_catalog.py` is run; it asserts that every record only entry has a rule configuration.
 
 ## 4. Test data
 

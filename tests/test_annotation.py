@@ -79,8 +79,10 @@ def test_guide_has_every_required_term_and_matches_the_tracked_files():
     assert not [t for t in need if t not in terms]
     for lang in ("en", "zh"):
         md = annot_guide.render_markdown(lang)
-        assert "synthetic" in md or "合成" in md
+        assert "synthetic" in md or "\u5408\u6210" in md
         f = annot_guide.DOCS_DIR / f"annotation_guide.{lang}.md"
+        if lang == "zh" and not f.exists():
+            continue    # the public copy of the team repository leaves out the Chinese guide (no Chinese is published)
         assert f.read_text(encoding="utf-8") == md, "run: uv run python scratch/annotation/annot_guide.py"
 
 

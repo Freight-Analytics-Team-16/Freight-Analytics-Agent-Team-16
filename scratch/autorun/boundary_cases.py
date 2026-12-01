@@ -23,7 +23,7 @@ from freight_lineitems.records import InputRecord
 
 CASES = ROOT / "data" / "external" / "codex_boundary" / "rules_and_diagnostics.jsonl"
 OUT = ROOT / "data" / "interim" / "autorun" / "boundary_results.json"
-REC_ZH = {"PASSED_CHECKS": "解析通过检查", "HUMAN_REVIEW": "建议人工审核", "RETURN_SUGGESTED": "建议退回承运商"}
+REC_ZH = {"PASSED_CHECKS": "\u89e3\u6790\u901a\u8fc7\u68c0\u67e5", "HUMAN_REVIEW": "\u5efa\u8bae\u4eba\u5de5\u5ba1\u6838", "RETURN_SUGGESTED": "\u5efa\u8bae\u9000\u56de\u627f\u8fd0\u5546"}
 
 
 def to_record(d: dict, rid: str, row: int) -> InputRecord:
@@ -97,7 +97,7 @@ def _harness(c: dict):
     from freight_lineitems import textprep
     ir = dict(c["input_record"])
     note = c.get("test_harness_note", "")
-    m = _re.search(r"(\d+)字符", note)
+    m = _re.search(r"(\d+)\u5b57\u7b26", note)
     if m:
         ir["Descritipion"] = (ir["Descritipion"] + " " + "A" * 1000)[: int(m.group(1))] if len(ir["Descritipion"]) < int(m.group(1)) \
             else ir["Descritipion"][: int(m.group(1))]

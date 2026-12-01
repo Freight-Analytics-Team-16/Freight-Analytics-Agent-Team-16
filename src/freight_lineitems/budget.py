@@ -20,7 +20,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "docs" / "autorun" / "budget_ledger.jsonl"
 RESERVATIONS = ROOT / "data" / "interim" / "autorun" / "budget_reservations.json"   # git-ignored; runs in flight
-CAP_USD = 110.0   # task 10 section 0: cumulative cap raised from 50 (leg 1 included)
+# Task 38 (audit A01 / F-01): the six test-split runs append here, git-ignored, so the tracked tree stays the frozen
+# commit between runs; their budget check reads the tracked ledger (spent before the freeze) plus this one.
+FINAL_LEDGER = ROOT / "data" / "interim" / "autorun" / "budget_ledger_final.jsonl"
+import math  # noqa: E402
+import os  # noqa: E402
+
+# Task 10 raised the cumulative cap to 110 (leg 1 included). Task 14 stopped all development model calls at 105 and kept
+# the last 5 for the final test-set run. Task 19 (user, 2026-11-15: "raise the budget cap to 145 dollars, I agree", translated): cap 145, development
+# stop line 140; the owner sets FL_BUDGET_CAP_USD=145 for the final test-set run (V4).
+CAP_USD = float(os.environ.get("FL_BUDGET_CAP_USD", "140.0"))
 
 # USD per million tokens. Source: claude-api skill model table (cached 2026-11-03); cache write 5m = 1.25x input,
 # 1h = 2x input. Unknown models raise instead of being priced at zero (no silent errors).
@@ -61,7 +70,12 @@ class Usage:
         return {k: getattr(self, k) for k in ("model", "n_calls", *CLASSES)}
 
 
+LOCAL_PREFIX = "local:"     # task L1: a model run on this machine (local_backend.py) has no API charge
+
+
 def cost_usd(usage: dict) -> float:
+    if usage["model"].startswith(LOCAL_PREFIX):
+        return 0.0
     p = PRICES.get(usage["model"])
     if p is None:
         raise KeyError(f"no price for model {usage['model']!r}; add it to budget.PRICES before running")
@@ -72,6 +86,38 @@ def read_ledger() -> list[dict]:
     if not LEDGER.exists():
         return []
     return [json.loads(line) for line in LEDGER.read_text().splitlines() if line.strip()]
+
+
+class side_ledger:
+    """Within the block, the budget reads the tracked ledger plus `path`, and appends to `path` only (task 38, audit
+    A01 / F-01; the readiness check's trial ledger works the same way). The tracked ledger is never written then."""
+
+    def __init__(self, path: Path):
+        self.path = Path(path)
+
+    def __enter__(self):
+        import sys
+        self.mod = sys.modules[__name__]
+        self.saved = (self.mod.LEDGER, self.mod.read_ledger)
+        tracked, extra = self.mod.LEDGER, self.path
+
+        def read(paths=(tracked, extra)):
+            return [json.loads(x) for p in paths if p.exists() for x in p.read_text().splitlines() if x.strip()]
+        extra.parent.mkdir(parents=True, exist_ok=True)
+        self.mod.LEDGER, self.mod.read_ledger = extra, read
+        return self
+
+    def __exit__(self, *exc):
+        self.mod.LEDGER, self.mod.read_ledger = self.saved
+        return False
+
+
+def check_estimate_value(estimate_usd: float) -> float:
+    """A budget estimate must be a finite number >= 0 (task 38, audit A09 / F-14); raises ValueError otherwise."""
+    v = float(estimate_usd)
+    if not math.isfinite(v) or v < 0:
+        raise ValueError(f"budget estimate must be a finite number >= 0, not {estimate_usd!r}")
+    return v
 
 
 def spent_usd() -> float:
@@ -139,7 +185,10 @@ def _read_res() -> dict:
 
 def reserve(run_id: str, estimate_usd: float, cap: float = CAP_USD) -> tuple[bool, str]:
     """Check spent + every in-flight reservation + this estimate against the cap, and reserve atomically
-    (audit M6: two runs started together each saw the same 'spent' and ignored the other's estimate)."""
+    (audit M6: two runs started together each saw the same 'spent' and ignored the other's estimate). A negative or
+    non-finite estimate is an error (task 38, A09)."""
+    estimate_usd = check_estimate_value(estimate_usd)
+
     def do():
         res = _read_res()
         held = sum(res.values())
@@ -151,6 +200,15 @@ def reserve(run_id: str, estimate_usd: float, cap: float = CAP_USD) -> tuple[boo
         return ok, (f"spent ${spent:.4f} + in flight ${held:.4f} + estimate ${estimate_usd:.4f} = "
                     f"${spent + held + estimate_usd:.4f} vs cap ${cap:.2f}")
     return _locked(do)
+
+
+def room_usd(run_id: str, cap: float | None = None) -> float:
+    """What may still be spent under the cap while `run_id` runs (task 41, audit N-01): the cap minus what the ledger
+    holds now (spent_usd: under side_ledger, the tracked ledger plus the side ledger) minus every in-flight
+    reservation of another run."""
+    cap = CAP_USD if cap is None else cap
+    others = sum(v for k, v in _read_res().items() if k != run_id)
+    return cap - spent_usd() - others
 
 
 def release(run_id: str) -> None:

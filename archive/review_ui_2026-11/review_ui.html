@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Freight adjustment review</title>
+<style>
+:root{--pass:#2e7d32;--human:#9a6b00;--ret:#c62828;--line:#d5d5d5;--muted:#666}
+*{box-sizing:border-box}
+body{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:1180px;margin:auto;padding:14px 16px 60px;color:#1f1f1f;font-size:14px;line-height:1.45}
+h1{font-size:20px;margin:4px 0}
+.note{color:var(--muted);font-size:12.5px;margin:2px 0 10px}
+.bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:2px solid #999;margin-bottom:8px}
+select,button,textarea{font:inherit}
+.invoice{border:1px solid var(--line);border-radius:6px;margin:6px 0;background:#fff}
+.inv-head{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:8px 10px;cursor:pointer;flex-wrap:wrap}
+.inv-head:hover{background:#f5f7fa}
+.chip{display:inline-block;padding:1px 8px;border-radius:10px;color:#fff;font-size:12px;white-space:nowrap}
+.PASSED_CHECKS{background:var(--pass)}.HUMAN_REVIEW{background:var(--human)}.RETURN_SUGGESTED{background:var(--ret)}
+.cnt{white-space:nowrap;font-size:13px}.cnt.zero{color:#aaa}
+.tri-ATTENTION{color:var(--human)}.tri-RETURN{color:var(--ret)}.tri-INFO{color:#777}
+.grow{flex:1}.muted{color:var(--muted)}.small{font-size:12.5px}
+.inv-body{padding:4px 12px 10px;border-top:1px solid var(--line)}
+.overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px 18px;background:#f7f7f7;border-radius:4px;padding:8px 10px;margin:6px 0}
+.overview b{font-weight:600}
+details.dispute{border-left:4px solid var(--line);margin:8px 0;padding:2px 0 2px 10px}
+details.dispute.PASSED_CHECKS-b{border-color:var(--pass)}details.dispute.HUMAN_REVIEW-b{border-color:var(--human)}details.dispute.RETURN_SUGGESTED-b{border-color:var(--ret)}
+details.dispute>summary{cursor:pointer;padding:3px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{border:1px solid #999;border-radius:3px;padding:0 5px;font-size:12px;white-space:nowrap}
+.badge.warn{border-color:var(--ret);color:var(--ret);font-weight:600}
+.text{font-family:ui-monospace,Menlo,monospace;background:#f6f6f6;padding:6px 8px;white-space:pre-wrap;word-break:break-word;border-radius:3px;margin:6px 0}
+table{border-collapse:collapse;font-size:12.5px;margin:4px 0}
+td,th{border:1px solid #ddd;padding:2px 7px;text-align:left;vertical-align:top}
+th{background:#f1f1f1;font-weight:600}
+h4{margin:10px 0 2px;font-size:13.5px}
+ul{margin:2px 0;padding-left:20px}
+li.cleared .fl-main{text-decoration:line-through;color:#888}
+.ev{display:block;color:var(--muted);font-size:11.5px;word-break:break-word}
+.decide{border:1px solid #9db3cc;background:#f3f7fb;border-radius:5px;padding:8px 10px;margin:10px 0 4px}
+.decide textarea{width:100%;min-height:44px;margin:4px 0}
+.decide button{margin-right:8px;padding:3px 12px;cursor:pointer}
+.linkbtn{font-size:12px;padding:0 6px;margin-left:6px;cursor:pointer}
+.err{color:var(--ret);font-weight:600}.ok{color:var(--pass)}
+.current{font-weight:600}
+.shipment{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:4px;padding:6px 10px;margin:6px 0;background:#fbfbfb}
+.shipment.PASSED_CHECKS-b{border-left-color:var(--pass)}.shipment.HUMAN_REVIEW-b{border-left-color:var(--human)}.shipment.RETURN_SUGGESTED-b{border-left-color:var(--ret)}
+.shipment .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 18px;margin:4px 0}
+.shipment b{font-weight:600}
+</style>
+</head>
+<body>
+<h1>Freight adjustment review</h1>
+<p class="note" id="runline">Loading…</p>
+<p class="note">Colours and flags are computed by rules from the parsing and consistency checks. They only say whether a record was read cleanly and what needs a look; they do not say whether a charge should be paid.
+The colour and totals in each invoice header are the stored shipment result of the run; the page computes none of its own.
+The buttons only record the reviewer's own decision: nothing in OTM changes, nobody is notified, nothing is sent. Text is shown redacted.</p>
+<div class="bar">
+  <label>Reminders <select id="f-rem"><option value="all">All invoices</option><option value="yes">With reminders (attention or return suggested)</option><option value="no">Without reminders</option></select></label>
+  <label>Sort <select id="f-sort"><option value="reminders">Most reminders first</option><option value="invoice">By invoice id</option></select></label>
+  <span id="listcount" class="muted"></span>
+</div>
+<div id="list"></div>
+<script>
+"use strict";
+// display labels come from the server (review_ui.LABELS); stored values are never changed
+let REC = {}, SEV = {}, ACT = {}, STMT = {};
+let RUN = {actions: [], read_only: true};
+const drafts = {};           // dispute_id -> reason text being typed, kept across re-renders
+const openState = {};        // dispute_id -> whether the reviewer left it open
+
+// every piece of data goes in through textContent: carrier text is never treated as HTML
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "open" || k === "disabled") el[k] = !!v;
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
+  return el;
+}
+async function api(path, body) {
+  const res = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : undefined);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+const show = v => (v === null || v === undefined || v === "") ? "—" : String(v);
+function counts(c) {
+  return ["RETURN", "ATTENTION", "INFO"].map(s => h("span", {class: "cnt" + (c[s] ? "" : " zero")},
+    h("span", {class: "tri-" + s}, s === "INFO" ? "△ " : "▲ "), `${c[s] || 0} ${SEV[s] || s}`));
+}
+function table(head, rows) {
+  return h("table", null, h("tr", null, head.map(x => h("th", null, x))), rows.map(r => h("tr", null, r.map(x => h("td", null, show(x))))));
+}
+function readingBlock(rd) {
+  const items = table(["#", "Amount", "Charge code", "Charge name as written", "Carrier's stated basis type (not verified)"],
+    rd.line_items.map((li, i) => [i + 1, li.amount === null ? "(no amount)" : li.amount + (li.is_credit ? " credit" : ""), li.charge_code || "(no code)", li.raw_charge_label, li.carrier_stated_basis_type]));
+  const nums = table(["Id", "As written", "Read as", "Kind", "Status", "Counted in this claim", "Evidence phrase", "Reason not counted"],
+    rd.numbers.map(n => [n.token_id, n.raw, n.digits_read || n.value, n.kind, n.status + (n.is_credit ? " credit" : ""), n.counted_in_claim ? "yes" : "no", n.evidence_phrase, n.exclusion_phrase]));
+  return [h("h4", null, `Line items (${rd.line_items.length})`), rd.line_items.length ? items : h("p", {class: "muted"}, "The model gave no line items"),
+          h("h4", null, `Number table reading (${rd.numbers.length} numbers)`), rd.numbers.length ? nums : h("p", {class: "muted"}, "No number readings")];
+}
+function decisionLine(d) {
+  return `${d.decided_at} · ${d.reviewer_id} · ${ACT[d.action] || d.action}${d.flag_id ? " (" + d.flag_id.split(":").pop() + ")" : ""}${d.reason ? " · reason: " + d.reason : ""}`;
+}
+function disputeBlock(d, inv, reload) {
+  const msg = h("span", {class: "small"});
+  const reason = h("textarea", {placeholder: "Reason (required to clear a flag; optional otherwise)", oninput: e => { drafts[d.dispute_id] = e.target.value; }});
+  reason.value = drafts[d.dispute_id] || "";
+  async function send(action, flagId) {
+    msg.className = "small"; msg.textContent = "Recording…";
+    try {
+      await api("/api/decision", {dispute_id: d.dispute_id, action, reason: reason.value, flag_id: flagId || null});
+      delete drafts[d.dispute_id];
+      openState[d.dispute_id] = true;
+      await reload();
+    } catch (err) { msg.className = "small err"; msg.textContent = "Not recorded: " + err.message; }
+  }
+  const flags = d.flags.map(f => h("li", {class: f.cleared ? "cleared" : ""},
+    h("span", {class: "fl-main"}, h("span", {class: "tri-" + f.severity}, f.severity === "INFO" ? "△ " : "▲ "), `[${SEV[f.severity] || f.severity}] `, h("code", null, f.code),
+      f.points_to_dispute_id ? ` → points to ${f.points_to_dispute_id}` : "", f.n_later_copies ? ` (${f.n_later_copies} identical later copies)` : "",
+      f.origin === "MODEL_REPORTED" ? " (reported by the model)" : ""),
+    f.cleared ? h("span", {class: "ok small"}, " cleared (see the record below)") : (!RUN.read_only && h("button", {class: "linkbtn", title: "Write the reason below first", onclick: () => send("CLEAR_FLAG", f.flag_id)}, ACT.CLEAR_FLAG || "CLEAR_FLAG")),
+    h("span", {class: "ev"}, JSON.stringify(f.evidence).slice(0, 500))));
+  const attempts = d.attempts.map(a => h("li", null, `Attempt ${a.attempt_no} (${show(a.response_type)}): reading total ${show(a.claimed_total)}`,
+    a.failed_checks.length ? `; checks that sent it back: ${a.failed_checks.join(", ")}` : ""));
+  const stmts = d.statements.map(s => h("li", null, `${STMT[s.type] || s.type}${s.attempt_no ? " (attempt " + s.attempt_no + ")" : ""}: ${s.text}`));
+  const cur = d.current_decision;
+  const det = h("details", {class: `dispute ${d.recommendation}-b`, open: d.dispute_id in openState ? openState[d.dispute_id] : d.has_reminders,
+      ontoggle: e => { openState[d.dispute_id] = e.target.open; }},
+    h("summary", null, h("span", {class: "chip " + d.recommendation}, REC[d.recommendation] || d.recommendation), h("b", null, d.dispute_id),
+      h("span", {class: "small"}, `Reading total ${show(d.claimed_total)} ${show(d.currency)}`),
+      counts(Object.fromEntries(["ATTENTION", "RETURN", "INFO"].map(s => [s, d.flags.filter(f => f.severity === s).length]))),
+      cur ? h("span", {class: "badge current"}, "Recorded: " + (ACT[cur.action] || cur.action)) : h("span", {class: "muted small"}, "No decision recorded")),
+    h("p", {class: "small muted"}, `PK ${show(d.pk)} · row ${show(d.row_number)} · time ${show(d.event_time)} · Reason Code ${show(d.reason_code)} · parse status ${show(d.parse_status)} · currency basis ${show(d.currency_basis)}`),
+    h("div", {class: "text"}, d.text_redacted || "(empty text)"),
+    readingBlock(d.reading),
+    d.first_reading && h("details", null, h("summary", null, "Reading of the first attempt (differs from the final one; decision 3.2)"), readingBlock(d.first_reading)),
+    h("h4", null, "The model's statements"), stmts.length ? h("ul", null, stmts) : h("p", {class: "muted"}, "The model wrote no statement or doubt"),
+    h("h4", null, `Attempts (${d.attempts.length}, all kept)`), attempts.length ? h("ul", null, attempts) : h("p", {class: "muted"}, "The model did not run or did not submit"),
+    h("h4", null, `Flags (${d.flags.length}, by severity)`), flags.length ? h("ul", null, flags) : h("p", {class: "muted"}, "None"),
+    d.return_draft && h("details", null, h("summary", null, "Return draft (made by rules, for the reviewer only; the system sends nothing)"),
+      h("ul", null, (d.return_draft.issues || []).map(x => h("li", null, "Issue: " + x)), (d.return_draft.requested_changes || []).map(x => h("li", null, "Ask the carrier to add or correct: " + x)))),
+    h("div", {class: "decide"}, h("b", null, "Reviewer's decision"), h("span", {class: "muted small"}, ` (recorded only; reviewer ${RUN.reviewer_id})`),
+      RUN.read_only ? h("p", {class: "muted"}, "Read-only mode: decisions are not recorded") : [reason,
+        h("div", null, RUN.actions.filter(a => a !== "CLEAR_FLAG").map(a => h("button", {onclick: () => send(a)}, ACT[a] || a)),
+          h("span", {class: "muted small"}, "To clear a flag: write the reason, then use the button next to that flag "), msg)],
+      h("h4", null, `Decision record (${d.decisions.length}, append-only)`),
+      d.decisions.length ? h("ul", null, d.decisions.map((x, i) => h("li", {class: x === cur || (cur && x.decision_id === cur.decision_id) ? "current" : ""}, decisionLine(x)))) : h("p", {class: "muted small"}, "Nothing recorded yet")));
+  return det;
+}
+// the stored shipment result (pipeline.finish_batch), shown as it is: no sums or recommendations computed here
+function shipmentBlock(sh) {
+  if (sh.missing) return h("div", {class: "shipment"}, h("b", null, "Shipment " + show(sh.shipment_key)),
+    h("p", {class: "muted"}, "No shipment result is stored for this shipment in this run (runs made before task 20)."));
+  const kv = (k, v) => h("div", null, h("b", null, k + " "), show(v));
+  const others = sh.other_readings || [];
+  const flags = sh.flags || [];
+  return h("div", {class: `shipment ${sh.recommendation}-b`, "data-shipment": sh.shipment_key},
+    h("div", null, h("span", {class: "chip " + sh.recommendation}, REC[sh.recommendation] || sh.recommendation),
+      " ", h("b", null, "Shipment " + show(sh.shipment_key)), h("span", {class: "muted small"}, ` · SAP BOL ${show(sh.sap_bol)} · ${sh.explanation_ids.length} explanation(s) · ${show(sh.schema_version)}`)),
+    h("div", {class: "kv"},
+      kv("Original amount", sh.original_amount), kv("New total (default reading)", sh.new_total),
+      kv("Change from original amount", sh.default_change),
+      kv("Stated amount due", sh.stated_amount_due), kv("Gap (stated amount due - line total)", sh.gap),
+      sh.gap_note ? kv("Gap note", sh.gap_note) : null,
+      sh.complete === false ? kv("Complete", "no: an explanation has no usable reading") : null),
+    others.length ? [h("h4", null, `Other readings (${others.length})`),
+      table(["Event", "Reminder", "Change", "New total under that reading"], others.map(o => [o.event, o.flag, o.change, o.new_total]))]
+      : h("p", {class: "muted small"}, "No other reading"),
+    h("h4", null, `Shipment reminders (${flags.length})`),
+    flags.length ? h("ul", null, flags.map(f => h("li", null, h("span", {class: "tri-" + f.severity}, f.severity === "INFO" ? "△ " : "▲ "),
+      `[${SEV[f.severity] || f.severity}] `, h("code", null, f.code), h("span", {class: "ev"}, JSON.stringify(f.evidence).slice(0, 500)))))
+      : h("p", {class: "muted small"}, "None"));
+}
+function invoiceBody(inv, reload) {
+  const s = inv.shipment || {};
+  const place = (c, st, co) => [c, st, co].filter(Boolean).join(", ") || "—";
+  const dist = s.planned_distance || s.straight_line_km;
+  return h("div", {class: "inv-body"},
+    h("div", {class: "overview"},
+      h("div", null, h("b", null, "Shipment "), show(s.shipment_gid)), h("div", null, h("b", null, "Carrier "), show(inv.carrier_id)),
+      h("div", null, h("b", null, "Carrier invoice no. "), show(inv.carrier_invoice_no)), h("div", null, h("b", null, "SAP BOL "), show(s.sap_bol)),
+      h("div", null, h("b", null, "Origin "), place(s.origin_city, s.origin_state, s.origin_country)),
+      h("div", null, h("b", null, "Destination "), place(s.destination_city, s.destination_state, s.destination_country)),
+      h("div", null, h("b", null, "Distance "), dist ? String(dist) : "not in this version"),
+      h("div", null, h("b", null, "Earlier batches "), "not in this version")),
+    (inv.shipments || []).map(shipmentBlock),
+    inv.disputes.map(d => disputeBlock(d, inv, reload)));
+}
+function invoiceRow(inv) {
+  const box = h("div", {class: "invoice", id: "inv-" + inv.carrier_invoice_id});
+  let body = null;
+  const head = h("button", {class: "inv-head", onclick: () => toggle()});
+  function paintHead(x) {
+    const ships = (x.shipments || []).filter(s => !s.missing);
+    head.replaceChildren(...[x.recommendation ? h("span", {class: "chip " + x.recommendation}, REC[x.recommendation] || x.recommendation)
+        : h("span", {class: "badge"}, "No shipment result"),
+      h("b", null, "Invoice " + show(x.carrier_invoice_no)), h("span", {class: "muted small"}, `Carrier ${show(x.carrier_id)} · Shipment ${show(x.shipment_gid)}`),
+      ships.map(s => h("span", {class: "small"}, `New total ${show(s.new_total)} (change ${show(s.default_change)})` +
+        ((s.other_readings || []).length ? ` · other reading total ${s.other_readings.map(o => show(o.new_total)).join(", ")}` : ""))),
+      h("span", {class: "grow"}), counts(x.flag_counts), h("span", {class: "small"}, `${x.n_disputes} dispute(s)`),
+      h("span", {class: "small " + (x.n_disputes_decided === x.n_disputes ? "ok" : "muted")}, `Decisions recorded ${x.n_disputes_decided}/${x.n_disputes}`),
+      x.n_flags_cleared ? h("span", {class: "small ok"}, `Flags cleared ${x.n_flags_cleared}`) : null].flat().filter(Boolean));
+  }
+  async function load() {
+    const detail = await api("/api/invoice?id=" + encodeURIComponent(inv.carrier_invoice_id));
+    const fresh = invoiceBody(detail, async () => {
+      await load();
+      const rows = await api("/api/invoices");
+      const me = rows.find(x => x.carrier_invoice_id === inv.carrier_invoice_id);
+      if (me) paintHead(me);
+    });
+    if (body) body.replaceWith(fresh); else box.append(fresh);
+    body = fresh;
+  }
+  async function toggle() {
+    if (body) { body.remove(); body = null; return; }
+    try { await load(); } catch (err) { box.append(h("p", {class: "err"}, "Could not load: " + err.message)); }
+  }
+  paintHead(inv);
+  box.append(head);
+  box.openInvoice = () => { if (!body) return toggle(); };
+  return box;
+}
+async function refreshList() {
+  const rem = document.getElementById("f-rem").value, sort = document.getElementById("f-sort").value;
+  const rows = await api(`/api/invoices?reminders=${rem}&sort=${sort}`);
+  document.getElementById("listcount").textContent = `${rows.length} invoice(s) shown`;
+  document.getElementById("list").replaceChildren(...rows.map(invoiceRow));
+  const m = location.hash.match(/^#inv=(.+)$/);          // deep link: #inv=<carrier_invoice_id>
+  if (m) { const el = document.getElementById("inv-" + decodeURIComponent(m[1])); if (el) { await el.openInvoice(); el.scrollIntoView(); } }
+}
+(async () => {
+  try {
+    RUN = await api("/api/run");
+    ({recommendation: REC, severity: SEV, action: ACT, statement: STMT} = RUN.labels);
+    const rc = RUN.recommendations, fc = RUN.flag_counts, sc = RUN.shipment_recommendations || {};
+    document.getElementById("runline").textContent = `Run ${RUN.run_id} · shipments: ` +
+      Object.keys(REC).map(k => `${REC[k]} ${sc[k] || 0}`).join(", ") + ` · ${RUN.n_disputes} disputes: ` +
+      Object.keys(REC).map(k => `${REC[k]} ${rc[k] || 0}`).join(", ") + " · flags: " + Object.keys(SEV).map(k => `${SEV[k]} ${fc[k] || 0}`).join(", ") +
+      ` · reviewer ${RUN.reviewer_id}` + (RUN.read_only ? " · read-only" : "");
+    document.getElementById("f-rem").addEventListener("change", refreshList);
+    document.getElementById("f-sort").addEventListener("change", refreshList);
+    await refreshList();
+  } catch (err) { document.getElementById("runline").textContent = "Could not load: " + err.message; }
+})();
+</script>
+</body>
+</html>
