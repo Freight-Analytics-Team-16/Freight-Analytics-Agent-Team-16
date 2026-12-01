@@ -46,3 +46,5 @@ The first Cloudflare attempt failed on DNS in the assistant execution environmen
 The local Docker socket was inaccessible during an earlier hosting investigation. No container build was completed and no paid Render service was created. The paid-host configuration was removed after choosing this temporary approach. Status files checked, no change.
 
 Official behavior and limitations: [localhost.run SSH tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). Quick Tunnels have no uptime guarantee and the hostname changes on each start.
+
+Native Terminal connection reached localhost.run and received a registered `.app.lhr.life` address. Initial URL parsing missed that nested domain; corrected and verified against the actual log. End-to-end authenticated external access still awaits a fresh launcher run.

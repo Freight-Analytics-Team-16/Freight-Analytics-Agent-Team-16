@@ -16,7 +16,7 @@ def sharing(monkeypatch):
     return module
 
 
-@pytest.mark.parametrize("address", ["https://test123.lhr.life", "https://test123.lhr.rocks", "https://test123.localhost.run"])
+@pytest.mark.parametrize("address", ["https://test123.lhr.life", "https://test123.app.lhr.life", "https://test123.lhr.rocks", "https://test123.localhost.run"])
 def test_free_provider_address(sharing, address):
     log = 'Help: https://admin.localhost.run\n{"address":"' + address + '"}'
     assert sharing.extract_url(log, "localhost-run") == address

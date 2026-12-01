@@ -34,7 +34,7 @@ def tunnel_command(provider, binary, runtime, port):
 
 def extract_url(text, provider):
     suffix = r"trycloudflare\.com" if provider == "cloudflare" else r"(?:lhr\.life|lhr\.rocks|localhost\.run)"
-    for match in re.finditer(r"https://([a-z0-9-]+)\." + suffix + r"\b", text):
+    for match in re.finditer(r"https://([a-z0-9-]+(?:\.[a-z0-9-]+)*)\." + suffix + r"\b", text):
         if match.group(1) not in ("admin", "docs", "www"):
             return match.group()
     return None
@@ -69,6 +69,7 @@ def main():
     password = secrets.token_urlsafe(18)
     log_path = runtime / "tunnel.log"
     log = log_path.open("w")
+    print(f"Connecting to {args.provider}; waiting for a temporary URL (up to 45 seconds)...", flush=True)
     command = tunnel_command(args.provider, binary, runtime, args.port)
     child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
     server = None
