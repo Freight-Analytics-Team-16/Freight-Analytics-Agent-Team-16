@@ -316,3 +316,8 @@ hidden; run `chflags -R nohidden .venv`.
 | `data/` | git-ignored: raw file, splits, run outputs |
 
 Add a dependency with `uv add <package>`.
+
+## Temporary presentation link
+
+[Start and stop the password-protected temporary link](docs/deployment/temporary.md).
+This uses a team member's running Mac; it does not create a paid hosting service.
