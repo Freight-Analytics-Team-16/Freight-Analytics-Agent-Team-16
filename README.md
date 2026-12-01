@@ -316,3 +316,15 @@ hidden; run `chflags -R nohidden .venv`.
 | `data/` | git-ignored: raw file, splits, run outputs |
 
 Add a dependency with `uv add <package>`.
+
+## Research basis and references
+
+Our local-model evaluation separates format failures from incorrect content, as documented in the
+[27 November benchmark notes](docs/deliverables/L1-local-model/02-benchmark-notes.md), drawing on
+JSONSchemaBench [1]. Source-number checks, evidence validation and deterministic totals are our own
+project safeguards; their business accuracy requires separate held-out evaluation.
+[Paper discussion, poster text and presentation script](docs/reports/final/research_paper_jsonschemabench.md).
+
+[1] Geng, S., Cooper, H., Moskal, M., Jenkins, S., Berman, J., Ranchin, N., West, R., Horvitz, E., & Nori, H.
+(2025). *JSONSchemaBench: A Rigorous Benchmark of Structured Outputs for Language Models*.
+arXiv:2501.10868v3. https://doi.org/10.48550/arXiv.2501.10868
