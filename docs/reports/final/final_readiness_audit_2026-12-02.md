@@ -73,6 +73,8 @@ The [old list](../../presentation/board/HANDOFF_OPEN_ITEMS.md) is a 1 December s
 
 ## Client-record update from the supplied transcript
 
+The [24 September kickoff summary](../../client/meeting_2026-09-24/minutes.md) has subsequently been recovered from shared meeting summaries and filed beside the second meeting. The kickoff date and scheduled time are now established; complete attendance and actual duration remain unverified. See the [meeting index](../../client/README.md).
+
 The [completed minutes](../../client/meeting_2026-11-29/minutes.md), [contact log](client_contact_log.md), [TP2 response](tp2_response.md) and [client handoff](client_handoff.md) now supersede the earlier blank client-record placeholders. The client supported the parse-table/shipment-review/export direction and raised a tax association/display concern, whose resolution is not documented. The transcript does not supply all attendee names, individual A/B/C answers, complete-export confirmation, full word-table approval, public-identity permission or final acceptance. Those facts have not been invented.
 
 ## Self-check of the work performed in this session

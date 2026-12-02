@@ -4,6 +4,8 @@ Updated 2 December 2026. This is a delivery-status record, not client acceptance
 
 ## Client-supported direction
 
+The [24 September kickoff](../../client/meeting_2026-09-24/minutes.md) supplies initial scope/data-access context. The later progress meeting records the demonstrated prototype direction; neither summary is a substitute for detailed operational rule approval.
+
 The client supported extracting discrete information from explanations, grouping claims by shipment, making issues auditable and getting a usable editable export. The system supports a human reviewer; it does not approve/deny payment. The explicit improvement raised in the final feedback exchange was the association/display of tax in the parse table. No additional feature was requested in that exchange. This directional feedback does not certify every reading, rule or current release.
 
 ## What the team can hand over

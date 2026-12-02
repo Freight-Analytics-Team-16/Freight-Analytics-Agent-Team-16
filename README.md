@@ -427,6 +427,8 @@ Add a dependency with `uv add <package>`.
 
 ## Client feedback and handoff
 
+[Client meeting index](docs/client/README.md): [24 September kickoff](docs/client/meeting_2026-09-24/minutes.md) and [29 November progress meeting](docs/client/meeting_2026-11-29/minutes.md), filed in parallel with the same summary format.
+
 The [29 November meeting minutes](docs/client/meeting_2026-11-29/minutes.md) record client-supported scope and the specific tax-display follow-up, with timestamped evidence from a privately retained transcript. The [client handoff](docs/reports/final/client_handoff.md) lists the source/demo/evaluation package, operating prerequisites and outstanding acceptance decisions. The [contact log](docs/reports/final/client_contact_log.md) records the meeting and the planned final session. The transcript does not contain individual A/B/C rule sign-off, approval of all 63 category wordings, or permission to publish client identity/examples.
 
 ## Project reports and history

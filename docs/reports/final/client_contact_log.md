@@ -1,10 +1,10 @@
 # Client contact log
 
-Updated 2 December 2026 from the existing project records and the privately supplied 29 November transcript. This is a topic-level paraphrase; raw correspondence/transcripts, carrier text, identifiers and case amounts are not published. An unknown detail is stated as unestablished rather than filled with an estimate.
+Updated 2 December 2026 from the existing project records, earlier shared kickoff summaries/arrangement email and the privately supplied 29 November transcript. This is a topic-level paraphrase; raw correspondence/transcripts, carrier text, identifiers and case amounts are not published. An unknown detail is stated as unestablished rather than filled with an estimate.
 
 | Date / state | Contact | Topics and outcome | Evidence and limits |
 |---|---|---|---|
-| September kickoff — exact date unestablished | Initial requirements discussion, reported in earlier team records | Freight explanation parsing, charge normalization, consistency flags and shipment-level review; no payment decision | The earlier log reports a kickoff, but the supplied November transcript does not establish its date, format, full attendees or detailed decisions. First repository commit is not a meeting-date record |
+| 24 September — held; scheduled 18:45–19:45 US Eastern | Joint kickoff involving Teams 16 and 22 and the client | Manual freight explanation/reconciliation problem; itemized structured output and useful checks; phased prototype proposal and sample-data/simulation plan | [Kickoff minutes](../../client/meeting_2026-09-24/minutes.md), based on shared Zoom/Otter summaries and arrangement email. Scheduled time is not measured duration; automated participant metadata is not a complete attendance roll |
 | Reply dated 13 November; outgoing send date unestablished | Questions/answers and supporting materials | Amount-column meaning, shipment/record relationships, charge-code list, currency/tax and desired analysis; client supplied worked examples and an accessorial list | [Recorded client questions/answers](../../../QUESTIONS_FOR_JAKE.md). This row is based on the existing correspondence summary, not reconstructed from the November meeting |
 | Midterm report received by 29 November; original send date unestablished | Progress report delivery | The meeting referred to the midterm report already received/viewed and the client's earlier worked examples | Transcript 01:45–02:08. This closes the question of whether the report reached the client by the meeting, but not the precise transmission date/method |
 | Before 29 November; invitation date unestablished | Check-in arrangements | The actual meeting record establishes a progress check-in took place. A missing-link issue was mentioned at the opening | The transcript does not substantiate the older log's tentative 24 November invitation date, initiator or exact invitation channel |
@@ -13,6 +13,6 @@ Updated 2 December 2026 from the existing project records and the privately supp
 
 ## Remaining factual confirmations
 
-The meeting's scope, feedback and follow-up are now recorded. Details not established by the provided material remain: kickoff date/attendees, original question/report/invitation send dates, full November attendance, and final presentation/delivery outcomes once they occur. They are historical metadata gaps, not new model-validation tasks.
+The meeting's scope, feedback and follow-up are now recorded. Details not established by the provided material remain: complete kickoff attendance and actual duration, original question/report/invitation send dates, full November attendance, and final presentation/delivery outcomes once they occur. They are historical metadata gaps, not new model-validation tasks.
 
 The important operational confirmations are separate: tax-display resolution, rule/word-table answers, export completeness, client access/receipt, public-identity/example permission and ongoing operation ownership. See the [client handoff](client_handoff.md). The 29 November meeting does not retrospectively satisfy the earlier TP2 progress-meeting deadline. Status files checked, no change.
