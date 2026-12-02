@@ -5,6 +5,10 @@
 Everything still open for the board, the final report and the client handoff. Owner = the project owner, Zizhang.
 Questions about any item go to him. Item codes in brackets are the project's own checklist codes.
 
+## Subsequent client-record update — 2 December
+
+The [completed 29 November minutes](../../client/meeting_2026-11-29/minutes.md), [contact log](../../reports/final/client_contact_log.md), [TP2 response](../../reports/final/tp2_response.md) and [client handoff](../../reports/final/client_handoff.md) now document the supplied transcript. Client direction on parse/audit/export is recorded. A tax-label/display concern is an open technical follow-up. Individual A/B/C answers, operational export completeness, the full 63-word table, identity/logo permission and final acceptance are not established by that transcript. The historical entries below are not evidence that those confirmations have occurred.
+
 ## A. Before the board can be printed
 
 | # | Item | Why it matters | Who | Blocks |

@@ -1,5 +1,7 @@
 # Team 16 / PPG check-in, Sunday 29 November 2026 (afternoon)
 
+> Historical preparation agenda. The completed [meeting minutes](minutes.md) record what was actually discussed; the older behaviours and answer tables below are not current settings or recorded client answers.
+
 **Every question below is optional. Anything you cannot answer, we handle with the default written next to it.**
 
 ## Agenda (30 minutes)

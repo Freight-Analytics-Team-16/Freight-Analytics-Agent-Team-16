@@ -421,9 +421,13 @@ Add a dependency with `uv add <package>`.
 
 - The held-out validation record and [technical-requirements evidence map](docs/reports/final/technical_requirements.md) are integrated. Present the earlier in-sample guardrail comparison with its limits; the planned final per-guardrail ablation has no completed result linked here.
 - Finalize the tri-fold poster with verified results, the paper discussion and consistent references; rehearse the code/app demo and Q&A, with an offline/recorded backup.
-- Record the client's confirmed business-rule answers and scope decisions in the handoff materials. The second progress meeting was prepared by Zizhang and held on 29 November; the earlier TP2 meeting requirement was not met on time. Zhaohan shared a transcript for team reference.
+- The [29 November client meeting](docs/client/meeting_2026-11-29/minutes.md) is recorded: the client valued shipment-level parse/audit/export and raised a tax-display concern. Verify that issue and obtain any outstanding rule/word-table answers; broad positive feedback is not detailed business-rule approval. The later meeting does not retroactively meet the earlier TP2 deadline.
 - For longer-term use, agree on hosting ownership, access control, retention/backups and API-budget ownership. Evaluate cross-batch history only if exports cannot be made complete; the current import workflow assumes complete batches.
 - Investigate remaining interpretation errors and experimental local/hybrid models using development data and future independent evaluation, without tuning to the reported final test results.
+
+## Client feedback and handoff
+
+The [29 November meeting minutes](docs/client/meeting_2026-11-29/minutes.md) record client-supported scope and the specific tax-display follow-up, with timestamped evidence from a privately retained transcript. The [client handoff](docs/reports/final/client_handoff.md) lists the source/demo/evaluation package, operating prerequisites and outstanding acceptance decisions. The [contact log](docs/reports/final/client_contact_log.md) records the meeting and the planned final session. The transcript does not contain individual A/B/C rule sign-off, approval of all 63 category wordings, or permission to publish client identity/examples.
 
 ## Project reports and history
 
@@ -432,7 +436,7 @@ Add a dependency with `uv add <package>`.
 - [Progress update](PROGRESS_UPDATE.md) and [midterm report](docs/reports/midterm_report.md): development history and earlier results, not final held-out accuracy.
 - [Case-study memo](docs/reports/case_study_memo.md): one mock explanation through the workflow.
 - [Generated status board](STATUS.md) and [workflow](WORKFLOW.md): existing technical documentation. The [GitHub Kanban](https://github.com/users/Lavender123-gif/projects/2) is the team-facing TP1–TP3 task overview.
-- [Client questions](QUESTIONS_FOR_JAKE.md), [contact-log draft](docs/reports/final/client_contact_log.md), [scope/next-steps analysis](docs/reports/final/scope_and_next_steps.md) and [hybrid-model note](docs/reports/final/hybrid_next_step.md): supporting work, with their own stated limitations and pending items.
+- [Client questions](QUESTIONS_FOR_JAKE.md), [contact log](docs/reports/final/client_contact_log.md), [scope/next-steps analysis](docs/reports/final/scope_and_next_steps.md) and [hybrid-model note](docs/reports/final/hybrid_next_step.md): supporting work, with their own stated limitations and pending items.
 - Base v1 (16 November) was the midterm checkpoint; the 29 November base plus CSV/demo/rule-sheet additions were integrated through [PR #19](https://github.com/Freight-Analytics-Team-16/Freight-Analytics-Agent-Team-16/pull/19). Ron's earlier Railway/Streamlit prototype remains a separate historical implementation.
 
 ## References

@@ -9,6 +9,8 @@ deviation is reported next to the result, with the reason; the text here stays a
 Scope: the system reads carrier explanations into line items and decides which ones a person should look at. It never
 decides whether a charge should be paid, and nothing below measures that.
 
+> Meeting-evidence clarification (documentation only, 2 December): the planned references below to obtaining client answers are not proof that individual A/B/C answers were recorded on 29 November. The [completed minutes](../client/meeting_2026-11-29/minutes.md) record the demonstrated scope and distinguish it from unconfirmed operational rules. Current/frozen switch values are configuration facts; no rules, metrics, assets or results were changed for this clarification.
+
 ## 1. Order of steps
 
 Each step starts only after the previous one is finished. The project owner runs every step that touches the test

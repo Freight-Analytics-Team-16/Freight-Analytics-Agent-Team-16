@@ -45,9 +45,9 @@ The [overview](https://docs.google.com/document/d/1NLE4GuqujXkItbpAHb54wDboxmj2M
 | 1 — before relying on a live agent demo | Configure the presenter's model key and an agreed budget, then run a small new synthetic Excel batch through browser upload → validation → confirmation → model processing → review → save → export | Record success/failure and the exact demo setup; include a malformed/missing-column input check. Do not use held-out test records or retune against them. If inference will not be available, agree a presentation path with the TA rather than imply stored readings are live agent execution | Presenter and core-system maintainer |
 | 2 — in parallel | Select and rehearse one short runnable code demo and the app walkthrough; assign speaking/Q&A responsibilities to all members | Code and app run live, the agent/tool/check distinction is explainable, paper and results limitations can be explained. Confirm poster-session logistics/laptop arrangements; prepare an offline fallback | Whole team |
 | 3 — before the deadline | Prepare and submit the four links plus current app login in Canvas | One team submission, receipt verified, teacher/TA access checked. Keep temporary hosting available for the expected review period; a link that stops when the Mac sleeps is not continuous hosting | One agreed submitter |
-| 4 — before presenting business rules as confirmed | Complete the client-contact/29 November meeting record and distinguish confirmed answers from defaults; seek client confirmation of the 63-word category table where outstanding | Meeting date/attendees/outcomes and actual answers have sources; unconfirmed meanings remain labelled as such and routed for review | Meeting participants / client liaison |
+| 4 — before presenting business rules as confirmed | Meeting record/contact log now completed from the supplied transcript; follow up the tax-display issue and seek outstanding rule, export-completeness and 63-word confirmations | [Minutes](../../client/meeting_2026-11-29/minutes.md) separate actual client feedback from team settings; no detailed rule sign-off is inferred | Meeting participants / client liaison |
 | 5 — before public dissemination / client handoff | Close historical-data cleanup and confirm permission for public client identity/logo/examples | Old archive branch is absent, but support has not confirmed cached-history/object cleanup. Ticket remains open with no support reply observed. Do not equate branch absence with full historical removal; permissions are not verified by this audit | Repository admin / client liaison |
-| 6 — final documentation cleanup | Reconcile the historical handoff list, client-contact draft and TP2-response draft with completed work; verify team bios and borrowed-code citations | Readers are directed to current status, not obsolete claims that validation/UI merge are pending. Preserve unknown facts instead of inventing meeting answers | Documentation owner / team |
+| 6 — final documentation cleanup | Client contact log, TP2 response and consolidated handoff now reconciled with the transcript; team bio/citation review remains | Use the linked current records; unestablished attendee/contact details are explicitly labelled | Documentation owner / team |
 | 7 — final board maintenance | Update real task status and evidence links in Kanban | Held-out validation can move from In Progress to Done with its report; handoff/presentation/submission stay open until actually complete. Preserve real history/dates; do not backdate work | Board owner |
 | 8 — existing cleanup obligation, separate from model results | Resolve the tracked development budget ledger item A6 | The ledger is still tracked and runtime/tests refer to it. Moving it requires a coordinated code/test change while preserving budget protection, not deleting a file blindly | Core-system maintainer / repo admin |
 
@@ -60,7 +60,7 @@ The [old list](../../presentation/board/HANDOFF_OPEN_ITEMS.md) is a 1 December s
 | Earlier item | Current assessment |
 |---|---|
 | A1 presentation date/format | Canvas confirms 3 December as the poster-session day and the 5 pm submission deadline. Exact event slot/venue/laptop arrangement was not established from the pages checked |
-| A2 client name/logo/examples | Permission not verified here; remains a confirmation item |
+| A2 client name/logo/examples | Not addressed in the supplied November transcript; remains a confirmation item |
 | A3 demo/screenshot database | A separate synthetic run was used and preserved; screenshots should use synthetic content |
 | A4 final per-guardrail ablation | No final result found. The 10 November with/without comparison already supplies evidence for the course comparison requirement, with in-sample limitations and a missed injection threshold; a new full ablation is an extension, not an automatically mandatory rerun |
 | A5 raw-data archive branch | No current remote archive branch listed. Support cleanup remains open; do not mark complete |
@@ -69,7 +69,11 @@ The [old list](../../presentation/board/HANDOFF_OPEN_ITEMS.md) is a 1 December s
 | B4 local-model section | Local/hybrid tested setups and results are in the final validation report; no need to invent a missing standalone L1b report path |
 | B5 technical-requirements placeholders | Replaced by the source-based evidence map, with limitations stated |
 | C1 example library; C2 local-address configuration | Still product-handoff improvements. Synthetic fallback exists and is recorded by the code; it does not yet meet every owner-requested delivery condition. These changes are not necessary to demonstrate the existing cloud prototype |
-| C3 category-word confirmation | Remains a client-definition task; code-table-aligned results are not client approval |
+| C3 category-word confirmation | The supplied transcript does not approve the 63-word table. Remains a client-definition task; aligned results are not client approval |
+
+## Client-record update from the supplied transcript
+
+The [completed minutes](../../client/meeting_2026-11-29/minutes.md), [contact log](client_contact_log.md), [TP2 response](tp2_response.md) and [client handoff](client_handoff.md) now supersede the earlier blank client-record placeholders. The client supported the parse-table/shipment-review/export direction and raised a tax association/display concern, whose resolution is not documented. The transcript does not supply all attendee names, individual A/B/C answers, complete-export confirmation, full word-table approval, public-identity permission or final acceptance. Those facts have not been invented.
 
 ## Self-check of the work performed in this session
 

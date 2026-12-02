@@ -1,5 +1,7 @@
 # Scope, cross-batch history and next steps (draft for the final report)
 
+> Historical scope draft. For subsequent client feedback, implementation status and outstanding decisions, use the [client handoff](client_handoff.md) and [29 November meeting minutes](../../client/meeting_2026-11-29/minutes.md).
+
 Status: draft, task 36 (2026-11-28). Counts only: no shipment number, order number, carrier code or carrier text
 appears here. Sources are named for every point; "status page" is the project's status page (kept locally), cited
 by item.
@@ -100,7 +102,7 @@ Only what earlier reports and the status page already record; no new analysis.
 | # | Point | Source |
 |---|---|---|
 | 1 | The one-time run on the held-out test split, with external annotation and one round of adjudication, is still to be done; the method was fixed before the run | `docs/eval/final_check_method.md`; `docs/eval/test_day_runbook.md`; status page V4 |
-| 2 | The client's answers to three rule questions (a later claim for the same charge; a BALANCE DUE 3 to 7 percent above an earlier amount; claims spread over several exports) set three switches before the freeze | `QUESTIONS_FOR_JAKE.md`; `docs/client/meeting_2026-11-29/agenda_and_rule_questions.md` |
+| 2 | Current switches retain related claims and route ambiguity for review. The 29 November transcript supports the prototype direction but does not record individual A/B/C answers or prove real exports are complete | [Meeting question reconciliation](../../client/meeting_2026-11-29/minutes.md#4-reconciliation-of-the-planned-abc-questions); `config/rules.yaml` |
 | 3 | The numbers so far are in-sample: the development data was seen while building, and the mock is synthetic | `PROGRESS_UPDATE.md`, Limitations; `docs/reports/midterm_report.md`, Limits |
 | 4 | About 59 percent of development rows come from one carrier and one charge type, so overall numbers mostly describe that carrier | same |
 | 5 | A single misread amount is caught only when the model reports a doubt or a code check catches it | `docs/reports/midterm_report.md`, Limits |
