@@ -67,6 +67,12 @@ ITEM.ARITH.QTY_RATE_NO_RESULT:
 ITEM.CODE.OTHER:
   when: The model chose the code OTHER because the charge is not in the charge-code table.
   look: Confirm the charge name. Also a candidate for adding to the code table.
+ITEM.CODE.MAPPING_UNCONFIRMED:
+  when: "Task 53 rule R-a (post-test fix, switch category_review.unconfirmed_mapping): a counted amount carries a charge code whose match in the client's charge list is not confirmed (approximate, one of several entries, an extension, or not placed). OTHER and codes whose meaning is pending confirmation are left out."
+  look: Check that the amount is this charge and not another named charge. The flag changes no reading, amount or category.
+ITEM.CODE.OUTSIDE_EXAMPLES:
+  when: "Task 53 rule R-b (post-test fix, switch category_review.outside_examples): the charge name the reading cites for a counted amount contains none of the example wordings of the code it was filed under, or no charge name is cited. OTHER and codes whose meaning is pending confirmation are left out. The example wordings never choose or change a code."
+  look: Check that the wording really is this charge; if it is another named charge, file it under that one. The flag changes no reading, amount or category.
 ITEM.CODE.PENDING_MEANING:
   when: The charge belongs to a family whose meaning has not been confirmed with the client (for example "purchased transportation surcharge").
   look: The reading only says that the carrier charged this item. It does not explain what it is.

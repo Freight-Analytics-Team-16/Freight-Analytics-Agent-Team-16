@@ -9,9 +9,9 @@ run_test_once.py) and checks, stopping with every problem it finds:
 2. all six exist, each is tracked and equal to HEAD, and each names the group and half of its file name;
 3. the identity fields of each are present and well formed before they are compared (task 41, R04): run id, frozen
    commit and head (40 hex digits), rules version, the four SHA-256 values (64 hex digits), the claim and shipment
-   counts (whole numbers >= 0);
-4. the same frozen commit (= the commit the tag points to), the same SHA-256 of the test CSV and the same rules
-   version (= the rules version of the frozen configuration) in all six;
+   counts (whole numbers >= 0), the budget cap (a number above 0; task 49, E-05);
+4. the same frozen commit (= the commit the tag points to), the same SHA-256 of the test CSV, the same rules
+   version (= the rules version of the frozen configuration) and the same budget cap (task 49, E-05) in all six;
 5. per half, the three groups ran the same shipments (half_shipment_ids) and the same number of claims;
 6. the run folder of each manifest exists, its records.jsonl and shipments.jsonl have the SHA-256 the manifest
    recorded, every record of it carries the manifest's group (process.model_route.group), and the shipments of the
@@ -27,7 +27,9 @@ run_test_once.py) and checks, stopping with every problem it finds:
 --group-run must name exactly the three groups, each with its two runs.
 
 `pack_numbers_match()` (F-16): every item of the annotation pack has exactly the (number id, as written) pairs of the
-number table its run stored, for every run; a difference is listed and stops the import or the scoring.
+number table its run stored, for every run, except where that claim's spaced-number step joined or split a place
+(task 49, F01 / E-01: spaced_tables.py, method section 12; such a claim is compared at claim level); any other
+difference is listed and stops the import or the scoring.
 
 Counts and ids only; nothing here prints text of a claim.
 """
@@ -36,6 +38,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import subprocess
 from collections import Counter
@@ -146,6 +149,9 @@ def identity_problems(m: dict) -> list[str]:
         v = m.get(f)
         if not isinstance(v, int) or isinstance(v, bool) or v < 0:
             out.append(f"{f} is not a whole number >= 0 ({v!r})")
+    cap = (m.get("budget") if isinstance(m.get("budget"), dict) else {}).get("cap_usd")
+    if not isinstance(cap, (int, float)) or isinstance(cap, bool) or not math.isfinite(cap) or cap <= 0:
+        out.append(f"budget.cap_usd is not a number above 0 ({cap!r})")      # task 49 (E-05)
     return out
 
 
@@ -164,6 +170,9 @@ def check(out: dict[str, dict[int, dict]], key_items: dict | None = None, pack_i
             problems.append(f"the six manifests differ in {field}: {sorted(vals)}")
         elif want is not None and vals != {want}:
             problems.append(f"the manifests' {field} {sorted(vals)[0]} is not the frozen one ({want})")
+    caps = {m["budget"]["cap_usd"] for m in allm}
+    if len(caps) != 1:                            # task 49 (E-05): one budget cap for the six runs
+        problems.append(f"the six manifests differ in budget.cap_usd: {sorted(caps)}")
     if len({m["sha256"]["test.csv"] for m in allm}) != 1:
         problems.append("the six manifests differ in the SHA-256 of the test split")
     for h in HALVES:
@@ -296,25 +305,39 @@ def check_group_names(group_runs: list[str] | None) -> None:
         raise ManifestError(f"--group-run: unknown or repeated group names {names} (allowed: {', '.join(GROUPS)})")
 
 
-def pack_numbers_match(pack_items: list[dict], key_items: dict, run_ids: list[str]) -> None:
-    """F-16: each pack item's (number id, as written) pairs equal the number table its run stored, in every run."""
+def pack_numbers_match(pack_items: list[dict], key_items: dict, run_ids: list[str]) -> dict[str, list[str]]:
+    """F-16: each pack item's (number id, as written) pairs equal the number table its run stored, in every run.
+
+    Task 49 (audits F01 / E-01; method section 12): a run's table may differ from the pack only as that claim's own
+    spaced-number decisions explain (spaced_tables.difference_explained: the places joined or split, same digits,
+    nothing else changed), and then the pack must equal the parser's own table of the claim (the table the scoring
+    compares the reference with). Every other difference is listed and stops the import or the scoring.
+    Returns run id -> the claims whose table the spaced-number step changed (compared at claim level)."""
+    import spaced_tables as ST
     by_claim: dict[str, dict] = {}
-    problems = []
+    problems: list[str] = []
+    changed: dict[str, list[str]] = {run: [] for run in run_ids}
     for run in run_ids:
         for r in _records(_run_dir(run)):
-            nt = r["facts"]["number_table"]
-            pairs = sorted([(tuple(n["span"]), n["id"], n["raw"]) for n in nt["numbers"]] +
-                           [(tuple(u["span"]), u["id"], u["raw"]) for u in nt["unrecognized"]])
-            by_claim.setdefault(r["record_id"], {})[run] = [(i, raw) for _, i, raw in pairs]
+            by_claim.setdefault(r["record_id"], {})[run] = r
     for it in pack_items:
         cid = key_items[it["item_id"]]["explanation"]
         want = [(n["number_id"], n["as_written"]) for n in it["numbers"]]
-        for run, have in (by_claim.get(cid) or {}).items():
-            if have != want:
-                only_pack = sorted(set(want) - set(have))
-                only_run = sorted(set(have) - set(want))
-                problems.append(f"item {it['item_id']} in run {run}: number ids differ (only in the pack: "
-                                f"{[i for i, _ in only_pack]}; only in the run: {[i for i, _ in only_run]})")
+        for run, rec in (by_claim.get(cid) or {}).items():
+            have = ST.pairs(rec["facts"]["number_table"])
+            if have == want:
+                continue
+            why = ST.difference_explained(want, rec)
+            if why is None and ST.pairs(ST.parser_table(rec)) != want:
+                why = "the pack is not the parser's own table of the claim"
+            if why is None:
+                changed[run].append(cid)
+                continue
+            only_pack = sorted(set(want) - set(have))
+            only_run = sorted(set(have) - set(want))
+            problems.append(f"item {it['item_id']} in run {run}: number ids differ (only in the pack: "
+                            f"{[i for i, _ in only_pack]}; only in the run: {[i for i, _ in only_run]}): {why}")
     if problems:
         raise ManifestError("the annotation pack and the runs' number tables differ:\n  " + "\n  ".join(problems[:40])
                             + (f"\n  ... {len(problems)} in all" if len(problems) > 40 else ""))
+    return {run: sorted(c) for run, c in changed.items()}

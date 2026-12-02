@@ -28,7 +28,9 @@ import os  # noqa: E402
 
 # Task 10 raised the cumulative cap to 110 (leg 1 included). Task 14 stopped all development model calls at 105 and kept
 # the last 5 for the final test-set run. Task 19 (user, 2026-11-15: "raise the budget cap to 145 dollars, I agree", translated): cap 145, development
-# stop line 140; the owner sets FL_BUDGET_CAP_USD=145 for the final test-set run (V4).
+# stop line 140. Task 49 (owner, 2026-11-30: the test-set validation spends at most $50): the owner sets
+# FL_BUDGET_CAP_USD=180 for each of the six test-set runs (V4; the tracked ledger's $131.18 + $50, less the readiness
+# trials booked apart); run_test_once.py refuses to run without it. The default below is the development stop line.
 CAP_USD = float(os.environ.get("FL_BUDGET_CAP_USD", "140.0"))
 
 # USD per million tokens. Source: claude-api skill model table (cached 2026-11-03); cache write 5m = 1.25x input,
@@ -124,8 +126,10 @@ def spent_usd() -> float:
     return round(sum(e["cost_usd"] for e in read_ledger()), 6)
 
 
-def check_estimate(estimate_usd: float, cap: float = CAP_USD) -> tuple[bool, str]:
-    """Return (allowed, message). Not allowed when spent + estimate exceeds the cap."""
+def check_estimate(estimate_usd: float, cap: float | None = None) -> tuple[bool, str]:
+    """Return (allowed, message). Not allowed when spent + estimate exceeds the cap (CAP_USD unless given; task 49:
+    read when called, so a test can fix it)."""
+    cap = CAP_USD if cap is None else cap
     spent = spent_usd()
     ok = spent + estimate_usd <= cap
     return ok, f"spent ${spent:.4f} + estimate ${estimate_usd:.4f} = ${spent + estimate_usd:.4f} vs cap ${cap:.2f}"
@@ -183,10 +187,11 @@ def _read_res() -> dict:
     return json.loads(RESERVATIONS.read_text()) if RESERVATIONS.exists() else {}
 
 
-def reserve(run_id: str, estimate_usd: float, cap: float = CAP_USD) -> tuple[bool, str]:
-    """Check spent + every in-flight reservation + this estimate against the cap, and reserve atomically
-    (audit M6: two runs started together each saw the same 'spent' and ignored the other's estimate). A negative or
-    non-finite estimate is an error (task 38, A09)."""
+def reserve(run_id: str, estimate_usd: float, cap: float | None = None) -> tuple[bool, str]:
+    """Check spent + every in-flight reservation + this estimate against the cap (CAP_USD unless given), and reserve
+    atomically (audit M6: two runs started together each saw the same 'spent' and ignored the other's estimate). A
+    negative or non-finite estimate is an error (task 38, A09)."""
+    cap = CAP_USD if cap is None else cap
     estimate_usd = check_estimate_value(estimate_usd)
 
     def do():

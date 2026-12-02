@@ -1,0 +1,82 @@
+{
+ "method": "docs/eval/final_check_method.md",
+ "tag": "final-frozen",
+ "frozen_commit": "88bef283e8a989066fae36b822704cf0329aa014",
+ "head": "9b8bef3b2763a0cb4daadab4fe93ca9cf763a4c6",
+ "group": "sonnet",
+ "half": 2,
+ "started_at": "2026-12-01T15:44:32+00:00",
+ "finished_at": "2026-12-01T15:48:14+00:00",
+ "run_id": "20261201-104432-finalTest2Sonnet-2c45",
+ "n_records": 203,
+ "n_claims": 189,
+ "n_shipments": 168,
+ "cost_usd": 2.331327,
+ "est_usd_per_claim": 0.03,
+ "est_argument": 0.03,
+ "workers": 6,
+ "budget": {
+  "ledger": "data/interim/autorun/budget_ledger_final.jsonl",
+  "tracked_ledger": "docs/autorun/budget_ledger.jsonl",
+  "spent_before_usd": 133.403628,
+  "cap_usd": 180.0,
+  "reserved_usd": 5.67,
+  "cost_usd": 2.331327,
+  "stop": {
+   "rule": "cumulative cap (task 41)",
+   "room_usd": 46.596372,
+   "measured_usd": 2.331327,
+   "largest_call_usd": 0.020424,
+   "in_flight": 6,
+   "reached": false,
+   "calls_stopped": 0,
+   "claims_stopped": []
+  }
+ },
+ "claims_with_no_reading": 2,
+ "no_reading_by_code": {
+  "REC.TEXT.EMPTY": 2
+ },
+ "claims_with_screening_failed": 0,
+ "claims_stopped_by_budget": 0,
+ "claims_stopped_by_budget_before_any_call": 0,
+ "claims_stopped_by_budget_part_way": 0,
+ "claims_by_review_type": {
+  "INCONSISTENT": 1,
+  "MISSING": 7,
+  "MODEL_UNSURE": 16,
+  "NO_READING": 2,
+  "TWO_READINGS": 1
+ },
+ "earlier_attempts": [],
+ "first_model": "claude-sonnet-5-5",
+ "local_digest": null,
+ "ollama_version": null,
+ "sonnet_base_url": "https://api.anthropic.com",
+ "models_returned": [
+  "claude-sonnet-5-5"
+ ],
+ "sent_to_sonnet": null,
+ "sent_to_sonnet_because": null,
+ "n_claims_in_half": 189,
+ "frozen_assets": {
+  "examples_source": "dev_redacted",
+  "examples_sha256": "18cda8051b32c0570c0550ef115548adebd97a4a0c53c77b15d36d1037c4ab1a",
+  "skill_folder_sha256": "33d1ccfb7169f42a7352b03856543248f1865cf103f4aed964403a3076d390b2",
+  "system_prompt_sha256": "6c80d6334355d065294c08f25e4d6b022eae3f3e4951d3563da132e7a371a911"
+ },
+ "sha256": {
+  "records.jsonl": "f79d3d6b8517d0e181aab1014f129a464bef1e8832dbfecdd94d0ff6ea9d55b4",
+  "shipments.jsonl": "2e05047ce280426425c8fcfe2d0ff81c42c4212fa3088c64ba5646e75047142c",
+  "test.csv": "724510eb587693a07490cb68d5732c6c52751f1027ff7320238ddd2c2bc02a49",
+  "half_shipment_ids": "59b3ab9dc5641e03707d019efa5fe43b479a769ed3d79884ca9c53aa3dc92935"
+ },
+ "rules_version": "rules-v1.11-2026-11-29",
+ "csv_export": {
+  "ok": true,
+  "files": [
+   "export_facts.csv",
+   "export_review.csv"
+  ]
+ }
+}

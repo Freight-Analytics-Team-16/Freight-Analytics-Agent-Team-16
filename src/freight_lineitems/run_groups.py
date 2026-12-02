@@ -10,7 +10,10 @@
 - `hybrid`: the local model reads every claim first. A claim whose result carries a flag of review type MODEL_UNSURE
   ("Model unsure") or NO_READING ("No reading": format failure, server error, timeout, no submission) is read again
   by Sonnet, with exactly the input of the `sonnet` group (same prepared record, system prompt, examples, screening
-  call); Sonnet's whole result replaces the local one. Every other claim keeps the local reading.
+  call); Sonnet's whole result replaces the local one. Task 49 (owner and Claude, 2026-11-30; audit E-07): so is a
+  claim whose places of digits separated by spaces the local model left undecided or did not classify
+  (NUM.SPACE.UNDECIDED, NUM.SPACE.NOT_CLASSIFIED, review type "Two readings"): the local model was not sure there
+  either. The other flags of the spaced-number step do not send a claim on. Every other claim keeps the local reading.
 
 Every claim of a group run records where its final reading came from (`process.model_route`): the group, the model
 that produced the final reading, whether it was sent on to Sonnet and why (the review types and codes), and for a
@@ -31,6 +34,8 @@ LOCAL_MODEL = "gemma4:e2b-it-q4_K_M"            # task L5: best local model by t
 # (think, temperature, num_ctx, parallel) and the digest come from the model's entry in config/local_models.yaml.
 LOCAL_SETTINGS = {"url": DEFAULT_URL, "seed": 7, "timeout_s": 900.0, "output": "schema"}
 ESCALATE_TYPES = ("MODEL_UNSURE", "NO_READING")  # review types that send a hybrid claim on to Sonnet
+# task 49 (E-07): the two codes of the spaced-number step (task 43) that also send it on (review type TWO_READINGS)
+ESCALATE_CODES = ("NUM.SPACE.NOT_CLASSIFIED", "NUM.SPACE.UNDECIDED")
 
 
 class GroupError(ValueError):
@@ -127,9 +132,10 @@ def readers(group: str, workers: int, make_local=None, make_sonnet=None) -> tupl
 
 
 def escalation_reasons(result: dict) -> list[str]:
-    """`<review type>:<code>` of every flag of a claim's result that sends a hybrid claim on to Sonnet (sorted)."""
+    """`<review type>:<code>` of every flag of a claim's result that sends a hybrid claim on to Sonnet (sorted): a flag
+    of review type MODEL_UNSURE or NO_READING, or one of ESCALATE_CODES (task 49)."""
     return sorted({f"{f['review_type']}:{f['code']}" for f in result["judgment"]["flags"]
-                   if f.get("review_type") in ESCALATE_TYPES})
+                   if f.get("review_type") in ESCALATE_TYPES or f.get("code") in ESCALATE_CODES})
 
 
 def first_reading_summary(result: dict) -> dict:

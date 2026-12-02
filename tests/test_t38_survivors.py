@@ -42,6 +42,7 @@ def test_m34_the_local_server_is_checked_before_the_test_split_is_read(monkeypat
     import final_check as F
     monkeypatch.setattr(R, "refusals", lambda *a: [])
     monkeypatch.setattr(F, "load_split", lambda *a: pytest.fail("the test split was read before the local check"))
+    monkeypatch.setenv("FL_BUDGET_CAP_USD", "180")     # task 49: the runbook sets it (step 0)
 
     def down():
         raise LocalPreflightError("synthetic: server unreachable")

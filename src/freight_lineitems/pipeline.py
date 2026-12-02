@@ -364,27 +364,42 @@ def write_outputs(out_dir, run_id: str, run_name: str, records: list[InputRecord
         shipment_table.write(ships, out_dir)
     files()                                       # the files first: they exist even if the database write fails
     con = db.connect(out_dir / "run.sqlite")
-    failed = db.write_run(con, run_id, run_name, records, results, model_settings, RULES)
-    if failed:
-        by_id = {r["record_id"]: r for r in results}
-        for x in failed:
-            r = by_id[x["record_id"]]
-            diags = [Diagnostic(**d) for d in r["judgment"].get("diagnostics") or []] + [db.write_failure_diag(x["error"])]
-            fl = flags_from(diags)
-            r["judgment"] |= {"flags": fl, **recommend(fl), "diagnostics": [d.model_dump() for d in diags]}
-            r["facts"]["parse_status"] = "WRITE_FAILED"     # as stored: no usable reading, the shipment is incomplete
-        ships[:] = shipments_of(results, prior_history=prior_history, relation_suggestions=relation_suggestions)
-        ledger.annotate_results(results, ships)
-        files()
-    db.write_shipments(con, run_id, ships)
-    facts, review = db.export_facts(con, run_id), db.export_review(con, run_id)
-    (out_dir / "export_facts.json").write_text(json.dumps(facts, indent=1, default=str))
-    (out_dir / "export_review.json").write_text(json.dumps(review, indent=1, default=str, ensure_ascii=False))
-    from freight_lineitems.export_csv import write_run_csvs
-    write_run_csvs(out_dir, facts, review)          # same content as the two JSON files, flat, for Excel
-    counts = count_check(records, db.stored_counts(con, run_id), failed)
-    con.close()
+    try:                                          # task 49 (F02): the connection is closed whatever happens
+        failed = db.write_run(con, run_id, run_name, records, results, model_settings, RULES)
+        if failed:
+            by_id = {r["record_id"]: r for r in results}
+            for x in failed:
+                r = by_id[x["record_id"]]
+                diags = [Diagnostic(**d) for d in r["judgment"].get("diagnostics") or []] + [db.write_failure_diag(x["error"])]
+                fl = flags_from(diags)
+                r["judgment"] |= {"flags": fl, **recommend(fl), "diagnostics": [d.model_dump() for d in diags]}
+                r["facts"]["parse_status"] = "WRITE_FAILED"     # as stored: no usable reading, the shipment is incomplete
+            ships[:] = shipments_of(results, prior_history=prior_history, relation_suggestions=relation_suggestions)
+            ledger.annotate_results(results, ships)
+            files()
+        db.write_shipments(con, run_id, ships)
+        facts, review = db.export_facts(con, run_id), db.export_review(con, run_id)
+        (out_dir / "export_facts.json").write_text(json.dumps(facts, indent=1, default=str))
+        (out_dir / "export_review.json").write_text(json.dumps(review, indent=1, default=str, ensure_ascii=False))
+        counts = count_check(records, db.stored_counts(con, run_id), failed)
+    finally:
+        con.close()
+    counts["csv_export"] = write_csvs(out_dir, facts, review)
     return counts
+
+
+def write_csvs(out_dir, facts: list[dict], review: list[dict]) -> dict:
+    """Task 49 (audits F02 / E-04): the two CSV files, derived from the JSON exports, for Excel. They are not needed by
+    anything else of the run, so a failure here is recorded (returned; run_batch puts it in run_info.json and the
+    test-split manifest copies it) and does not fail the run. Rebuild them later without a model call:
+    `uv run python -m freight_lineitems.export_csv <run folder>`."""
+    from freight_lineitems import export_csv
+    try:
+        paths = export_csv.write_run_csvs(out_dir, facts, review)
+        return {"ok": True, "files": [p.name for p in paths]}
+    except Exception as e:  # noqa: BLE001 - a derived file never fails a run whose readings are stored
+        return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:300]}",
+                "rebuild": f"uv run python -m freight_lineitems.export_csv {out_dir}"}
 
 
 def count_check(records: list[InputRecord], stored: dict, failed: list[dict] | None = None) -> dict:
@@ -674,8 +689,10 @@ def run_batch(records: list[InputRecord], run_name: str, estimate_per_record: fl
     results, ships = finish_batch(records, results, prior_history=prior_history, relation_suggestions=relation_suggestions)
     counts = write_outputs(out_dir, run_id, run_name, records, results, ships, kw, prior_history=prior_history,
                            relation_suggestions=relation_suggestions)
+    csv_export = counts.pop("csv_export", None)    # task 49 (F02): recorded, never fails the run
     (out_dir / "run_info.json").write_text(json.dumps({"run_id": run_id, "n_records": len(records), "n_explanations": len(all_reps),
                                                        "n_shipments": len(ships), "ledger_entry": entry,
+                                                       "csv_export": csv_export,
                                                        "run_record": run_record(kw), "versions": versions(),
                                                        "model_settings": kw, "counts": counts,
                                                        **({"group": group_facts} if group_facts else {}),

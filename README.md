@@ -2,9 +2,9 @@
 
 An agent-assisted review workflow for freight invoice adjustments: turn a carrier's explanation into structured charge lines, check the evidence and arithmetic, and help a person review the proposed shipment ledger.
 
-**Final project report draft. Final held-out validation is being completed by Zizhang Wang; the results section below is reserved for his report.**
+**Final project report draft. Held-out validation is complete and recorded in the [full validation report](docs/reports/final/validation_report.en.md). Presentation materials and integration checks remain in progress.**
 
-[Project Kanban](https://github.com/users/Lavender123-gif/projects/2) · [Live presentation link](https://gallery-hypnotize-bonanza.ngrok-free.dev) · [No-key demo](#try-the-review-screen-without-a-key-or-data) · [Final validation](#final-held-out-validation--pending)
+[Project Kanban](https://github.com/users/Lavender123-gif/projects/2) · [Live presentation link](https://gallery-hypnotize-bonanza.ngrok-free.dev) · [No-key demo](#try-the-review-screen-without-a-key-or-data) · [Final validation](#final-held-out-validation)
 
 ## Problem, client value and scope
 
@@ -80,36 +80,13 @@ Geng et al.'s **JSONSchemaBench (2025)** evaluates structured generation across 
 
 Source-number checks, evidence validation, deterministic totals and human review are our project-specific safeguards. The paper does not establish their effectiveness, and tool-argument validation/repair is distinct from token-level constrained decoding. [Paper discussion, poster paragraph and speaking notes](docs/reports/final/research_paper_jsonschemabench.md).
 
-## Final held-out validation — pending
+## Final held-out validation
 
-**Owner: Zizhang Wang. Results and conclusions are intentionally unfilled.** Complete this section from the final report after the frozen run and review, using the [pre-registered method, including its amendments](docs/eval/final_check_method.md), [guardrail ablation plan](docs/eval/guard_ablation_plan.md) and [final-check scripts](scratch/final/). Report the actual reference-construction method and any deviations. Do not copy development or synthetic-demo numbers into this table.
+The held-out evaluation is complete. Start with [validation report, section 1](docs/reports/final/validation_report.en.md#1-summary), then the [post-test label-alignment analysis](docs/eval/label_alignment.en.md) and [pre-registered method and dated amendments](docs/eval/final_check_method.md).
 
-<!-- FINAL_VALIDATION_START: Zizhang to complete from the final evaluation artifacts. -->
-| Run record | Final value |
-|---|---|
-| Frozen commit/tag, run ID and date | — |
-| Model, configuration and guardrail settings | — |
-| Test-set size, units and dataset fingerprint | — |
-| Reference annotations, human review and method deviations | — |
-| Aggregate final-report / manifest link | — |
+The tested system was local commit `88bef28`, rules v1.11, on 380 held-out claims. The pre-registered cloud-setup targets were not met. Subsequent analyses separate number-stage results from category-label instability; category results aligned to the frozen code table are conditional and are not independent evidence that the table is correct. Rules v1.12 is a post-validation fix and is not covered by the original independent test.
 
-| Final metric / finding | Result |
-|---|---|
-| Routing TP / FP / FN / TN | — |
-| Recall, positive count and 95% Wilson interval | — |
-| False omission rate (FOR) | — |
-| Precision | — |
-| Explanation counted-sum agreement | — |
-| Number-level money / claim / category agreement | — |
-| Shipment-total agreement, with roll-up dependence stated | — |
-| With-versus-without-guardrails comparison | — |
-| Error cases, reference limitations and hidden-error estimate | — |
-| Pre-stated target assessment and final conclusion | — |
-<!-- FINAL_VALIDATION_END -->
-
-The runbook pre-states recall ≥95% and FOR ≤2% as hard targets, and precision ≥60% as a soft target. These are **targets, not achieved results**. The final report must state denominators and uncertainty, especially for small positive groups, and distinguish development evidence from the held-out check. An external/model-assisted reference with limited human review is not assumed to be perfect ground truth.
-
-Software behavior has been checked separately: [software and synthetic UI verification, 30 November](docs/reports/final/validation_2026-11-30.md). It records passing checks, skips and environment limitations; it is not the final model-accuracy evaluation.
+Software behavior was checked separately in the [30 November software and synthetic UI report](docs/reports/final/validation_2026-11-30.md). That report is not a model-accuracy evaluation. The [presentation drafts and layout](docs/presentation/board/00_README.md) and [handoff checklist](docs/presentation/board/HANDOFF_OPEN_ITEMS.md) record the remaining presentation and delivery work.
 
 ## Requirements and installation
 
@@ -387,7 +364,7 @@ Add a dependency with `uv add <package>`.
 
 ## Next steps and handoff
 
-- Finish and record the frozen held-out validation and guardrail comparison, then fill the reserved results section.
+- Integrate the completed held-out validation record; finish the requirements cross-reference and explicitly distinguish the earlier in-sample guardrail comparison from any final ablation results.
 - Finalize the tri-fold poster with verified results, the paper discussion and consistent references; rehearse the code/app demo and Q&A, with an offline/recorded backup.
 - Record the client's confirmed business-rule answers and scope decisions in the handoff materials. The second progress meeting was prepared by Zizhang and held on 29 November; the earlier TP2 meeting requirement was not met on time. Zhaohan shared a transcript for team reference.
 - For longer-term use, agree on hosting ownership, access control, retention/backups and API-budget ownership. Evaluate cross-batch history only if exports cannot be made complete; the current import workflow assumes complete batches.

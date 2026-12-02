@@ -242,9 +242,14 @@ def side_from_dir(rd: Path, run: str) -> dict[str, dict]:
         import t19_eval as T19
         ex, ships, sent = T19.views(run)
         ship_types, page = {}, {}
+    import spaced_tables as ST
     out = {}
     for k, e in ex.items():
         view = M.model_view(e)
+        # task 49 (F01 / E-01, method section 12): the spaced-number step rebuilt this claim's table, so the reference
+        # (keyed by the pack's ids = the parser's own table) is compared at claim level, with the parser's table
+        changed = bool(e["facts"].get("spaced_numbers")) and ST.table_changed(e)
+        ptable = ST.parser_table(e) if changed else None
         sys_v = {}
         for _, nid, _raw in M.table_rows(e):
             m = (view or {}).get(nid)
@@ -264,7 +269,10 @@ def side_from_dir(rd: Path, run: str) -> dict[str, dict]:
                   "reading_model": ((e.get("process") or {}).get("model_route") or {}).get("reading_model"),
                   "stated_amount_due_id": (e["facts"].get("reading") or {}).get("stated_amount_due_id"),
                   # task 38: the page state (None for a run before task 30, which stored none)
-                  "parse_state": page.get(k)}
+                  "parse_state": page.get(k),
+                  # task 49: compared at claim level; the reference's rows are the parser's table
+                  "table_changed": changed, "parser_table": ptable,
+                  "ref_rows": M.table_rows({"facts": {"number_table": ptable}}) if changed else None}
     return out
 
 
@@ -385,12 +393,12 @@ def shipment_totals(references: dict[str, dict], side: dict, key: dict, fine: di
             excluded["not_every_claim_has_a_reference"] += 1
             missing_ref["whole_shipment" if not iids else "part_of_shipment"] += 1
             continue
-        if any(ref_sum(references[i], side[key[i]["explanation"]]["rows"]) is None for i in iids):
+        if any(ref_sum(references[i], reference_rows(side[key[i]["explanation"]])) is None for i in iids):
             excluded["reference_unclear"] += 1
             continue
         try:
-            res = [reading_from_reference(side[key[i]["explanation"]]["result"], references[i], (fine or {}).get(i))
-                   for i in iids]
+            res = [reading_from_reference(_result_for_reference(side[key[i]["explanation"]]), references[i],
+                                          (fine or {}).get(i)) for i in iids]
         except NotBuildable as e:
             excluded["reference_reading_not_buildable"] += 1
             examples.setdefault("reference_reading_not_buildable", []).append(str(e)[:120])
@@ -405,7 +413,22 @@ def shipment_totals(references: dict[str, dict], side: dict, key: dict, fine: di
                     "table only; charges compared at category level; not independent of the roll-up rules"}
 
 
+def _result_for_reference(e: dict) -> dict:
+    """The stored result whose number table the reference reading is built on: the run's, or for a claim whose table
+    the spaced-number step rebuilt, the same result with the parser's own table (task 49, method section 12)."""
+    if not e.get("table_changed"):
+        return e["result"]
+    r = e["result"]
+    return r | {"facts": r["facts"] | {"number_table": e["parser_table"]}}
+
+
 # --------------------------------------------------------------------------------------------------- comparison
+def reference_rows(e: dict) -> list:
+    """The number rows the reference's ids refer to: the run's table, or for a claim whose table the spaced-number
+    step rebuilt, the parser's own table (task 49, method section 12)."""
+    return e.get("ref_rows") or e["rows"]
+
+
 def ref_sum(ref: dict[str, dict], rows: list) -> Decimal | None:
     """Signed sum of the counted amounts of a reference; None when any cell is Unclear."""
     from agreement import number_value
@@ -423,7 +446,14 @@ def ref_sum(ref: dict[str, dict], rows: list) -> Decimal | None:
 def differences(sys_e: dict, ref: dict[str, dict]) -> list[str]:
     """The G8 conditions (task 15 section 1.1) of the system's reading against a reference reading: per number money or
     not, counted / not counted / credit, category of an amount both count; and the counted sum. Unclear numbers of
-    the reference are skipped (they are G1)."""
+    the reference are skipped (they are G1).
+
+    Task 49 (F01 / E-01, method section 12): a claim whose number table the spaced-number step rebuilt is compared at
+    claim level only: its counted sum against the reference's (on the parser's table); no number-by-number
+    condition."""
+    if sys_e.get("table_changed"):
+        rs = ref_sum(ref, reference_rows(sys_e))
+        return ["sum"] if rs is not None and rs != sys_e["sum"] else []
     out = []
     for nid, h in ref.items():
         if h["claim"] == "UNCLEAR":
@@ -626,8 +656,9 @@ def final_tables(references: dict[str, dict], sys_side_: dict, key: dict, groups
     for iid, ref in references.items():
         e = sys_side_[key[iid]["explanation"]]
         g = gates(e, ref)
+        rs = ref_sum(ref, reference_rows(e))
         rows.append({"item": iid, "positive": bool(g), "gates": g, "sent": e["sent"], "group": groups_of[iid],
-                     "sum_equal": ref_sum(ref, e["rows"]) == e["sum"], "unclear": ref_sum(ref, e["rows"]) is None})
+                     "sum_equal": rs == e["sum"], "unclear": rs is None, "table_changed": bool(e.get("table_changed"))})
 
     def matrix(rs):
         c = Counter(("TP" if r["sent"] else "FN") if r["positive"] else ("FP" if r["sent"] else "TN") for r in rs)

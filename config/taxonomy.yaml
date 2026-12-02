@@ -4,6 +4,8 @@
 # x12_ref is left null on purpose: the exact L1/SAC codes have to be looked up in the X12 code list, not recalled.
 # non_standard: true marks extensions seen in data that the standard lists do not name.
 # phrasings are examples for the model to read, never keyword rules in code.
+# One written exception (task 53, docs/eval/post_val_fix_rules.en.md section 2, rule R-b): when a counted amount's cited
+# charge name contains none of its code's phrasings, the amount goes to a person. The phrasings never set or change a code.
 version: taxonomy-v0.1
 
 categories:

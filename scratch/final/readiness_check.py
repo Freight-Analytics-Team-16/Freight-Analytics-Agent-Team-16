@@ -390,12 +390,14 @@ def layer_trial(records, est: float, workers: int, make_local=None, make_sonnet=
              "shipments_in": c["shipments_in"], "shipments_stored": c["shipments_stored"], "rows": len(records),
              "claims_with_failure_flag": bad, "failure_flags": dict(faults), "cost_usd": cost, "seconds": seconds,
              "final_reading_by_model": dict(by_model), "sent_to_sonnet": g.get("sent_to_sonnet"),
-             "sent_to_sonnet_because": g.get("sent_to_sonnet_because")}
+             "sent_to_sonnet_because": g.get("sent_to_sonnet_because"),
+             "csv_export": info.get("csv_export")}       # task 49 (F02): recorded; a failure does not fail a run
     sent = (f", {g.get('sent_to_sonnet')} claims read again by Sonnet"
             + (f" ({', '.join(f'{k} {v}' for k, v in sorted((g.get('sent_to_sonnet_because') or {}).items()))})"
                if g.get("sent_to_sonnet") else "")) if g.get("sent_on_to") else ""
     return [Item("trial run", True, f"run {run_id}, {seconds} s, cost ${cost if cost is not None else '?'}; final "
-                 f"readings by model: {', '.join(f'{k} {v}' for k, v in sorted(by_model.items()))}{sent}"),
+                 f"readings by model: {', '.join(f'{k} {v}' for k, v in sorted(by_model.items()))}{sent}; CSV export "
+                 f"{'written' if (info.get('csv_export') or {}).get('ok') else 'FAILED (the run is kept; rebuild: ' + str((info.get('csv_export') or {}).get('rebuild')) + ')'}"),
             Item("no claim with a failure flag", bad == 0,
                  f"{bad} of {c['claims_in']}" + (f" ({', '.join(f'{k} {v}' for k, v in sorted(faults.items()))})" if faults else "")),
             Item("counts in = stored", bool(c["ok"]), f"claims {c['claims_stored']}/{c['claims_in']}, shipments "

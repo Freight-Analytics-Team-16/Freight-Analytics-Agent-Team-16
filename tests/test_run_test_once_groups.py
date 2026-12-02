@@ -64,6 +64,7 @@ def test_run_names_and_manifests_are_one_per_half_and_group():
 def clean(monkeypatch, tmp_path):
     for k in BEHAVIOUR_ENV:
         monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("FL_BUDGET_CAP_USD", "180")     # task 49 (E-05): set as the runbook's step 0 sets it
     monkeypatch.setattr(llm_client, "DOTENV", tmp_path / "no.env")
     (tmp_path / "runs").mkdir()
     monkeypatch.setattr(config, "RUNS_DIR", tmp_path / "runs")
@@ -140,6 +141,24 @@ def test_check_needs_group_and_half(clean, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["run_test_once.py", "--check", "--group", "local", "--half", "2"])
     R.main()
     assert capsys.readouterr().out.strip() == "would run"
+
+
+@pytest.mark.parametrize("value, why", [(None, "FL_BUDGET_CAP_USD is not set"), ("", "FL_BUDGET_CAP_USD is not set"),
+                                        ("abc", "is not a number"), ("0", "above 0"), ("inf", "above 0")])
+def test_t49_check_and_run_refuse_without_a_valid_cap(clean, monkeypatch, capsys, value, why):
+    """E-05: the cap must be set for every formal run (else the run would use the default 140 unnoticed)."""
+    if value is None:
+        monkeypatch.delenv("FL_BUDGET_CAP_USD", raising=False)
+    else:
+        monkeypatch.setenv("FL_BUDGET_CAP_USD", value)
+    monkeypatch.setattr(sys, "argv", ["run_test_once.py", "--check", "--group", "local", "--half", "2"])
+    R.main()
+    out = capsys.readouterr().out
+    assert out.startswith("would refuse") and why in out
+    import final_check as F
+    monkeypatch.setattr(F, "load_split", lambda *a: pytest.fail("the test split was read"))
+    with pytest.raises(SystemExit, match=why):
+        R.main(["--owner-allows-held-out-split", "--group", "local", "--half", "2"])
 
 
 def test_a_run_without_group_is_refused_before_anything_is_read(clean, monkeypatch):

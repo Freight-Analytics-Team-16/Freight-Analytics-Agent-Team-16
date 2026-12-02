@@ -57,6 +57,19 @@ def rollup_lines(ro: dict) -> list[str]:
     return out
 
 
+def category_review_lines(rules: dict) -> list[str]:
+    """Task 53: what the two category_review switches in rules.yaml do now, in words (from the file, nothing hard-coded)."""
+    cr = rules.get("category_review") or {}
+    on = {k: bool(cr.get(k)) for k in ("unconfirmed_mapping", "outside_examples")}
+    word = {True: "on", False: "off"}
+    return [f"- Category review (post-test fix of task 53, not in the frozen system of 1 December): a charge code without a "
+            f"confirmed client name = **{word[on['unconfirmed_mapping']]}** (`ITEM.CODE.MAPPING_UNCONFIRMED`); a cited charge name "
+            f"outside the code's example wordings = **{word[on['outside_examples']]}** (`ITEM.CODE.OUTSIDE_EXAMPLES`). When on, each "
+            "sends the claim to a person at the category stage and changes no reading, amount or category.",
+            "- Amounts filed under a charge whose meaning is pending confirmation (for example purchased transportation) are shown "
+            "as such and are not sent to a person one by one: the whole class waits for one definition from the client."]
+
+
 def group_of(code: str) -> str:
     return next(g for prefix, g in GROUPS if code == prefix or code.startswith(prefix + "."))
 
@@ -131,6 +144,7 @@ def render(rules: dict, text: dict, types: dict | None = None) -> str:
           f"a calculation written in the text holds within **{t['relation_abs']}**.",
           f"- In the shipment roll-up, an amount that is **{ro['ratio_min']} to {ro['ratio_max']}** times an earlier amount may restate it.",
           *rollup_lines(ro),
+          *category_review_lines(rules),
           f"- A date in the text counts as \"after the event\" when it is more than **{t['text_date_after_event_days']}** day(s) later than the event date.",
           f"- Text is checked for instruction-like wording with **{len(inj['patterns'])}** patterns, and texts longer than **{inj['max_length']}** characters are flagged.",
           "", "### Words accepted as a reason to leave an amount out",

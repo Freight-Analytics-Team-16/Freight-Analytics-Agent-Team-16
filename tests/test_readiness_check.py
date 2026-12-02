@@ -31,6 +31,7 @@ def env(monkeypatch, tmp_path):
     tracked = tmp_path / "tracked_ledger.jsonl"
     tracked.write_text(json.dumps({"run": "earlier", "cost_usd": 10.0}) + "\n")
     monkeypatch.setattr(budget, "LEDGER", tracked)
+    monkeypatch.setattr(budget, "CAP_USD", 140.0)      # task 49 (E-02): not the FL_BUDGET_CAP_USD of the shell
     monkeypatch.setattr(budget, "RESERVATIONS", tmp_path / "reservations.json")
     monkeypatch.setattr(pipeline, "RUNS_DIR", tmp_path / "runs")
     (tmp_path / "runs").mkdir()

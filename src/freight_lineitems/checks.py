@@ -511,6 +511,10 @@ def check_submission(ctx: Ctx, sub: Submission) -> tuple[list[RepairError], list
             rec.append(diag("ITEM.BASIS.CONTRACT_CLAIMED", path, {"basis_type": li.carrier_stated_basis_type.value, "basis": li.carrier_stated_basis}, "4"))
         if any(category(c) == "RATE_CORRECTION" for c in codes):
             rec.append(diag("ITEM.NATURE.RATE_CORRECTION", path, {"codes": codes}, "4"))
+    # task 53 (post-test fix, docs/eval/post_val_fix_rules.en.md): an uncertain category goes to a person; flags only,
+    # behind the rules.yaml `category_review` switches
+    from freight_lineitems.category_review import diagnostics_for
+    rec += diagnostics_for(sub.model_dump(mode="json"))
     return errs, rec, claim
 
 

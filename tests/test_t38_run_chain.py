@@ -159,3 +159,33 @@ def test_a_run_whose_reservation_does_not_fit_the_cap_is_refused_before_any_reco
         assert not (c / "docs" / "eval" / "final_run_manifest_h2_hybrid.json").exists()
     finally:
         led.write_text(saved)
+
+
+def test_t49_a_run_without_the_cap_variable_is_refused(clone):
+    """E-05: without FL_BUDGET_CAP_USD the run (and its --check) is refused, so no half runs at the default cap."""
+    c, sp, _ = clone
+    out = C.py(c, "scratch/final/run_test_once.py", "--check", "--group", "local", "--half", "2", check=False,
+               cap=None).stdout
+    assert "would refuse" in out and "FL_BUDGET_CAP_USD is not set" in out
+    r = C.run_half(c, sp, "local", 2, commit=False, check=False, cap=None)
+    assert r.returncode and "FL_BUDGET_CAP_USD is not set" in r.stderr
+    assert not (c / "docs" / "eval" / "final_run_manifest_h2_local.json").exists()
+
+
+def test_t49_a_failed_csv_export_does_not_fail_the_run_and_the_manifest_is_written(clone):
+    """F02 / E-04: the CSV writer raises in a formal run after the readings and the ledger entry are stored. The run
+    completes: run_info.json and the manifest are written and record the failure, the cap is the runbook's 180; the
+    CSV files are rebuilt afterwards from the JSON exports without a model call."""
+    c, sp, _ = clone
+    r = C.run_half(c, sp, "local", 2, fail_csv=True)
+    assert r.returncode == 0, r.stderr[-2000:]
+    m = _manifest(c, 2, "local")
+    assert m["csv_export"]["ok"] is False and "synthetic CSV writer failure" in m["csv_export"]["error"]
+    assert m["budget"]["cap_usd"] == 180.0
+    rd = c / "data" / "interim" / "runs" / m["run_id"]
+    info = json.loads((rd / "run_info.json").read_text())
+    assert info["csv_export"] == m["csv_export"] and info["counts"]["ok"]
+    assert not (rd / "export_facts.csv").exists() and (rd / "export_facts.json").exists()
+    assert C.git(c, "status", "--porcelain", "--untracked-files=no") == ""       # the manifest was committed
+    again = C.py(c, "-m", "freight_lineitems.export_csv", str(rd))
+    assert again.returncode == 0 and (rd / "export_facts.csv").exists() and (rd / "export_review.csv").exists()

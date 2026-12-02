@@ -2,7 +2,8 @@
 4, 7 and 8 ask, item by item. Input: the result dict of `disagreements.py final` (final_tables.json). Output:
 Markdown, counts only (may be copied into a tracked report).
 
-Order: silent misreads first, every group and variant; then each group (sonnet first: the system as frozen, compared
+Order: silent misreads first, every group and variant; the claims whose number table the spaced-number step rebuilt
+(task 49, method section 12: claim level); then each group (sonnet first: the system as frozen, compared
 with the targets; local and hybrid beside it as a comparison), each variant A and B, with the four cells, the claims
 the page shows as Parsed while their shipment carries a flag, by flag type, by model, the balance amounts, and the
 full metrics (recall with its positives and Wilson interval, FOR, precision, met or not met, no conclusion below 20
@@ -16,8 +17,9 @@ MIN_POSITIVES = 20          # method 4: no conclusion from a group with fewer th
 GROUP_ORDER = ("sonnet", "local", "hybrid")
 GROUP_NAME = {"sonnet": "sonnet (Sonnet only; the system as frozen, compared with the targets)",
               "local": "local (local model only; a comparison, its met or not met has no consequence)",
-              "hybrid": "hybrid (local model first, Model unsure and No reading claims read again by Sonnet; a "
-                        "comparison, its met or not met has no consequence)"}
+              "hybrid": "hybrid (local model first, Model unsure and No reading claims, and spaced digits it left "
+                        "undecided or unclassified, read again by Sonnet; a comparison, its met or not met has no "
+                        "consequence)"}
 VARIANT_NAME = {"A": "variant A (reference as resolved)", "B": "variant B (open definitions taken the system's way)"}
 
 
@@ -55,6 +57,8 @@ def metrics_md(t: dict) -> list[str]:
         f"| Precision | {pct(r['precision']['value'])} (n {r['precision']['n']}; 95% Wilson {ci(r['precision']['ci95'])}) |",
         f"| Claims whose counted sum equals the reference's | {t['reading_sum_equal']['k']} / {t['reading_sum_equal']['n']} "
         f"(95% Wilson {ci(t['reading_sum_equal']['ci95'])}) |",
+        f"| Claims whose number table the spaced-number step rebuilt (claim level only; left out of the numbers "
+        f"agreeing) | {(t.get('table_changed_by_spaced_step') or {}).get('claims', 0)} |",
         f"| Numbers agreeing: money / counted, not counted or credit / category | {pct(num['money']['percent'])} / "
         f"{pct(num['claim_where_reference_is_money']['percent'])} / {pct(num['category_where_both_count']['percent'])} |",
         f"| Shipments whose New total equals the New total of the reference readings | {sh['k']} / {sh['n']} "
@@ -75,6 +79,24 @@ def silent_table(res: dict) -> list[str]:
             s = x["outcomes"]["silent_misreads"]
             md.append(f"| {g} | {v} | {x['outcomes']['claims']} | **{s['claims']}** | {s['reading_differs_passed']} | "
                       f"{s['balance_not_total_does_not_add_up_passed']} | {s['balance_unclear_passed']} |")
+    return md + [""]
+
+
+def spaced_table(res: dict) -> list[str]:
+    """Task 49 (audits F01 / E-01, method section 12): per group and variant, the claims whose number table the
+    spaced-number step rebuilt, compared at claim level."""
+    md = ["## Claims whose number table the spaced-number step rebuilt (claim level, method section 12)", "",
+          "For these claims the run's number table is not the one the reference was annotated on, so they are not "
+          "compared number by number: the counted sum against the reference's, and whether the claim was sent for "
+          "review. A silent misread here: the sum differs and the claim is passed (counted in the silent misreads "
+          "above). Each group and half decides which of its claims belong here.", "",
+          "| Group | Variant | Claims | Sum equal | Sum differs, sent for review | Sum differs, passed (silent misread) "
+          "| Reference unclear | Sent for review |", "|---|---|---|---|---|---|---|---|"]
+    for g in _groups(res):
+        for v, x in res["group_results"][g]["variants"].items():
+            t = x["tables"].get("table_changed_by_spaced_step") or {}
+            md.append(f"| {g} | {v} | {t.get('claims', 0)} | {t.get('sum_equal', 0)} | {t.get('sum_differs_sent', 0)} | "
+                      f"**{t.get('silent_misread', 0)}** | {t.get('reference_unclear', 0)} | {t.get('sent_for_review', 0)} |")
     return md + [""]
 
 
@@ -109,6 +131,7 @@ def render(res: dict) -> str:
     md = ["# Independent check: final tables (counts only)", "", f"Reference: {res['reference_wording']}.", ""]
     if res.get("group_results"):
         md += silent_table(res)
+        md += spaced_table(res)
         for g in _groups(res):
             md += [f"## Group {GROUP_NAME.get(g, g)}", "", f"Runs: {', '.join(res['group_results'][g]['runs'])}.", ""]
             for v, x in res["group_results"][g]["variants"].items():

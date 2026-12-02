@@ -1,4 +1,5 @@
 import os
+import sys
 
 import pandas as pd
 import pytest
@@ -10,11 +11,40 @@ TEST_CSV = PROCESSED_DIR / "test.csv"
 RAW_ROW_COUNT = 1347
 
 # These two tests read the shipment-ID column of the test split. The test split is off limits during development
-# (task 09, decision D-08), so they only run when FL_ALLOW_TEST_SPLIT=1 is set explicitly.
+# (task 09, decision D-08), so they only run when FL_ALLOW_TEST_SPLIT=1 is set explicitly. The files being present is
+# not enough (task 48: the main checkout holds the test split, and the runbook's step 3 runs the whole suite there).
+
+
+def split_id_tests_enabled(environ) -> bool:
+    """True only when the owner has set FL_ALLOW_TEST_SPLIT=1 and both split files exist. The switch is checked
+    first, so without it neither file is even looked at."""
+    return environ.get("FL_ALLOW_TEST_SPLIT") == "1" and DEV_CSV.exists() and TEST_CSV.exists()
+
+
 needs_split_files = pytest.mark.skipif(
-    os.environ.get("FL_ALLOW_TEST_SPLIT") != "1" or not (DEV_CSV.exists() and TEST_CSV.exists()),
+    not split_id_tests_enabled(os.environ),
     reason="Reads the test split's ID column; set FL_ALLOW_TEST_SPLIT=1 to run (and run the split first).",
 )
+
+
+def test_split_id_tests_do_not_run_by_default(monkeypatch, tmp_path):
+    """Task 48: without FL_ALLOW_TEST_SPLIT=1 the two ID-column tests are skipped even when both split files exist,
+    and the file check is never reached. Stand-in files in a temporary folder; the real split is not touched."""
+    me = sys.modules[__name__]
+    # the marks on the two tests carry this same condition, evaluated when the module was imported
+    for t in (test_no_shipment_in_both_splits, test_row_counts_add_up):
+        (mark,) = [m for m in t.pytestmark if m.name == "skipif"]
+        assert mark.args[0] is (not split_id_tests_enabled(os.environ))
+    dev, held_out = tmp_path / "a.csv", tmp_path / "b.csv"
+    dev.write_text("x\n")
+    held_out.write_text("x\n")
+    monkeypatch.setattr(me, "DEV_CSV", dev)
+    monkeypatch.setattr(me, "TEST_CSV", held_out)
+    for env in ({}, {"FL_ALLOW_TEST_SPLIT": "0"}, {"FL_ALLOW_TEST_SPLIT": "true"}, {"FL_ALLOW_RAW": "1"}):
+        assert not split_id_tests_enabled(env), env
+    assert split_id_tests_enabled({"FL_ALLOW_TEST_SPLIT": "1"})       # the owner's switch, files present
+    held_out.unlink()
+    assert not split_id_tests_enabled({"FL_ALLOW_TEST_SPLIT": "1"})   # the switch without the files
 
 
 def _read_ids(path) -> pd.Series:
