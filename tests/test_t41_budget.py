@@ -256,3 +256,17 @@ def test_r03_two_workers_deterministic(go, monkeypatch):
     c = R.claim_counts(results)
     assert (c["claims_stopped_by_budget"], c["claims_stopped_by_budget_before_any_call"],
             c["claims_stopped_by_budget_part_way"], c["claims_with_screening_failed"]) == (2, 1, 1, 0)
+
+
+def test_t50_reserve_reads_the_cap_when_it_is_called(monkeypatch, tmp_path):
+    """Task 50 (audit R-09, Fable's mutant T21): budget.reserve without a cap argument uses budget.CAP_USD as it is at
+    the call, not as it was when the module was imported. Synthetic ledger and reservation file under tmp_path."""
+    monkeypatch.setattr(budget, "RESERVATIONS", tmp_path / "budget_reservations.json")
+    monkeypatch.setattr(budget, "read_ledger", lambda: [{"cost_usd": 100.0}])
+    monkeypatch.setattr(budget, "CAP_USD", 100.5)
+    ok, why = budget.reserve("syn-1", 1.0)
+    assert not ok and "vs cap $100.50" in why
+    monkeypatch.setattr(budget, "CAP_USD", 180.0)
+    ok, why = budget.reserve("syn-1", 1.0)
+    assert ok and "vs cap $180.00" in why
+    assert budget.room_usd("syn-2") == pytest.approx(79.0)

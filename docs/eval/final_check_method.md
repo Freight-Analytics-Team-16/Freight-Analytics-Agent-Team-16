@@ -562,3 +562,356 @@ of whose claims have one (the result tells the two apart).
   same folder, the annotation folder and the test-split run outputs to `.claude/settings.json` (in the branch of task
   38 until it is merged).
 - No session was found to have read it.
+
+## 11. Deviations and corrections recorded on 2026-11-30, before the freeze and before the test run (tasks 48, 49)
+
+Written before the system is frozen and tagged, before any part of the test split is run. No result on the test
+split exists. Sections 1 to 10 stay as written; this section corrects them where it says so. **This section is not
+changed after the test run.**
+
+- **The budget cap.** Section 10.1 gives the cap of the ledger of 2026-11-29 as $140 (the default), and the runbook of
+  task 48 used $145 (agreed on 2026-11-15, task 19). By the owner's decision of 2026-11-30 this validation spends at
+  most $50 in all. The cap for every test-split run is **$180** (`FL_BUDGET_CAP_USD=180`; task 49, owner and Claude):
+  the tracked ledger's $131.18 plus $50, less the readiness trials, which are booked apart in the trial ledger and
+  which the formal runs do not count ($0.38 so far, about $0.2 more in the runbook's step 4b). The six runs can book
+  at most $48.82. `run_test_once.py` refuses to run without the variable, and the six manifests must name the same
+  cap (task 49, audit E-05).
+- **The stop rule itself is unchanged**: the reservation check when a run starts and the cumulative stop during a run
+  work as in section 10.1, against the new cap; `--est` stays $0.03 per claim; a claim stopped by the budget is
+  reported as in 10.1. **The call of the spaced-number step** (task 43: a claim with digits separated by spaces is
+  classified by the group's reading model before the reading) is a model call like screening and reading: it is
+  booked in the same ledgers and stopped by the same rule; 10.1's "screening or reading" reads "screening, the
+  spaced-number step or reading" (task 49, audit E-07).
+- **Hybrid (adds to 7.1 and 8.5).** Besides "Model unsure" and "No reading", a claim whose places of digits separated
+  by spaces the local model left undecided (`NUM.SPACE.UNDECIDED`) or could not classify (`NUM.SPACE.NOT_CLASSIFIED`)
+  is read again by Sonnet, from the same prepared record as the sonnet group (decision of the owner and Claude,
+  2026-11-30: the hybrid group sends on what the local model was not sure about, and these two are that). The third
+  flag of the step, `NUM.SPACE.READING_DISAGREES`, and every other flag of review type "Two readings" do not send a
+  claim on.
+- **Correction of 10.1, "when a run starts".** The reservation check is not made "before anything of the test split
+  is read": `run_test_once.py` reads the test split and takes its half first; the reservation is then checked inside
+  the run, before any model call. What is checked before the read is the estimate (`--est`, the sonnet and hybrid
+  floor) and, since task 49, that the cap variable is set. The arithmetic of 10.1 is unchanged (Codex's record of the
+  final audit).
+- **Correction of 10.1, the last item.** "$117.65 spent, cap $140" is out of date: on 2026-11-30 the tracked ledger
+  holds $131.18 (180 entries) and the cap is $180; each sonnet and hybrid run still reserves about $5.70, and the six
+  runs are expected to cost $5 to $6.5 in all (runbook, "Before the day").
+- **Correction of 9.2, its heading.** The frozen rules version is `rules-v1.11-2026-11-29` (task 43 added the
+  `spaced_numbers` section and the NUM.SPACE.* flags to v1.10 on the same day); the four switch values of 9.2 are the
+  same in v1.11.
+
+## 12. Claims whose number table the spaced-number step rebuilt (task 49, recorded on 2026-11-30, before the freeze and before the test run)
+
+Written before the system is frozen and tagged, before any part of the test split is run; no result on the test split
+exists, and no run output was used to write it. Sections 1 to 11 stay as written. **This section is not changed after
+the test run.**
+
+**Why.** Section 8.7 (and 10.2) requires the annotation pack's number ids to equal every run's number table. It was
+written before task 43. The pack was made on 2026-11-27 from the parser's own table; since task 43 the model of each
+group may rebuild a claim's table during a run: two neighbouring numbers read as one (one number written across a
+space over two numbers, a decimal point typed as a space, the same amount written twice), or one number the parser
+joined across a space read as two (two amounts, a quantity and an amount, a number and an amount). The ids after
+such a place move, and the three groups may build different tables for the same claim. The import and the scoring
+then stopped after the six runs (both auditors, F01 = E-01). Neither the pack nor the reference is changed for it,
+from any run output.
+
+**The check (replaces the last clause of 8.7 for these claims).** A run's table of a claim may differ from the pack
+only as that claim's own decisions of the spaced-number step, stored with the run (`facts.spaced_numbers`), explain
+it: for every place whose category joins or splits, the pack's numbers of the place (the parser's ids the decision
+names) are replaced by the run's numbers of the place (the run's ids it names), with the same digits; everything
+outside these places is the same, in the same order; and the pack equals the parser's own table of the claim. Any
+other difference stops the import and the scoring, as before. The check is not removed.
+
+**Which claims.** Each group and each half decides from its own records which of its claims have a table the step
+rebuilt (its table is not the parser's). A claim can be rebuilt in one group and not in another.
+
+**How they are scored (claim level).** These claims are not compared number by number (the reference is keyed to the
+pack's ids):
+- the counted sum: the signed sum of the amounts the run counts, against the signed sum of the amounts the reference
+  counts on the parser's table (the pack's numbers); equal or not; a reference with an Unclear cell is counted apart;
+- sent for review or passed: the state the page shows (8.1);
+- together: **a silent misread** is a claim whose sum differs and which is passed. It is counted in the silent
+  misreads of 7.3 and 8.1; a claim whose sum differs is "reading differs" in the four cells and G8 in the routing
+  table (section 4); a claim whose sum is equal "reading agrees".
+
+The final table lists, for every group and variant, the number of these claims, how many have an equal sum, how
+many differ and are sent for review, how many differ and are passed (silent misreads), how many have an Unclear
+reference, and how many are sent for review. They are left out of the number-by-number agreement (counted apart) and
+out of the balance table of 8.2 (counted apart). The shipment New total of the reference (8.4, 10.3) is built on the
+parser's table for them. In the disagreement groups of 5.3 (runbook steps 7 and 8) such a claim appears only at claim
+level, in the group with condition `sum` and system value "sum differs (table rebuilt by the spaced-number step)",
+which can only be KEEP_REFERENCE. Every other claim is compared as before.
+
+**What this cannot show.** For a place the parser joined (one number in the pack) that the model splits, the
+reference has one value for the whole place, so the sums can agree only when the reference does not count that
+number or marks it Unclear; such a claim will mostly count as "sum differs". This is reported as it falls; the
+reference is not changed.
+
+**Before the freeze (runbook step 3a).** `scratch/final/check_pack_numbers.py`, run by the owner (it reads the test
+split), checks that the pack's (number id, as written) pairs equal the parser's tables today. It cannot see a table
+the step rebuilds during a run; it finds a change of the parser itself before any model call is paid for.
+
+**Scripts.** `scratch/final/spaced_tables.py` (the parser's table, the explained difference),
+`scratch/final/manifests.py` (`pack_numbers_match`), `final_check.py` (`differences`, `shipment_totals`),
+`disagreements.py`, `outcomes.py`, `report_final.py`. The rehearsal (`tests/test_t38_rehearsal.py`) has one claim of
+each kind and one the two models read differently; the two auditors' probes of the final audit were run on it.
+
+## 13. Section 12 completed: the biases, both readings reported, and how the conclusion is worded (task 50, recorded on 2026-12-01, before the freeze and before the test run)
+
+Written after the two re-checks of task 49 (Codex N02, Fable R-01 and R-07), before the system is frozen and tagged
+and before any part of the test split is run; no result on the test split exists, and no run output was used to
+write it. Sections 1 to 12 stay as written; the scoring code is not changed. **This section is not changed after the
+test run.** "These claims" below are the claims of section 12: those whose number table the spaced-number step
+rebuilt, as each group and half decides them.
+
+### 13.1 The biases section 12 leaves out, in both directions
+
+Against the system (a right reading can count as wrong):
+- In the disagreement groups (5.3) these claims can only keep the reference. If the same way of writing is judged,
+  on other claims, a mistake of the reference (Codex's systematic error) or an open definition (variant B), the
+  reference of these claims does not follow; they keep counting as "sum differs".
+- The parser read one number and the model splits it into two: the reference has one value for the whole place
+  (section 12), and cannot say which of the two parts counts.
+- The parser read two numbers and the model joins them into one: the reference has two cells and cannot hold the
+  joined value; the sums agree only when the reference happens to count the same total.
+
+For the system (a wrong reading can count as right): only the claim's counted sum is compared. On the places of the
+claim the step did not touch, a wrong category, a wrong "counts or not" that leaves the sum unchanged, and two errors
+that cancel out are not found, and do not appear in the disagreement groups either (Codex N02, third example).
+
+The three groups are not exactly comparable on these claims: each group rebuilds its own claims (section 12, "Which
+claims"), so the claim-level part of each group is a different set of claims.
+
+Correction (Fable R-07): the last paragraph of section 12 says the sums "can agree only when the reference does not
+count that number or marks it Unclear". A reference with an Unclear cell is not "sum equal": it is counted apart
+("Reference unclear" in the table of these claims, the unclear line of the four cells), as the rest of section 12
+and the code say.
+
+What is known of the size, before the run: on the development split, 0 claims rebuilt by Sonnet and 0 by the local
+model (tasks 48 and 49); on the public mock, 2 and 7 by Sonnet and 5 by the local model, all of them joins; in all
+stored runs, no table was changed by a split. The test split is expected to have 0 to 3 such claims per group.
+
+### 13.2 Both readings are reported (fixed now)
+
+For every group and variant, the final report gives:
+
+1. **The main figures**, computed as they are now (these claims included, scored at claim level). The targets are
+   judged on these, as before.
+2. **The figures without these claims**, computed only from columns the final table already prints. Per group and
+   variant, write from the final table: the silent misreads `S` (claims); the routing cells `TP`, `FP`, `FN`, `TN`;
+   the reading sum agreement `k / n`; and from the table of these claims: `N` (claims), `E` (sum equal), `Ds` (sum
+   differs, sent for review), `Dp` (sum differs, passed: silent misread), `U` (reference unclear), `R` (sent for
+   review). Let `P = N - R` (these claims passed on the page) and `D = Ds + Dp`.
+   - Silent misreads without these claims: `S - Dp`. This is exact: these claims reach the silent misreads only
+     through "Reading differs, passed", since the balance table leaves them out (section 12).
+   - Reading sum agreement without these claims: `(k - E) / (n - (N - U))`. Exact.
+   - FOR without these claims: `(FN - Dp) / (FN + TN - P)`. It is exact when each of these claims passed on the
+     page is also passed in the routing table (its shipment carries no flag) and none of them that is passed is
+     positive by a gate other than G8. The routing state of each claim is not printed, so the report also gives the
+     interval that always holds: from `(FN - a) / (FN + TN - a)` to `FN / (FN + TN - b)`, with `a = min(FN, P)` and
+     `b = min(TN, P)` (a claim passed in the routing table is passed on the page, 8.1; at most `P` of these claims
+     are passed in the routing table).
+3. **Bounds for what the printed columns cannot give exactly** (recall, precision, FOR with these claims kept): one end
+   counts every one of these claims as read right (G8 dropped), the other as read wrong (G8 on every one); each
+   claim keeps its routing state, which is not printed, so the ends are taken over every routing state the printed
+   counts allow:
+   - read wrong: up to `b' = min(FP, E)` of these claims move from FP to TP and up to `d' = min(TN, P, E)` from TN to
+     FN, together at most `E` (only the claims with an equal sum can be negative now). Recall from
+     `TP / (TP + FN + d')` to `(TP + b') / (TP + b' + FN)`; precision up to `(TP + b') / (TP + FP)`; FOR up to
+     `(FN + d') / (FN + TN)`.
+   - read right: up to `u = min(TP, D)` move from TP to FP and up to `v = min(FN, D, P)` from FN to TN, together at
+     most `D` (only the claims whose sum differs carry G8). Recall from `(TP - u) / (TP - u + FN)` to
+     `TP / (TP + FN - v)`; precision down to `(TP - u) / (TP + FP)`; FOR down to `(FN - v) / (FN + TN)`.
+   - The bound reported for each measure is the lowest and the highest value of the main figure, the figure
+     without these claims and both ends.
+4. **The number of these claims of the three groups together**: the sum of the three groups' `N` (variant A; `N` is
+   the same in both variants, since which claims were rebuilt depends on the run, not on the reference).
+
+With `N = 0` in a group, all of these are the main figures of that group.
+
+### 13.3 How the conclusion is worded (fixed now)
+
+- If, for any target, "met" or "not met" is not the same under the main figure, the figure without these claims and
+  the bounds of 13.2, the report says: "this conclusion depends on these N claims", and gives every figure.
+- After the test run these claims are not judged again, the reference is not changed, and the method is not
+  changed: no reading is chosen because it gives the better result.
+
+## 14. Record after the test (2026-12-01)
+
+Written on 2026-12-01 after step 11 (the six runs' costs merged into the ledger, commit `8b02a12`). It records what
+happened on the test day and what was added afterwards. Sections 1 to 13 stay as they are. The primary result of the
+test split is the final table of step 9 (`scratch/final/disagreements.py final`, written to
+`data/interim/final/test/groups/final_tables.json`); nothing below changes it, and whether a target was met is
+judged on it alone.
+
+### 14.1 Deviations on the day
+
+These come in addition to the deviations recorded above before the run.
+
+1. **The review workbook was converted after the six runs.** The runbook asks for the conversion (by Codex, into
+   `corrections.csv`, `review.csv` and `unconverted.csv`) before the test day; it had not been done, and it was done
+   at about 11:28, after the runs. The reviewer's decisions date from 2026-11-28 (the returned file is dated
+   2026-11-28 10:30); Codex only converted them, read nothing outside its own folder and saw no run output. Every
+   expected count matched: 117 items, 83 correct, 34 need change, 62 corrected rows (all of them rows Codex had
+   marked Unclear), 4 corrected rows without a reason, 0 unconverted.
+2. **The returned workbook was not where the record said.** It was in the owner's WeChat downloads, not in the
+   annotator's folder. It was copied unchanged into the annotator's folder, `team_review_returned/` (SHA-256
+   `7c536f0c...`, 190,400 bytes, dated 2026-11-28 10:30).
+3. **The conversion instruction was adjusted to the import format, not in substance.** A corrected row without a
+   reason names its place in the workbook instead of an empty source; cells that the reviewer's own change makes not
+   applicable get no row (the import clears them); `unconverted.csv` is written with its header even when empty.
+4. **Step 3 count.** 1256 passed and 3 skipped, against 1257 and 2 in the runbook: one browser speed test was
+   skipped because its git-ignored development database is not in the owner's main checkout. It does not touch the
+   runs.
+5. **Step 8 was done by one team member.** Section 5.3 has the owner classify the groups with the team. The five
+   groups were classified by one team member, Yingxia Wu, on 2026-12-01. The date column of her returned file reads
+   01/12/2026 to 01/12/2030: an Excel fill-down artifact (the date was dragged down and incremented); every row was
+   filled on 2026-12-01. The owner reviewed her classification before running step 9. Whether the test material was
+   given to an AI tool: **to be confirmed** with her.
+
+### 14.2 Result of step 8
+
+| Group | Where the system and the reference differ | Class | Guide settles it | Resolution |
+|---|---|---|---|---|
+| G01 | Category: system Accessorial, reference Other named charge (48 claims) | INTERPRETATION | Yes | KEEP_REFERENCE |
+| G02 | Counted or not: system Counted, reference Not counted, total or subtotal (23 claims) | INTERPRETATION | No | REPORT_BOTH |
+| G03 | Counted or not: system Not counted, reference Counted (21 claims) | INTERPRETATION | No | REPORT_BOTH |
+| G04 | Category: system Rate correction, reference Text names no charge (6 claims) | ISOLATED | | KEEP_REFERENCE |
+| G05 | Money or not: system money, reference a rate or unit price (1 claim) | ISOLATED | | KEEP_REFERENCE |
+
+G02 and G03 share 21 claims and were classified alike, as section 5.3 requires of linked groups. Variant A is the
+reference as resolved; variant B takes G02 and G03 the system's way. The classification was not changed after step 9.
+
+### 14.3 The development split scored the same way (task 51)
+
+The 101 annotated development claims were scored with the test split's scoring code (`scratch/final/final_check.py`,
+`disagreements.py`, `outcomes.py`), on a new run of the frozen system (`20261201-145459-t51devGoldSonnet-f587`,
+$1.91) and on the stored development run. Script: `scratch/eval/t51_dev_rescore.py`; the table (rows D0 to D3-61
+beside test A and B) is in the task 51 report, `dev_vs_test.en.md` (owner's report folder
+`<task 51 report folder>`, git-ignored; counts only).
+
+Conclusion: **under the same scoring, the development and test splits agree.** With the annotation as written and the
+frozen system (D3, without the 19 claims whose reference has an Unclear cell), recall is 60.0% [40.7, 76.6] against
+47.7% [37.6, 58.0] on test, FOR 18.9% against 15.4%, precision 51.7% against 51.2%, silent misreads 12.2% against
+13.2% of claims; every interval overlaps, and in both splits the silent misreads are category disagreements on claims
+whose counted sum is right. The gap between the development figures reported before the test (recall 100%, FOR 0%)
+and the test figures comes from three layers of revision made to the development annotation during development, after
+the system's readings had been seen: the re-judging of task 15, the corrections of task 17, and D-97. Without them
+(D2), development recall is 72.7% and FOR 21.8%.
+
+### 14.4 Three matrices (task 52, post-test supplement)
+
+Definitions: `docs/eval/t52_split_definitions.en.md` (commit `e2295ed`, before any result); computation:
+`scratch/eval/t52_split_matrices.py` (commit `9d9cd89`). The mixed routing matrix (G1 to G8) is split into matrix 1
+(number accuracy), matrix 2 (category accuracy on certain labels only) and matrix 3 (should a person see it), the
+last one also split into what the number stage and what the category stage should send.
+
+**This is a breakdown added after the test.** The primary result stays the final table, and whether a target was met
+is judged on the final table alone.
+
+What the three matrices show (Sonnet group, test split, variant A):
+- **The number stage lets no wrong reading through:** matrix 1 and 3-number recall 100% (24 and 33 positives), FOR 0%
+  (n 298).
+- **All 46 misses of the primary matrix are at the category stage:** 3-category recall 19.3% (57 positives). Of the 48
+  claims whose reference files an amount under Other, the system gave 44 a specific category without any flag.
+- **On certain labels the categories are mostly right:** per-amount category agreement 115 / 121 (95.0%) in matrix 2.
+- On the development split (D3) the same pattern holds on a smaller sample: matrix 1 has no positive; 3-number recall
+  85.2%; 3-category recall 54.5%; matrix 2 recall 0% (8 positives, none sent).
+
+So the low recall of the primary result is a matter of how the system handles an uncertain category, not of wrong
+amounts: no check routes a claim to a person when the system files a charge word it does not know under a specific
+category.
+
+### 14.5 Fix after the test
+
+A fix for the category stage ("send uncertain categories to a person") is developed on branch `post-val-fix`, apart
+from the frozen system: the tag `final-frozen` and the branch `mvp-v1` do not contain it. **The fix was designed after
+the test result was seen.** It is chosen and measured on the development split; a replay of the stored test-split
+readings with the fix is a post-test replay and **not an independent test**. It is reported apart from the primary
+result (section 4: the two tables are never merged).
+
+### 14.6 The fix after the test merged into `mvp-v1` (task 55)
+
+On 2026-12-01 the branch `post-val-fix` (task 53 B) was merged into `mvp-v1` (merge commit `0c6d52d`). From this merge
+the rules version on `mvp-v1` is `rules-v1.12-2026-12-01`, with R-b on (`category_review.outside_examples: true`):
+an uncertain category is sent to a person, flags only; the number stage is unchanged.
+
+- **The system tested on the held-out split is `final-frozen` (rules v1.11).** The primary result (the final table of
+  step 9) belongs to that system alone; the tag `final-frozen` was not moved.
+- **v1.12 was not tested independently on the held-out split.** It was chosen on the development split after the
+  test result was seen; on the test split it can only be replayed on the stored readings, and such a replay is not an
+  independent test. Anything reported for it stays apart from the primary result (section 4).
+- Section 14.5 says that `mvp-v1` does not contain the fix; that was true when it was written and stops being true
+  with this merge.
+
+**The test-split replay of v1.12 was done** (task 53 B's replay command, run by the owner on 2026-12-01 at 17:09; the
+counts below are the ones the owner reported). Sonnet group, variant A, scored against the original reference (the
+reference of the primary result): review share 21.6% → 27.9%; the 6 claims with a category error on certain labels
+(matrix 2) are now all sent to a person (4 were not sent before); 3a recall 47.7% → 50.0%; of the 48 claims whose
+reference files the amount under Other, 44 are still not sent. These figures are computed against the original
+reference only, and the replay is not an independent test: the fix was designed and chosen after the test result was
+seen. Under the aligned standard of task 54 (14.7), the claims R-b adds to review are mostly unnecessary reviews.
+
+### 14.7 Annotation definitions aligned with the code table (task 54, post-test analysis)
+
+**The rule.** The category words of the external annotator's word table are those of the code table as of the tag
+`final-frozen`: every phrasing of every code, with the category the system outputs for that code (its taxonomy
+category). Rule, generator and generated table were committed in `ef04b64` (2026-12-01 17:46:36 −0500,
+`docs/eval/label_alignment_rule.en.md`, `scratch/eval/t54_word_table.py`, `docs/eval/aligned_word_table.en.md`),
+**before any relabel pack was generated**: when it was committed the pack folder did not exist; the dev packs were
+generated afterwards by the script of `ef95871`, the test packs later by the owner. Only the category was labelled
+again; `what` and `claim` were prefilled and could not be changed, and a category the team's review corrected kept
+the team's value. The branch `label-alignment` was merged into `mvp-v1` on 2026-12-01 (merge commit `833cf25`); it
+changes nothing under `src/` or `config/`.
+
+**The three references.**
+
+| Reference | What it is |
+|---|---|
+| original | the reference of the primary result: Codex's labels of the test day with the team's review corrections |
+| old-table relabel | Codex labels the category again with the old word table: the noise baseline |
+| aligned relabel | Codex labels the category again with the word table aligned to the code table |
+
+**Main numbers of the test split** (Sonnet group, variant A, 380 claims; system side the same in all three columns:
+82 sent, 21.6%):
+
+| | original | old-table relabel | aligned relabel |
+|---|---|---|---|
+| 3a recall [95%] | 47.7% [37.6, 58.0] | 44.2% [33.6, 55.3] | 100.0% [89.8, 100.0] |
+| 3a FOR (n 298) | 15.4% | 14.4% | 0.0% [0.0, 1.3] |
+| 3a precision (n 82) | 51.2% | 41.5% | 41.5% |
+| Matrix 1 and 3-number FN | 0 and 0 | 0 and 0 | 0 and 0 |
+| 3-category recall | 19.3% | 6.5% | 100.0% (3 positives) |
+
+Category changes: original → old-table relabel 43 of the 170 counted amounts outside `PENDING` (414 counted amounts in
+all); old-table relabel → aligned relabel 43. In the local and hybrid groups too, matrix 1 and 3-number have no miss
+under any reference, and 3a has no miss under the aligned relabel.
+
+**What it shows and what it does not.**
+
+1. The pre-registered 47.7% stands as reported and is stated in the summary of any report. It mostly reflects an
+   unstable reference: the same annotator, with the same word table, changed the category of 43 of the 170 counted
+   amounts outside `PENDING`. It is not the main message, and it is not left to an appendix.
+2. Main message, two sentences. The number stage has no misses under any of the three references (FOR 0% in every
+   group; Sonnet group n 298, upper bound 1.3%). The category stage has no misses under the standard aligned to the
+   frozen code table; that part is constructed by the rule and shows only that the system applies the code table.
+   Whether the code table is right needs PPG to confirm.
+3. Validity by stage: the number-stage validation does not depend on the alignment; the category stage does, and it
+   is not robust within the current scope.
+4. Cause: the annotation processes of the dev and test splits differed. The dev labels were corrected one by one
+   against the code table during development and the dev human annotator had a 25-word glossary; the test annotator
+   had no category word table. This is not an error in the dev setup.
+5. How to improve: clearer definitions, first asking PPG to confirm the wordings that mattered on the test split;
+   annotation by PPG, part of it by two people, measuring their agreement first; in operation, reviewer decisions
+   update the code table and its examples (not model training), with the decisions used for updates kept apart from
+   those used for evaluation; in operation, "send it to a person when unsure", implemented by R-b in rules v1.12.
+6. Cost: under the aligned standard the Sonnet group's precision is 41.5% and it sends 21.6% of claims for review.
+7. Limits: the alignment was decided after the test; the aligned relabel was done once and its reproducibility was
+   not measured; the noise baseline's instructions had one paragraph more than on the test day ("fill in the category
+   only") and the model Codex used was not recorded, so the noise estimate may be high; under the aligned standard the
+   dev split still has 4 number-stage misses (3a FOR 7.0%, n 57, [2.8, 16.7]) while the test split has 0 (FOR 0.0%,
+   n 298, [0.0, 1.3]), intervals that do not overlap, and the explanation that the dev split was sampled with quotas
+   of hard cases has not been checked.
+
+**Result files:** `docs/eval/label_alignment.en.md` (summary, dev and test tables, reading, limits) and
+`docs/eval/t54_test_counts.md` (the owner's raw output of the test-split recomputation, counts only).

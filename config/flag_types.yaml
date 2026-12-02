@@ -23,7 +23,9 @@
 # entered abnormally close in time); "Possible relation" is the general one.
 # 1.4 (task 43, branch t43-spaces from bec14f3; merged with 1.3 of task 40 on integration-2026-11-29, so 1.4 holds both): three NUM.SPACE.* codes; the
 # TWO_READINGS definition says what it means for digits separated by spaces.
-version: flag-types-1.4-2026-11-29
+# 1.5 (task 53, branch post-val-fix; post-test fix): ITEM.CODE.MAPPING_UNCONFIRMED and ITEM.CODE.OUTSIDE_EXAMPLES, both Two
+# possible readings at decision point charge (docs/eval/post_val_fix_rules.en.md section 4). No type added.
+version: flag-types-1.5-2026-12-01
 
 types:
   NO_READING:
@@ -119,6 +121,8 @@ codes:
   ITEM.AMOUNT.MISSING:                  {type: MISSING, point: value, reason: "A charge is named with no amount."}
   ITEM.TAX.NO_AMOUNT:                   {type: MISSING, point: value, reason: "A tax is named with no tax amount."}
   ITEM.CODE.OTHER:                      {type: MISSING, point: charge, reason: "This charge is not in the charge-code table."}
+  ITEM.CODE.MAPPING_UNCONFIRMED:        {type: TWO_READINGS, point: charge, reason: "The charge code given to this amount has no confirmed match in the client's charge list ({note}). It may be another named charge; check the category."}   # task 53 R-a
+  ITEM.CODE.OUTSIDE_EXAMPLES:           {type: TWO_READINGS, point: charge, reason: "The charge name of this amount is not one of the example wordings of the code it was filed under ({note}). It may be another named charge; check the category."}   # task 53 R-b
   CLAIM.NOTHING_COUNTED:                {type: MISSING, point: claim, reason: "The text has money amounts and none is counted."}
   NUM.JUDGMENT.EXCLUSION_BASIS_UNLISTED: {type: MISSING, point: counted, reason: "This amount is left out, and the quoted reason contains no accepted wording."}
   SHIP.ROLLUP.TAX_PARTLY_ORPHANED:      {type: MISSING, point: counted, reason: "This claim replaces part of an earlier claim. The earlier claim's tax stays posted and belongs to no charge."}

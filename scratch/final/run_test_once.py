@@ -271,6 +271,23 @@ def estimate_problems(group: str | None, est: float) -> list[str]:
     return []
 
 
+def cap_problems(environ=None) -> list[str]:
+    """Task 49 (audits E-05 / E-14): a formal run needs FL_BUDGET_CAP_USD set (the runbook's 180), as a finite number
+    above 0, so that the six runs cannot fall back to the default cap of budget.py without anyone noticing."""
+    import math
+    import os
+    v = (os.environ if environ is None else environ).get("FL_BUDGET_CAP_USD")
+    if v is None or not v.strip():
+        return ["FL_BUDGET_CAP_USD is not set: export it as the runbook says (step 0) before every run"]
+    try:
+        cap = float(v)
+    except ValueError:
+        return [f"FL_BUDGET_CAP_USD is not a number ({v!r})"]
+    if not math.isfinite(cap) or cap <= 0:
+        return [f"FL_BUDGET_CAP_USD must be a finite number above 0 ({v!r})"]
+    return []
+
+
 def _workers(v: str) -> int:
     n = int(v)
     if n < 1:
@@ -327,6 +344,7 @@ def main(argv: list[str] | None = None, *, make_local=None, make_sonnet=None) ->
     problems = refusals(a.half, a.group)
     missing = [] if a.group and a.half else ["--group and --half are required to run (method 7.1)"]
     missing += estimate_problems(a.group, a.est)
+    missing += cap_problems()
     if a.check:
         print("would run" if not problems + missing else "would refuse:\n  " + "\n  ".join(problems + missing))
         return None
@@ -385,6 +403,9 @@ def main(argv: list[str] | None = None, *, make_local=None, make_sonnet=None) ->
                    "test.csv": sha256(PROTECTED_READS[0]),
                    "half_shipment_ids": half_ids_sha({r.shipment_key for r in records})},
         "rules_version": (info.get("run_record") or {}).get("rules"),
+        # task 49 (F02 / E-04): the CSV export is derived and never fails the run; a failure is recorded here and in
+        # run_info.json, and the files are rebuilt from the JSON exports without a model call
+        "csv_export": info.get("csv_export"),
     }
     m = manifest_path(a.half, a.group)
     m.write_text(json.dumps(manifest, indent=1) + "\n")

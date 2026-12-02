@@ -9,7 +9,7 @@
 # severity `info` is shown to the reviewer and never changes the recommendation.
 # Every record reaches a reviewer whatever its recommendation (decision 2.2). The system takes no action.
 # `carrier_fix` is the line used in a return draft (only for `return` flags); the reviewer may edit it.
-version: rules-v1.11-2026-11-29   # v1.11 task 43 (branch t43-spaces, from bec14f3; merged with v1.10 on integration-2026-11-29, so v1.11 holds both): spaced_numbers section (digits separated by spaces: code finds them, a model call classifies them), NUM.SPACE.* flags; NUM.JUDGMENT.SPACE_MERGED_IN_CLAIM no longer raised. v1.10 task 40: code never takes an amount out across claims (same_charge_later = add, balance_due_ratio = review, suspected_duplicate = flag, SAME_CHARGE_ADDED attention, SHIP.ROLLUP.SUSPECTED_DUPLICATE). v1.9 task 25 s3.3: history section (replacement words, SHIP.HISTORY.*). v1.8 task 25: three roll-up switches (rollup.same_charge_later, notify_on_supersede, balance_due_ratio), defaults unchanged. v1.7 task 23c: local scope bounded only by money-like numbers ('$' or exactly two decimals). v1.6 task 23b: credit support bound to each amount's local scope; adjacent minus alone -> person (F-01 recheck). v1.5 task 23: is_credit checked against the text (F-01). v1.4: task 20 D-95, concepts.gap, SHIP.GAP.* (v1.3 = tag t17-frozen)
+version: rules-v1.12-2026-12-01   # v1.12 task 53 (branch post-val-fix; post-test fix, not in final-frozen): category_review switches, ITEM.CODE.MAPPING_UNCONFIRMED (R-a, off) and ITEM.CODE.OUTSIDE_EXAMPLES (R-b, on: chosen by the rule of docs/eval/post_val_fix_rules.en.md section 6). v1.11 task 43 (branch t43-spaces, from bec14f3; merged with v1.10 on integration-2026-11-29, so v1.11 holds both): spaced_numbers section (digits separated by spaces: code finds them, a model call classifies them), NUM.SPACE.* flags; NUM.JUDGMENT.SPACE_MERGED_IN_CLAIM no longer raised. v1.10 task 40: code never takes an amount out across claims (same_charge_later = add, balance_due_ratio = review, suspected_duplicate = flag, SAME_CHARGE_ADDED attention, SHIP.ROLLUP.SUSPECTED_DUPLICATE). v1.9 task 25 s3.3: history section (replacement words, SHIP.HISTORY.*). v1.8 task 25: three roll-up switches (rollup.same_charge_later, notify_on_supersede, balance_due_ratio), defaults unchanged. v1.7 task 23c: local scope bounded only by money-like numbers ('$' or exactly two decimals). v1.6 task 23b: credit support bound to each amount's local scope; adjacent minus alone -> person (F-01 recheck). v1.5 task 23: is_credit checked against the text (F-01). v1.4: task 20 D-95, concepts.gap, SHIP.GAP.* (v1.3 = tag t17-frozen)
 
 flags:
   # ---- record text and fields (steps 1-2)
@@ -45,6 +45,8 @@ flags:
   ITEM.CODE.OTHER:                   {severity: attention}   # decision 3.7: not in the taxonomy -> flag
   ITEM.CODE.PENDING_MEANING:         {severity: info}
   ITEM.CODE.COMBINED:                {severity: info}        # one amount for several charges; not split by us (BC039: no decision requires a person)
+  ITEM.CODE.MAPPING_UNCONFIRMED:     {severity: attention}   # task 53 R-a (post-test fix; switch category_review.unconfirmed_mapping): a counted amount's code has no confirmed client name (charge_map relation APPROX, ONE_TO_MANY, EXTENSION, TOP_LEVEL); OTHER and PENDING left out
+  ITEM.CODE.OUTSIDE_EXAMPLES:        {severity: attention}   # task 53 R-b (post-test fix; switch category_review.outside_examples): the cited charge name contains none of the code's example wordings, or none is cited; never changes a category
   ITEM.AMOUNT.MISSING:               {severity: attention}   # task 10 §1.1: was return; raised from the model's reading, so never a return
   ITEM.AMOUNT.LEADING_DOT_COUNTED:   {severity: attention}   # task 17 (D-76): a counted amount written '.74' may be a rate, not an amount
   ITEM.AMOUNT.UNNAMED:               {severity: attention}   # task 10 §1.1: was return (P-05/P-19); see `subsumption` for numbers-only text
@@ -157,6 +159,13 @@ rollup:                       # task 14 / T12 adjustment plan 4.3 (rule numbers 
   # something else); 1.03-1.07x another amount, or one amount is the sum of the others -> the model's reading stands;
   # no decided relation -> a person looks (BALANCE_DUE_UNRESOLVED). Arithmetic uses tolerances.relation_abs.
 
+category_review:              # task 53 (post-test fix, docs/eval/post_val_fix_rules.en.md; src/freight_lineitems/category_review.py).
+  # Designed after the test result was seen; not in the frozen system. Each switch adds a flag at the category stage
+  # (decision point charge) and changes no reading, amount or category. Off = the frozen behaviour.
+  # Chosen 2026-12-01 by the rule of the rules file, section 6 (dev D3 3-category recall, full dev 908 review share
+  # rise <= 15 points): R-b alone (recall 81.8%, +6.5 points); R-a alone 77.3%, +12.6; both 90.9%, +17.9 (over).
+  unconfirmed_mapping: false    # R-a: ITEM.CODE.MAPPING_UNCONFIRMED
+  outside_examples: true        # R-b: ITEM.CODE.OUTSIDE_EXAMPLES
 history:                      # task 25 section 3.3: earlier exports of the same shipment (rollup prior_history)
   # Words that say an explanation replaces an earlier one. Generic English only. CORRECTION is left out on purpose:
   # it is part of charge names (RATE CORRECTION, WEIGHT CORRECTION). REPLACE alone is left out: it is how an

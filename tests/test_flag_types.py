@@ -51,8 +51,8 @@ def test_counts_of_the_task_table():
     by_type = {}
     for e in CFG["codes"].values():
         by_type[e["type"]] = by_type.get(e["type"], 0) + 1
-    assert len(CFG["codes"]) == 50       # task 40: SAME_CHARGE_ADDED, SUSPECTED_DUPLICATE; task 43: + NUM.SPACE.UNDECIDED, NOT_CLASSIFIED, READING_DISAGREES
-    assert by_type == {"NO_READING": 7, "SUSPECTED_MALICIOUS": 3, "MODEL_UNSURE": 3, "TWO_READINGS": 21,
+    assert len(CFG["codes"]) == 52       # task 40: SAME_CHARGE_ADDED, SUSPECTED_DUPLICATE; task 43: + NUM.SPACE.UNDECIDED, NOT_CLASSIFIED, READING_DISAGREES; task 53: + ITEM.CODE.MAPPING_UNCONFIRMED, OUTSIDE_EXAMPLES
+    assert by_type == {"NO_READING": 7, "SUSPECTED_MALICIOUS": 3, "MODEL_UNSURE": 3, "TWO_READINGS": 23,
                        "MISSING": 11, "INCONSISTENT": 5}
 
 

@@ -74,6 +74,7 @@ def test_a_read_gate_in_dotenv_is_refused_and_an_error_when_the_client_is_built(
 def test_dotenv_loads_only_the_api_key(env):
     mp, tmp = env
     mp.delenv("ANTHROPIC_API_KEY", raising=False)
+    mp.delenv("FL_BUDGET_CAP_USD", raising=False)     # task 49 (E-02): the runbook exports it in step 0
     (tmp / ".env").write_text(f"ANTHROPIC_API_KEY={SECRET}\nANTHROPIC_BASE_URL=https://other.invalid\n"
                               "FL_SCREENING=off\nFL_BUDGET_CAP_USD=999\n")
     mp.setattr(llm_client, "DOTENV", tmp / ".env")
@@ -88,6 +89,7 @@ def test_a_client_that_would_send_elsewhere_refuses_before_the_test_split_is_rea
     """A04: the base URL the client would use is checked in main() after the refusals and before load_split."""
     monkeypatch.setattr(R, "refusals", lambda *a: [])
     monkeypatch.setattr(R, "sonnet_base_url", lambda: "https://audit.invalid/")
+    monkeypatch.setenv("FL_BUDGET_CAP_USD", "180")     # task 49: the runbook sets it (step 0)
     import final_check as F
     monkeypatch.setattr(F, "load_split", lambda *a: pytest.fail("the test split was read"))
     with pytest.raises(SystemExit, match="would send requests to https://audit.invalid/"):

@@ -202,6 +202,7 @@ EXPECTED_REVIEW_TYPES = {
     "NUM.JUDGMENT.CREDIT_MINUS_UNCLEAR": "TWO_READINGS",
     "ITEM.ARITH.QTY_RATE_NO_RESULT": "TWO_READINGS",
     "ITEM.CODE.OTHER": "MISSING",
+    "ITEM.CODE.MAPPING_UNCONFIRMED": "TWO_READINGS", "ITEM.CODE.OUTSIDE_EXAMPLES": "TWO_READINGS",   # task 53
     "ITEM.AMOUNT.MISSING": "MISSING",
     "ITEM.AMOUNT.LEADING_DOT_COUNTED": "TWO_READINGS",
     "ITEM.AMOUNT.UNNAMED": "MISSING",
@@ -244,7 +245,7 @@ def test_t11_every_attention_or_return_code_has_the_review_type_of_the_table():
     added or a removed code fails here, both in the config files and in what flag_types.review_fields gives."""
     from freight_lineitems import flag_types
     from freight_lineitems.checks import diag
-    assert len(EXPECTED_REVIEW_TYPES) == 50   # task 40: two codes added; task 43: three NUM.SPACE.* codes
+    assert len(EXPECTED_REVIEW_TYPES) == 52   # task 40: two codes added; task 43: three NUM.SPACE.* codes; task 53: two ITEM.CODE.* codes
     sent = {c for c, v in RULES["flags"].items() if v["severity"] in ("attention", "return")}
     assert sent == set(EXPECTED_REVIEW_TYPES)
     assert {c: v["type"] for c, v in FLAG_TYPES["codes"].items()} == EXPECTED_REVIEW_TYPES
@@ -347,3 +348,18 @@ def test_t15_an_empty_locked_digest_in_config_refuses_the_local_client(monkeypat
 def test_t15_the_locked_digest_still_passes():
     """T-15 control: the matching locked prefix is accepted, so the refusals above are about the empty lock."""
     assert run_groups.check_digest(_TagsClient("b37049369adf" + "0" * 52), "b37049369adf") == "b37049369adf"
+
+
+@pytest.mark.parametrize("code, sent", [("NUM.SPACE.UNDECIDED", True), ("NUM.SPACE.NOT_CLASSIFIED", True),
+                                        ("NUM.SPACE.READING_DISAGREES", False), ("NUM.PARSE.SPACE_MERGED", False)])
+def test_t49_hybrid_sends_on_the_spaced_places_the_local_model_left_undecided_or_unclassified(code, sent):
+    """Task 49 (owner and Claude, 2026-11-30; audit E-07): of the spaced-number step's flags, exactly undecided and not
+    classified send a hybrid claim on to Sonnet (the local model was not sure); the others do not. The review type
+    stays "Two readings" (config/flag_types.yaml)."""
+    from freight_lineitems import flag_types
+    from freight_lineitems.checks import diag
+    sev = RULES["flags"][code]["severity"]
+    flag = {"code": code, **flag_types.review_fields(code, sev, [diag(code, "run", {}, "1")])}
+    want = [f"{flag['review_type']}:{code}"] if sent else []
+    assert run_groups.escalation_reasons({"judgment": {"flags": [flag]}}) == want
+    assert set(run_groups.ESCALATE_CODES) == {"NUM.SPACE.NOT_CLASSIFIED", "NUM.SPACE.UNDECIDED"}

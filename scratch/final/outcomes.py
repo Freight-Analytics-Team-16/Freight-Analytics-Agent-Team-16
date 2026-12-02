@@ -104,8 +104,12 @@ def balances(ref_all: dict, side: dict, key: dict, fine: dict) -> dict:
     rows = Counter()
     by_code = Counter()
     silent_items = set()
+    left_out = 0
     for iid, ref in ref_all.items():
         e = side[key[iid]["explanation"]]
+        if e.get("table_changed"):                # task 49 (method section 12): claim level only, no per-number test
+            left_out += 1
+            continue
         sent = sent_for_review(e)
         for nid, raw in balance_numbers(e):
             code = (fine.get(iid) or {}).get(nid) or "NO_ANSWER"
@@ -162,6 +166,7 @@ def balances(ref_all: dict, side: dict, key: dict, fine: dict) -> dict:
                         "passed_silent_misread": rows["does_not_add_up_passed_silent"]},
             "ratio_1_03_to_1_07": {"n": rows["ratio_1_03_1_07"], "sent_for_review": rows["ratio_1_03_1_07_sent"],
                                    "passed": rows["ratio_1_03_1_07_passed"]},
+            "claims_left_out_table_changed_by_spaced_step": left_out,
             "_silent_items": sorted(silent_items)}
 
 
@@ -240,4 +245,7 @@ def outcome_md(name: str, t: dict) -> list[str]:
            f"| No addable amounts (any code) | {b['no_addable_amounts']['n']} | not judged by arithmetic |",
            f"| 1.03 to 1.07 times the addable amounts (amount plus tax) | {b['ratio_1_03_to_1_07']['n']} | sent for review "
            f"{b['ratio_1_03_to_1_07']['sent_for_review']}; passed {b['ratio_1_03_to_1_07']['passed']} |", ""]
+    if b.get("claims_left_out_table_changed_by_spaced_step"):
+        md += [f"Claims left out of the balance table because the spaced-number step rebuilt their number table "
+               f"(compared at claim level, method section 12): {b['claims_left_out_table_changed_by_spaced_step']}.", ""]
     return md

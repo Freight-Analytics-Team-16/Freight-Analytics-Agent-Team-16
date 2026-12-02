@@ -245,7 +245,8 @@ def _manifest(**kw):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scratch" / "final"))
     import manifests as MF
     m = {"run_id": "run-syn", "frozen_commit": "a" * 40, "head": "b" * 40, "rules_version": "rules-syn",
-         "sha256": {f: "c" * 64 for f in MF.SHA_FIELDS}, "n_claims": 3, "n_claims_in_half": 3, "n_shipments": 2}
+         "sha256": {f: "c" * 64 for f in MF.SHA_FIELDS}, "n_claims": 3, "n_claims_in_half": 3, "n_shipments": 2,
+         "budget": {"cap_usd": 180.0}}
     return MF, {**m, **kw}
 
 
@@ -365,3 +366,39 @@ def test_t41_manifest_committed_names_a_pack_that_is_not_the_key(tmp_path, monke
     assert IR.manifest_committed(key, pack) is None
     why = IR.manifest_committed(key, pack[1:])
     assert why and "the annotation pack and the key differ: 0 items only in the pack (e.g. []), 1 only in the key" in why
+
+
+# ------------------------------------------------------------------------------------------------ task 49
+@pytest.mark.parametrize("cap", [None, 0, -1.0, float("inf"), "180", True])
+def test_t49_a_manifest_without_a_valid_budget_cap_is_refused(cap):
+    """E-05: the cap of each run is an identity field (present, a number above 0)."""
+    MF, m = _manifest(budget={"cap_usd": cap})
+    assert MF.identity_problems(m) == [f"budget.cap_usd is not a number above 0 ({cap!r})"]
+
+
+def test_t49_six_manifests_with_different_caps_are_refused(tmp_path, monkeypatch):
+    """E-05: one half run in a new terminal without FL_BUDGET_CAP_USD (default cap 140); the six caps must be one."""
+    MF, out, key, pack = _six_runs(tmp_path, monkeypatch)
+    out["sonnet"][2]["budget"] = {"cap_usd": 140.0}
+    assert MF.check(out, key, pack) == ["the six manifests differ in budget.cap_usd: [140.0, 180.0]"]
+
+
+@pytest.mark.parametrize("field", ["frozen_commit", "rules_version"])
+def test_t49_verify_passes_the_frozen_commit_and_the_rules_version_to_check(tmp_path, monkeypatch, field):
+    """S-02: verify() compares the six manifests with the tag's commit and the frozen rules version. The six agree with
+    each other here, so only that comparison can refuse them: a verify() that called check() without the two values
+    would pass them."""
+    import run_test_once as RT
+    from freight_lineitems.config import RULES
+    MF, out, key, pack = _six_runs(tmp_path, monkeypatch)
+    for g in MF.GROUPS:
+        for h in MF.HALVES:
+            out[g][h]["rules_version"] = RULES["version"] if field == "frozen_commit" else "rules-syn"
+    monkeypatch.setattr(MF, "load", lambda: out)
+    monkeypatch.setattr(RT, "frozen_commit", lambda: "d" * 40 if field == "frozen_commit" else "a" * 40)
+    want = (f"the manifests' frozen_commit {'a' * 40} is not the frozen one ({'d' * 40})" if field == "frozen_commit"
+            else f"the manifests' rules_version rules-syn is not the frozen one ({RULES['version']})")
+    with pytest.raises(MF.ManifestError) as e:
+        MF.verify(key, pack)
+    assert want in str(e.value)
+    assert MF.check(out, key, pack) == []          # the same six, without the two values, pass

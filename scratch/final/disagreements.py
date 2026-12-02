@@ -65,6 +65,9 @@ RESOLUTIONS = ("KEEP_REFERENCE", "USE_SYSTEM", "FIXED", "REPORT_BOTH")
 TEMPLATE_COLUMNS = ["group_id", "condition", "system_value", "reference_value", "items", "numbers", "typical_phrasing",
                     "example_items", "class", "guideline_settles", "resolution", "fixed_value", "note"]
 WORD = re.compile(r"[A-Z#]+")
+# task 49 (F01 / E-01, method section 12): the group of the claims whose number table the spaced-number step rebuilt
+# and whose counted sum differs from the reference's (claim level; like `sum`, it can only be KEEP_REFERENCE)
+SPACED_SUM = "sum differs (table rebuilt by the spaced-number step)"
 
 
 # --------------------------------------------------------------------------------------------------- inputs
@@ -124,6 +127,13 @@ def build_groups(key: dict, side: dict, view: dict, fine: dict) -> list[dict]:
     groups: dict[tuple, dict] = {}
     for iid, ref in sorted(view.items()):
         e = side[key[iid]["explanation"]]
+        if e.get("table_changed"):                # task 49 (method section 12): claim level only
+            if F.differences(e, ref):
+                g = groups.setdefault(("sum", SPACED_SUM, ""), {"condition": "sum", "system_value": SPACED_SUM,
+                                                               "reference_value": "", "members": [], "phrasing": Counter()})
+                g["members"].append([iid, ""])
+                g["phrasing"]["(whole claim)"] += 1
+            continue
         spans = {nid: (sp, raw) for sp, nid, raw in e["rows"]}
         cells = 0
         for nid, h in ref.items():
@@ -279,9 +289,13 @@ def resolve_with_codes(view: dict, side: dict, key: dict, groups: list[dict], cl
 
 
 def number_agreement(ref: dict, side: dict, key: dict) -> dict:
+    """Agreement per number; the claims whose table the spaced-number step rebuilt are left out (task 49: compared at
+    claim level, table_changed_by_spaced_step)."""
     money, claim, cat = [0, 0], [0, 0], [0, 0]
     for iid, cells in ref.items():
         e = side[key[iid]["explanation"]]
+        if e.get("table_changed"):
+            continue
         for nid, h in cells.items():
             if h["claim"] == "UNCLEAR":
                 continue
@@ -307,7 +321,34 @@ def tables(ref: dict, side: dict, key: dict, reviewed: dict, fine: dict | None =
     t["numbers"] = number_agreement(ref, side, key)
     t["shipment_new_total_equal"] = F.shipment_totals(ref, side, key, fine)
     t["claims_differing"] = sum(1 for i, r in ref.items() if F.differences(side[key[i]["explanation"]], r))
+    t["table_changed_by_spaced_step"] = table_changed_summary(ref, side, key)
     return t
+
+
+def table_changed_summary(ref: dict, side: dict, key: dict) -> dict:
+    """Task 49 (F01 / E-01, method section 12): the claims of this group whose number table the spaced-number step
+    rebuilt, compared at claim level: counted sum equal to the reference's or not (Unclear apart), sent for review or
+    passed (the page state, as the four cells), and the silent misreads among them (sum differs, passed)."""
+    import outcomes as O
+    c = Counter()
+    for iid, r in ref.items():
+        e = side[key[iid]["explanation"]]
+        if not e.get("table_changed"):
+            continue
+        c["claims"] += 1
+        rs = F.ref_sum(r, F.reference_rows(e))
+        sent = O.sent_for_review(e)
+        c["sent_for_review"] += sent
+        if rs is None:
+            c["reference_unclear"] += 1
+        elif rs == e["sum"]:
+            c["sum_equal"] += 1
+        else:
+            c["sum_differs"] += 1
+            c["sum_differs_sent" if sent else "silent_misread"] += 1
+    keys = ("claims", "sum_equal", "sum_differs", "sum_differs_sent", "silent_misread", "reference_unclear",
+            "sent_for_review")
+    return {k: c[k] for k in keys}
 
 
 def summary_md(res: dict) -> str:

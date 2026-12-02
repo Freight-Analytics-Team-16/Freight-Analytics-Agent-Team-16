@@ -10,7 +10,12 @@ no model is called. The clone is deleted at the end unless --keep is given, and 
 
 The synthetic claims hold at least: a claim without a reading that has a balance amount; a claim the page shows as
 Parsed in a shipment that carries a flag; a hybrid claim sent on to Sonnet; an amount the reference counts and the
-system did not.
+system did not. Task 49 (audits F01 / E-01, S-01): BALANCE DUE written out (the switch balance_due_ratio is reached);
+five claims with digits separated by spaces, answered by the fake model's spaced-number step: one number read as one
+(the table does not change), two numbers read as one (a decimal point typed as a space; the same amount written
+twice), one number read as two (a quantity and an amount), and one claim the two models read differently (Sonnet: a
+decimal point; the local model: undecided, so hybrid sends it on to Sonnet). Those whose table changes are compared at
+claim level (method section 12).
 
   uv run python scratch/final/rehearse_test_day.py --log <folder for the step outputs> [--keep]
 """
@@ -87,11 +92,53 @@ CLAIMS = [
                                                                  excl="PER DAY"),
         N("#3", codes=[STOR], ev="STORAGE")], [L("#3", "STORAGE")]), None, "error",
      {"#1": NM("QUANTITY"), "#2": NM("RATE"), "#3": M("COUNTED", "DETENTION_STORAGE")}, False),   # not sure; hybrid: No reading -> Sonnet
-    ("SYN-H", "APPOINTMENT $35.00 BAL DUE $36.75", "120.00", 9,
-     S([N("#1", codes=[APPT], ev="APPOINTMENT"), N("#2", kind="TOTAL", status="NONE", ev="BAL DUE")],
-       [L("#1", "APPOINTMENT")], due="#2", due_ev="BAL DUE"), None, None,
+    ("SYN-H", "APPOINTMENT $35.00 BALANCE DUE $36.75", "120.00", 9,       # task 49 (S-01): BALANCE DUE, so the
+     S([N("#1", codes=[APPT], ev="APPOINTMENT"), N("#2", kind="TOTAL", status="NONE", ev="BALANCE DUE")],   # switch
+       [L("#1", "APPOINTMENT")], due="#2", due_ev="BALANCE DUE"), None, None,           # balance_due_ratio is reached
      {"#1": M("COUNTED", "ACCESSORIAL"), "#2": M("NOT_TOTAL")}, True),     # 1.05 times: does not add up
+    # task 49 (audits F01 / E-01, method section 12): digits separated by spaces, answered by the spaced-number step
+    # (SPACED below). The pack is the parser's table; the runs' tables after the step:
+    ("SYN-J", "INSIDE DELIVERY UNPAID $ 2 600.00", "1000.00", 10,          # one number, read as one: table unchanged
+     S([N("#1", codes=[INSIDE], ev="INSIDE DELIVERY")], [L("#1", "INSIDE DELIVERY")]), None, None,
+     {"#1": M("COUNTED", "ACCESSORIAL")}, True),
+    ("SYN-K", "LUMPER FEE 250 00", "600.00", 11,                           # two numbers into one: decimal point
+     S([N("#1", codes=[LUMPER], ev="LUMPER FEE")], [L("#1", "LUMPER FEE")]), None, None,   # typed as a space
+     {"#1": M("COUNTED", "ACCESSORIAL"), "#2": NM("ID")}, True),
+    ("SYN-L", "REDELIVERY 69.00 69.00", "700.00", 12,                      # two numbers into one: the same amount
+     S([N("#1", codes=[REDEL], ev="REDELIVERY")], [L("#1", "REDELIVERY")]), None, None,     # written twice
+     {"#1": M("COUNTED", "ACCESSORIAL"), "#2": M("NOT_REFERENCE")}, True),
+    ("SYN-M", "LIFTGATE 2 150.00", "800.00", 13,                            # one number into two: quantity and amount;
+     S([N("#1", kind="QUANTITY", status="NONE", ev="LIFTGATE 2"), N("#2", codes=[LIFT], ev="LIFTGATE")],
+       [L("#2", "LIFTGATE")]), None, None,                                 # the reference counts the whole: 2150.00
+     {"#1": M("COUNTED", "ACCESSORIAL")}, True),
+    ("SYN-N", "STORAGE FEE 300 00", "900.00", 14,                          # the two groups differ: Sonnet decimal,
+     S([N("#1", codes=[STOR], ev="STORAGE FEE")], [L("#1", "STORAGE FEE")]), None, None,   # the local model undecided
+     {"#1": M("COUNTED", "DETENTION_STORAGE"), "#2": NM("ID")}, True),     # (hybrid: sent on to Sonnet)
 ]
+
+
+def _sp(cat, ev, parts=None):
+    return [{"id": "S1", "category": cat, "not_money_kind": None, "parts": parts, "evidence_phrase": ev,
+             "reason": "synthetic"}]
+
+
+# task 49: the spaced-number step's answer per claim text and model; the local model's own reading where it differs
+SPACED = {
+    "INSIDE DELIVERY UNPAID $ 2 600.00": {g: _sp("ONE_NUMBER", "UNPAID $ 2 600.00") for g in ("sonnet", "local")},
+    "LUMPER FEE 250 00": {g: _sp("DECIMAL_POINT_AS_SPACE", "LUMPER FEE 250 00") for g in ("sonnet", "local")},
+    "REDELIVERY 69.00 69.00": {g: _sp("SAME_AMOUNT_TWICE", "REDELIVERY 69.00 69.00",
+                                      [{"text": "69.00", "role": "AMOUNT"}, {"text": "69.00", "role": "AMOUNT"}])
+                               for g in ("sonnet", "local")},
+    "LIFTGATE 2 150.00": {g: _sp("QUANTITY_AND_AMOUNT", "LIFTGATE 2 150.00",
+                                [{"text": "2", "role": "QUANTITY"}, {"text": "150.00", "role": "AMOUNT"}])
+                         for g in ("sonnet", "local")},
+    "STORAGE FEE 300 00": {"sonnet": _sp("DECIMAL_POINT_AS_SPACE", "STORAGE FEE 300 00"),
+                           "local": _sp("UNDECIDED", "300 00")},
+}
+LOCAL_READING = {   # undecided: the local model reads the parser's two numbers
+    "STORAGE FEE 300 00": S([N("#1", codes=[STOR], ev="STORAGE FEE"), N("#2", kind="REFERENCE", status="NONE", ev="00")],
+                            [L("#1", "STORAGE FEE")]),
+}
 
 
 def write_inputs(base: Path) -> tuple[Path, Path, dict]:
@@ -105,8 +152,11 @@ def write_inputs(base: Path) -> tuple[Path, Path, dict]:
                         f"2022-03-{day:02d} 10:00:00", "SYN"])
     spec = {"sonnet": {}, "local": {}}
     for _s, text, _a, _d, reading, smode, lmode, *_ in CLAIMS:
-        spec["sonnet"][text] = {"reading": reading} | ({"mode": smode} if smode else {})
-        spec["local"][text] = {"reading": reading} | ({"mode": lmode} if lmode else {})
+        sp = SPACED.get(text) or {}
+        spec["sonnet"][text] = {"reading": reading} | ({"mode": smode} if smode else {}) | \
+            ({"spaced": sp["sonnet"]} if "sonnet" in sp else {})
+        spec["local"][text] = {"reading": LOCAL_READING.get(text, reading)} | ({"mode": lmode} if lmode else {}) | \
+            ({"spaced": sp["local"]} if "local" in sp else {})
     sp = base / "spec.json"
     sp.write_text(json.dumps(spec))
     ref = {text: (refs, conf) for _s, text, _a, _d, _r, _sm, _lm, refs, conf in CLAIMS}

@@ -25,7 +25,8 @@ Checks (each stops the import with the list of problems): SHA-256; answers.csv c
 for the test split, the six run manifests docs/eval/final_run_manifest_h<half>_<group>.json (task 37, method 7.1)
 committed and unchanged (method step 3: import only after the manifests) and consistent (task 38: scratch/final/
 manifests.py), the record file the default one and committed (F-12), and every pack item's number ids equal to the
-number table of its claim in every run (F-16); every reviewed item is in the pack; the NOT_SURE items are exactly the items Codex marked not sure; every
+number table of its claim in every run (F-16), except where the claim's spaced-number step joined or split a place
+(task 49, method section 12; counted per run in the report); every reviewed item is in the pack; the NOT_SURE items are exactly the items Codex marked not sure; every
 RANDOM_CONFIDENT item was marked confident and there are --random-n of them (default 40); every NEEDS_CHANGE item has
 a correction or an unconverted row, and every correction or unconverted row belongs to a NEEDS_CHANGE item; every
 correction names a number of the pack and a valid code.
@@ -235,7 +236,9 @@ def run(a: argparse.Namespace) -> dict:
     if key["split"] == "test":                                   # task 38 (F-16): the pack and every run's numbers
         import manifests as MF
         ms = MF.verify(key["items"], items)
-        MF.pack_numbers_match(items, key["items"], [m["run_id"] for g in ms.values() for m in g.values()])
+        spaced_changed = MF.pack_numbers_match(items, key["items"], [m["run_id"] for g in ms.values() for m in g.values()])
+    else:
+        spaced_changed = None
     ext = F.read_answers(a.answers, items)                       # stops on an incomplete or invalid file
     corrections = read_csv(a.corrections, CORRECTION_COLUMNS) if a.corrections else []
     review = read_csv(a.review, REVIEW_COLUMNS)
@@ -268,6 +271,9 @@ def run(a: argparse.Namespace) -> dict:
                         "cells_changed_by_field": dict(changed)},
         "unconverted": {"rows": len(unconverted), "items": sorted({u["item_id"] for u in unconverted})},
         "codex_error_when_confident": error_rate(review, ext, corrections),
+        # task 49 (method section 12): per run, how many claims the spaced-number step rebuilt (claim level)
+        "table_changed_by_spaced_step": ({run: len(c) for run, c in spaced_changed.items()}
+                                         if spaced_changed is not None else None),
         "reviewed_items": {r["item_id"]: r["selected_because"] for r in review},
         "reference": str(ref_path.relative_to(ROOT)) if ref_path.is_relative_to(ROOT) else str(ref_path),
     }

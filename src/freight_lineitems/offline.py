@@ -62,8 +62,10 @@ def run_offline(records: list[InputRecord], readings: dict[str, dict], run_name:
     settings = {"model": OFFLINE_MODEL}
     counts = write_outputs(out_dir, run_id, run_name, records, results, ships, settings,
                            prior_history=prior_history, relation_suggestions=relation_suggestions)
+    csv_export = counts.pop("csv_export", None)    # task 49 (F02): recorded, never fails the run
     (out_dir / "run_info.json").write_text(json.dumps({
         "run_id": run_id, "n_records": len(records), "n_explanations": len(reps), "n_shipments": len(ships),
+        "csv_export": csv_export,
         "mode": "offline: stored readings, no model call, screening skipped",
         "run_record": run_record(settings) | {"screening_enabled": False}, "counts": counts}, indent=1, default=str))
     assert_counts(counts, run_id)                # task 30 section 9 (b)
