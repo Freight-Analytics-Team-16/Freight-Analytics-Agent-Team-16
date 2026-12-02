@@ -13,7 +13,9 @@ from pathlib import Path
 import re
 import secrets
 import signal
+import sqlite3
 import subprocess
+import sys
 import threading
 import time
 
@@ -46,11 +48,67 @@ def extract_url(text, provider):
     return None
 
 
+def backend_meta(port):
+    """Probe the local freight backend before publishing it; no credentials or client rows are returned."""
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+    try:
+        connection.request("GET", "/api/meta")
+        response = connection.getresponse()
+        if response.status != 200 or not response.getheader("Server", "").startswith("freight-review-app"):
+            raise SystemExit("This port is not a healthy freight app; refusing to share it")
+        return json.loads(response.read())
+    finally:
+        connection.close()
+
+
+def ensure_backend(port, database=None):
+    """Reuse the requested run or start and own it until sharing ends. Never silently replace a demo with import mode."""
+    expected = None
+    if database is not None:
+        database = Path(database).resolve()
+        if not database.is_file():
+            raise SystemExit(f"Demo database not found: {database}")
+        with sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True) as con:
+            ids = [r[0] for r in con.execute("SELECT run_id FROM pipeline_run")]
+        if len(ids) != 1:
+            raise SystemExit("Select a demo database containing exactly one run")
+        expected = ids[0]
+    owned = None
+    try:
+        try:
+            meta = backend_meta(port)
+        except ConnectionRefusedError:
+            command = [sys.executable, "-m", "freight_lineitems.review_app", "--port", str(port)]
+            if database is not None:
+                command += ["--db", str(database)]
+            owned = subprocess.Popen(command)
+            deadline = time.monotonic() + 15
+            while True:
+                if owned.poll() is not None:
+                    raise SystemExit("The app could not start; see the message above")
+                try:
+                    meta = backend_meta(port)
+                    break
+                except ConnectionRefusedError:
+                    if time.monotonic() >= deadline:
+                        raise SystemExit("The app did not become ready within 15 seconds")
+                    time.sleep(.1)
+        if expected is not None and (meta.get("run_id") != expected or meta.get("workspace") is not None):
+            raise SystemExit("Another app mode/run is already using this port. Stop the old sharing/app terminal with Ctrl-C, then restart the offline launcher.")
+        return owned
+    except BaseException:
+        if owned and owned.poll() is None:
+            owned.terminate()
+            owned.wait(timeout=10)
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--provider", choices=("ngrok", "localhost-run", "cloudflare"), default="ngrok")
     parser.add_argument("--backend-port", type=int, default=8766)
     parser.add_argument("--port", type=int, default=18766)
+    parser.add_argument("--db", type=Path, help="share one saved offline run; start it with the sharing process")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     os.chdir(root)
@@ -73,19 +131,7 @@ def main():
             fd = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w") as stream:
                 yaml.safe_dump({"version": "3", "agent": {"authtoken": token}}, stream)
-    owned_app = None
-    connection = http.client.HTTPConnection("127.0.0.1", args.backend_port, timeout=5)
-    try:
-        connection.request("GET", "/")
-        response = connection.getresponse()
-        if response.status != 200 or not response.getheader("Server", "").startswith("freight-review-app"):
-            raise SystemExit("This port is not a healthy freight app; refusing to share it")
-        response.read()
-    except ConnectionRefusedError:
-        import sys
-        owned_app = subprocess.Popen([sys.executable, "-m", "freight_lineitems.review_app", "--port", str(args.backend_port)])
-    finally:
-        connection.close()
+    owned_app = ensure_backend(args.backend_port, args.db)
     password = secrets.token_urlsafe(18)
     log_path = runtime / "tunnel.log"
     log = log_path.open("w")

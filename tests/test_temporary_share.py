@@ -2,8 +2,10 @@
 import importlib.util
 from pathlib import Path
 import sys
+import socket
 
 import pytest
+from test_review_app import run_db  # noqa: F401 — synthetic database fixture
 
 
 @pytest.fixture
@@ -46,3 +48,30 @@ def test_ngrok_disables_request_inspection(sharing, tmp_path):
     assert "--inspect=false" in cmd
     assert "http://127.0.0.1:18766" in cmd
     assert str(tmp_path / "ngrok.yml") in cmd
+
+
+def test_offline_launcher_starts_requested_run_and_reuses_it(sharing, run_db):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    process = sharing.ensure_backend(port, run_db)
+    try:
+        assert process is not None and process.poll() is None
+        meta = sharing.backend_meta(port)
+        assert meta["run_id"] == "run-t29" and meta.get("workspace") is None
+        assert sharing.ensure_backend(port, run_db) is None
+    finally:
+        process.terminate()
+        process.wait(timeout=10)
+
+
+@pytest.mark.parametrize("meta", [{"run_id": None, "workspace": {}}, {"run_id": "another-run", "workspace": None}])
+def test_offline_launcher_refuses_wrong_mode_or_run(sharing, run_db, monkeypatch, meta):
+    monkeypatch.setattr(sharing, "backend_meta", lambda port: meta)
+    with pytest.raises(SystemExit, match="Stop the old sharing/app terminal"):
+        sharing.ensure_backend(8767, run_db)
+
+
+def test_offline_launcher_refuses_missing_database(sharing, tmp_path):
+    with pytest.raises(SystemExit, match="Demo database not found"):
+        sharing.ensure_backend(8767, tmp_path / "missing.sqlite")

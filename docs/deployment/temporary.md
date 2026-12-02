@@ -15,6 +15,13 @@ A fresh clone has neither the presenter's private ngrok settings nor their local
 
 ## Start
 
+For the saved synthetic **offline review demo**, use `./deploy/start_offline.command` instead of the generic
+launcher. Stop any currently running sharing command with Ctrl-C first. The offline launcher owns both the app
+on port 8767 and the sharing process in the same terminal, preserves saved reviews, and refuses to share an import
+workspace by mistake. Keep that terminal open. It prefers this Mac's existing `demo-after-merge-20261202` run;
+otherwise it uses `demo-offline` and builds that synthetic run only if missing. No model key or inference is used.
+Do not use only `--backend-port 8767` to select offline mode: a port number alone does not select a saved run.
+
 On a fresh clone, first run `uv sync`, then download the appropriate [official ngrok executable](https://ngrok.com/download/mac-os) into `data/interim/local-preview/tools/ngrok`. The preconfigured Mac already has it.
 
 1. Sign up/sign in at https://dashboard.ngrok.com/ using the free plan.

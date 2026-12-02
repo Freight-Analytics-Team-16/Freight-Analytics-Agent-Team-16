@@ -123,6 +123,11 @@ Keep that terminal running and open [http://127.0.0.1:8766/](http://127.0.0.1:87
 
 ### B. Start the offline review demo
 
+On the prepared Mac, to open the saved synthetic demo **and share it** from one terminal, stop the current sharing
+command with Ctrl-C and run `./deploy/start_offline.command`. Keep that terminal open. It explicitly starts the saved
+run on port 8767, preserving reviews. Merely passing `--backend-port 8767` to the generic sharing script does not
+select offline mode. See [temporary deployment](docs/deployment/temporary.md).
+
 First build the synthetic run **only if it does not already exist**:
 
 ```sh
