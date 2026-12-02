@@ -71,9 +71,11 @@ network-request assertions or JavaScript-error collection.
 
 ## Delivery state
 
-The conflict-resolution commit and this supplemental record are pushed to the
-PR branch. No conflicts remain. The PR remains a draft pending final merge review.
-Merging the PR into main and refreshing the presentation installation are
-separate actions and have not been performed here.
+PR #21 was subsequently merged into main as `5e7f91e`, and the presentation Mac
+was fast-forwarded to that commit. No conflicts remain. A separate synthetic
+batch was opened in the updated app and checked for review persistence and
+Excel export. See [the post-merge handoff record](post_merge_handoff_check.md)
+for observed results and the remaining public-tunnel startup limitation.
+The earlier test results above describe the integration worktree at test time.
 
 Status files checked, no change.

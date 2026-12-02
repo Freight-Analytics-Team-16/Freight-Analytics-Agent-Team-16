@@ -2,9 +2,9 @@
 
 An agent-assisted review workflow for freight invoice adjustments: turn a carrier's explanation into structured charge lines, check the evidence and arithmetic, and help a person review the proposed shipment ledger.
 
-**Final project report draft. Held-out validation is complete and recorded in the [full validation report](docs/reports/final/validation_report.en.md). Presentation materials and integration checks remain in progress.**
+**Final project report draft. Held-out validation is complete and recorded in the [full validation report](docs/reports/final/validation_report.en.md). PR #21 is merged; software integration and synthetic review/export checks are recorded below. Presentation materials remain in progress.**
 
-[Project Kanban](https://github.com/users/Lavender123-gif/projects/2) · [Live presentation link](https://gallery-hypnotize-bonanza.ngrok-free.dev) · [No-key demo](#try-the-review-screen-without-a-key-or-data) · [Final validation](#final-held-out-validation)
+[Project Kanban](https://github.com/users/Lavender123-gif/projects/2) · [Temporary presentation link](https://gallery-hypnotize-bonanza.ngrok-free.dev) · [No-key demo](#try-the-review-screen-without-a-key-or-data) · [Final validation](#final-held-out-validation)
 
 ## Problem, client value and scope
 
@@ -86,7 +86,7 @@ The held-out evaluation is complete. Start with [validation report, section 1](d
 
 The tested system was local commit `88bef28`, rules v1.11, on 380 held-out claims. The pre-registered cloud-setup targets were not met. Subsequent analyses separate number-stage results from category-label instability; category results aligned to the frozen code table are conditional and are not independent evidence that the table is correct. Rules v1.12 is a post-validation fix and is not covered by the original independent test.
 
-Software behavior was checked separately in the [30 November software and synthetic UI report](docs/reports/final/validation_2026-11-30.md). That report is not a model-accuracy evaluation. The [presentation drafts and layout](docs/presentation/board/00_README.md) and [handoff checklist](docs/presentation/board/HANDOFF_OPEN_ITEMS.md) record the remaining presentation and delivery work.
+Software behavior was checked separately in the [30 November software and synthetic UI report](docs/reports/final/validation_2026-11-30.md), [PR #21 integration checks](docs/reports/final/integration_dec02_checks.md) and [post-merge review/export check](docs/reports/final/post_merge_handoff_check.md). These are not model-accuracy evaluations. See the [eight course technical requirements and evidence](docs/reports/final/technical_requirements.md) for completed work and remaining evidence gaps. The [presentation drafts and layout](docs/presentation/board/00_README.md) and [handoff checklist](docs/presentation/board/HANDOFF_OPEN_ITEMS.md) record the remaining presentation and delivery work.
 
 ## Requirements and installation
 
@@ -364,7 +364,7 @@ Add a dependency with `uv add <package>`.
 
 ## Next steps and handoff
 
-- Integrate the completed held-out validation record; finish the requirements cross-reference and explicitly distinguish the earlier in-sample guardrail comparison from any final ablation results.
+- The held-out validation record and [technical-requirements evidence map](docs/reports/final/technical_requirements.md) are integrated. Present the earlier in-sample guardrail comparison with its limits; the planned final per-guardrail ablation has no completed result linked here.
 - Finalize the tri-fold poster with verified results, the paper discussion and consistent references; rehearse the code/app demo and Q&A, with an offline/recorded backup.
 - Record the client's confirmed business-rule answers and scope decisions in the handoff materials. The second progress meeting was prepared by Zizhang and held on 29 November; the earlier TP2 meeting requirement was not met on time. Zhaohan shared a transcript for team reference.
 - For longer-term use, agree on hosting ownership, access control, retention/backups and API-budget ownership. Evaluate cross-batch history only if exports cannot be made complete; the current import workflow assumes complete batches.

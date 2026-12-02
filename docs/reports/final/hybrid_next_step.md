@@ -1,7 +1,9 @@
-# Next step: a local model reads first, Sonnet or a person reads the rest (draft, not implemented)
+# Local-first routing: historical proposal and subsequent evaluation
 
-Status: proposal for the final report (F3). Nothing below is built in the reported system (`mvp-v1`). The numbers
-that would decide it come from the local-model comparison (task L1b), which was still running when this was written.
+This note preserves the earlier F3 proposal; its broader routing conditions are not all implemented.
+**Handoff update:** local-model support and the narrower hybrid test group are now in main.
+The completed [validation report](validation_report.en.md), especially sections 2 and 5, is the source of observed results;
+the hypotheses below are not demonstrated benefits. No independent result for the v1.12 post-test fix is claimed.
 
 Update, task 37 (2026-11-28): a narrower form is built as one of three groups of the test run, for comparison only
 (`src/freight_lineitems/run_groups.py`; method `docs/eval/final_check_method.md` section 7). gemma4:e2b reads every
@@ -22,9 +24,9 @@ on to Sonnet or to a reviewer:
    `config/rules.yaml`, `src/freight_lineitems/disposition.py`);
 4. a hit of the injection screening (`src/freight_lineitems/screen.py`).
 
-Everything else keeps the local reading. The local backend already exists on the experiment branch
-`local-model-eval` (`src/freight_lineitems/local_backend.py`, switched by `FL_LLM_BACKEND=ollama`, inference on a
-separate GPU workstation on the team's network); it is not merged into `mvp-v1`.
+Under the proposal, everything else keeps the local reading. The local backend is now in main
+(`src/freight_lineitems/local_backend.py`, switched by `FL_LLM_BACKEND=ollama`).
+See [local-model deployment](../../deployment/local_model.md) for the separate GPU-server requirement.
 
 ## Why
 
@@ -45,8 +47,8 @@ Thresholds written down before the run, on data not used to tune either model:
 3. **Escalation rate:** the share sent on decides how much data stays local and how much is saved.
 4. **Format failure rate and speed** on the target hardware. Laptop smoke result already committed: `gemma4:e4b`
    failed the format gate, 15 of 20 explanations (same pre-registration, addendum L1b). Results on the GPU
-   workstation: see the L1b report, `[TO FILL: L1b format failure, recall, silent misreads, injection caught,
-   seconds per explanation]`.
+   workstation: the completed [validation report](validation_report.en.md) records the tested setups and available results.
+   A standalone L1b final report is not linked in this public tree; do not infer missing speed/injection measurements.
 5. **Injection:** injection events caught by the local path, no fewer than Sonnet's.
 
 ## Risks
@@ -57,4 +59,4 @@ Thresholds written down before the run, on data not used to tune either model:
   catch.
 - **Too many escalations** remove the saving and the privacy gain.
 - **Operations:** a second model to keep, version and record per run; the GPU workstation must be up.
-- **Evidence so far is in-sample** (development data and the public mock), so it can motivate this step but not prove it.
+- **Evidence scope:** the narrower hybrid has a completed held-out evaluation, with the limitations in the validation report. The broader routing proposal and claimed operational savings still require separate evaluation.

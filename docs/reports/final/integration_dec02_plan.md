@@ -37,7 +37,7 @@ introduces no new interpretation, payment or category-selection logic.
 All seven conflicts are resolved in the isolated integration worktree. Code
 conflict files match the release versions exactly; README retains the integrated
 project report. Temporary deployment files match main exactly. Final merge into
-main remains separate from this resolution; the running app is not restarted.
+main was a separate action from this resolution. See the subsequent delivery record below.
 
 ## Checks before completing the integration
 
@@ -59,6 +59,8 @@ Status files checked, no change.
 
 ## Recorded integration result
 
-All seven conflicts are resolved and the resolutions are being committed to the
-PR branch. See [integration checks and the unresolved browser limitation](integration_dec02_checks.md)
-for actual test counts and the supplemental manual persistence/export/import check. The PR remains a draft; main is unchanged.
+All seven conflicts were resolved and PR #21 was merged into main as `5e7f91e`.
+The presentation installation was updated. See [integration checks and the unresolved browser limitation](integration_dec02_checks.md)
+for actual test counts and the supplemental manual persistence/export/import check,
+and [the post-merge handoff record](post_merge_handoff_check.md) for the updated app check.
+The preceding proposal/checklist is retained as the resolution history.

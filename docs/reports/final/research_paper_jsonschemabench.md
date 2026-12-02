@@ -41,7 +41,7 @@ Use the short reference on the poster and the full reference above in the report
 
 ## Presentation script — approximately 45 seconds
 
-We chose JSONSchemaBench because our system needs reliable structured output from language models. The paper distinguishes output structure from downstream task quality. Our team's model-comparison notes explicitly adopt that distinction: we count format failures separately from wrong content. In our application, a well-formed output can still assign a number to the wrong charge or interpret a credit incorrectly. We therefore also check source-number references, supporting text and arithmetic, and provide a human review workflow. Those safeguards are our own implementation; the paper does not establish their accuracy. We still need the held-out annotated dataset to measure how often incorrect readings escape the checks.
+We chose JSONSchemaBench because our system needs reliable structured output from language models. The paper distinguishes output structure from downstream task quality. Our team's model-comparison notes explicitly adopt that distinction: we count format failures separately from wrong content. In our application, a well-formed output can still assign a number to the wrong charge or interpret a credit incorrectly. We therefore also check source-number references, supporting text and arithmetic, and provide a human review workflow. Those safeguards are our own implementation; the paper does not establish their accuracy. The completed held-out evaluation reports number-stage and category-stage results separately; post-test category alignment does not independently validate our business definitions.
 
 ## 中文讲解及答疑
 
@@ -56,6 +56,6 @@ We chose JSONSchemaBench because our system needs reliable structured output fro
 
 ## Handoff and verification
 
-The paper discussion is prepared for insertion into the team's actual poster; this file does not modify or finalize that poster. The presenter should read the paper's introduction and Sections 3–6 and rehearse the script. Final held-out results belong in the validation report once available, with the dataset, model, denominator and limitations stated.
+The paper discussion is prepared for insertion into the team's actual poster; this file does not modify or finalize that poster. The presenter should read the paper's introduction and Sections 3–6 and rehearse the script. The completed [validation report](validation_report.en.md) supplies the held-out results. Cite its tested v1.11 system, dataset, model, denominator and limitations; do not extend those results to the v1.12 post-test fix.
 
 Checks for this documentation change: verified course wording, paper identity/full text, pre-existing benchmark citation and the implementation connections above. No runtime code changed; no new software tests were needed. No client rows, annotation files or held-out records were accessed. Status files checked, no change.
