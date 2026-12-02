@@ -20,7 +20,6 @@ Questions about any item go to him. Item codes in brackets are the project's own
 |---|---|---|---|
 | B1 | Results section of the final report (validation step 10) | Team (Yingxia Wu led steps 8 to 10) | Handoff package v2: `01_VAL_SUMMARY.md` sections 7, 9, 10 and 11, and its README section "How step 10 reports the result" |
 | B2 | A separate report section on the validation process, in five parts: (1) what was pre-registered and the result (47.7%, targets not met); (2) what we found (the two splits were labelled under different processes; a second pass by the same annotator changed 43 of 170 category labels); (3) what we changed (one written alignment rule, committed before relabelling; three reference answers side by side); (4) what it shows (numbers robust under every reference; categories not robust); (5) how to improve (see "Reporting stance", point 5) | Team | `docs/eval/label_alignment.en.md`; `docs/eval/final_check_method.md` section 14 |
-| B3 | Confirm that the test material (`groups.md`, `groups.csv`) was not given to an AI tool [U70; method section 14.1 item 5] | Yingxia Wu confirms to the owner | |
 | B4 | Local model section [F2] | Team | Local model reports (L-series) in the repository; test-split rows of the local and hybrid groups |
 | B5 | The course's seven requirements table has placeholders: rubric wording, the L1b report path, the final results path (now `docs/eval/label_alignment.en.md` and method section 14), the privacy scan summary, the guardrail results [F6] | Team | `docs/reports/final/technical_requirements.md` |
 

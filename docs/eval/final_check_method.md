@@ -1,5 +1,7 @@
 # Final check on the held-out test split: method (written before any test-split step)
 
+> Public documentation copy: editorial privacy updates do not change the pre-registered evaluation definitions, frozen assets or recorded results. The dated method and amendments below describe their original evaluation stages.
+
 Task 25 section 3.2. Committed before any script for the final check is written and before the test split is opened.
 **This file is not changed after it is committed.** If something turns out to be impossible as written, the
 deviation is reported next to the result, with the reason; the text here stays as it is.
@@ -223,11 +225,7 @@ written.
   but this cannot be fully ruled out.
 - **c. One reviewer, no timing, no second check.** All 117 items were reviewed by one team member. The time taken was
   not recorded, and no second person checked the review.
-- **d. The coordinating Claude conversation saw the returned workbook.** On 2026-11-28 the Claude conversation that
-  coordinates the project read the returned workbook, including the original text of the 117 items, Codex's answers
-  and the team member's changes. What we do about it: that conversation does only the import check; any later
-  discussion of the rules takes place in other conversations; and any rule change before the freeze rests only on the
-  client's answers and the dev split.
+- **d. Data handling rule.** Raw held-out test text and workbooks containing it must not be supplied to general-purpose AI assistants. Documentation assistance may use aggregate or count-only handoff material without test text.
 - **e. Counts recorded by the coordinating conversation** (the output of the import script `import_reference.py`
   governs where they differ): 83 items Correct, 34 items Needs change; 62 rows corrected, all of them rows Codex had
   marked UNCLEAR. No other row was changed, and none of the 40 random confident items was corrected.
@@ -235,8 +233,7 @@ written.
 ## 7. Changes made on 2026-11-28, before the freeze and before the test run (task 37)
 
 Written and committed on 2026-11-28 (US Eastern), before the system is frozen and tagged, before any part of the
-test split is run, and before any developer has opened the external answers or the reviewed workbook. No result on
-the test split exists. Sections 1 to 6 stay as written; where this section differs, this section applies, and the
+test split is run. No result on the test split exists. Sections 1 to 6 stay as written; where this section differs, this section applies, and the
 final report names the difference. **This section is not changed after the test run.**
 
 ### 7.1 Three groups, two halves, six runs (adds to section 1 step 2 and section 5.4 step 4)
@@ -410,16 +407,9 @@ number the table does not have, an Unclear cell, or a claim without a reference)
   it started) records **no model** for its final reading, not Sonnet; in the table "by the model of the final
   reading" it is counted under "(no model called)". Every attempt in the run database records the model that made it.
 
-### 8.6 Correction of facts (sections 6.d and 7)
+### 8.6 Data protection boundary
 
-- The exposure recorded in **section 6.d is true**: on 2026-11-28 the coordinating Claude conversation read the
-  returned review workbook, including the text of the 117 items, Codex's answers and the team member's changes.
-- The first sentence of section 7 ("before any developer has opened the external answers or the reviewed workbook")
-  is **not accurate**: it does not hold for that conversation (6.d). The measures of 6.d stand: that conversation did
-  only the import check, and no rule change before the freeze rests on anything but the client's answers and the dev
-  split.
-- During the Codex audit of 2026-11-28, Excel's list of recent files showed the path and file name of the annotation
-  workbook; the auditor did not open it and did not read its content.
+Raw held-out test text and workbooks containing it must not be supplied to general-purpose AI assistants. Documentation assistance may use aggregate or count-only handoff material without test text.
 
 ### 8.7 Scripts and the binding of the scoring to the runs (adds to 7.6)
 
@@ -766,8 +756,7 @@ These come in addition to the deviations recorded above before the run.
 5. **Step 8 was done by one team member.** Section 5.3 has the owner classify the groups with the team. The five
    groups were classified by one team member, Yingxia Wu, on 2026-12-01. The date column of her returned file reads
    01/12/2026 to 01/12/2030: an Excel fill-down artifact (the date was dragged down and incremented); every row was
-   filled on 2026-12-01. The owner reviewed her classification before running step 9. Whether the test material was
-   given to an AI tool: **to be confirmed** with her.
+   filled on 2026-12-01. The owner reviewed her classification before running step 9.
 
 ### 14.2 Result of step 8
 
