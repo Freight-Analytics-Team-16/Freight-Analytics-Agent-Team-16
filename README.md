@@ -1,44 +1,96 @@
-# freight-lineitems
+# Freight Analytics Agent — Team 16
 
-Pre-merge verification: [software and synthetic UI checks, 30 November 2026](docs/reports/final/validation_2026-11-30.md).
-This records software behaviour and test limitations; the held-out model evaluation remains separate.
+An agent-assisted review workflow for freight invoice adjustments: turn a carrier's explanation into structured charge lines, check the evidence and arithmetic, and help a person review the proposed shipment ledger.
 
-## Update of 29 November 2026
+**Final project report draft. Held-out validation is complete and recorded in the [full validation report](docs/reports/final/validation_report.en.md). Presentation materials and integration checks remain in progress.**
 
-What is new since Base v1 (the system never takes an amount out of a total by itself, flag types, the review page
-and its claim page, importing an export, digits separated by spaces, the processing ledger, the dictionary and client
-confirmation pages, failures that always reach a person, the test-split plan, local models):
-[PROGRESS_UPDATE.md](PROGRESS_UPDATE.md). What was asked at the client meeting of 29 November:
-[QUESTIONS_FOR_JAKE.md](QUESTIONS_FOR_JAKE.md); the slides:
-[docs/presentations/2026-11-29_ppg_checkin.pptx](docs/presentations/2026-11-29_ppg_checkin.pptx).
+[Project Kanban](https://github.com/users/Lavender123-gif/projects/2) · [Live presentation link](https://gallery-hypnotize-bonanza.ngrok-free.dev) · [No-key demo](#try-the-review-screen-without-a-key-or-data) · [Final validation](#final-held-out-validation)
 
-## Base v1 (16 November 2026)
+## Problem, client value and scope
 
-This release is called Base v1. Base v1 = the internal checkpoint `mvp-v1.4` plus the release documents (tag
-`base-v1`).
+Freight invoice adjustments arrive as free text. Reviewers need to identify charges, credits and taxes, reconcile multiple explanations for a shipment, and trace each proposed amount back to the carrier's wording. Re-reading these explanations and rebuilding totals manually creates repeated work and makes inconsistencies difficult to spot.
 
-- [docs/reports/README.md](docs/reports/README.md): the midterm report, a case study that follows one explanation
-  through every step, and the team update, with who each one is for.
-- [docs/flow.md](docs/flow.md): the pipeline diagram, with the planned additions drawn separately.
+The prototype presents the explanation, extracted charge lines, supporting evidence, flags and proposed shipment totals in one review workflow. Reviewers can correct the reading, save their decisions and export structured results. Its intended value is more consistent review and less manual reconstruction; **time savings and business impact have not yet been measured**.
 
-## Earlier documents
+In scope: explanation parsing, charge-code normalization, internal-consistency checks, shipment-level roll-up, human review and export. The system does not decide whether a charge should be paid or change a payment system. No carrier-specific rules are hard-coded.
 
-- [PROGRESS_UPDATE.md](PROGRESS_UPDATE.md): the progress update of 2026-11-29: what is new since the 2026-11-16 team update, the client meeting of 29 November, progress and next steps.
-- [STATUS.md](STATUS.md): the status board, one card per piece of work with its colour and the evidence behind it.
-- [WORKFLOW.md](WORKFLOW.md): the pipeline diagram, with one sentence on what each step does.
-- [QUESTIONS_FOR_JAKE.md](QUESTIONS_FOR_JAKE.md): what was asked at the meeting of 2026-11-29 (answers not yet recorded), and the earlier questions with the client's answers (2026-11-13, paraphrased) and what each answer changed.
+Each uploaded export is treated as a complete batch. Claims are compared within that export; the current import workflow does not reconcile earlier exports automatically. A later claim, possible duplicate or possible replacement creates a review flag/suggestion rather than silently removing amounts from the proposed ledger.
 
-## About the project
+## Team and contributions
 
-CMU Intro to AI client project (Team 16). Carriers explain freight invoice adjustments in free text. This project
-converts each explanation into structured line items, checks the result for internal consistency, and raises flags
-for a human reviewer.
+The descriptions below summarize demonstrated project roles, not a ranking of contributions.
 
-The system does not decide whether a charge should be paid. Every record goes to a reviewer.
+| Member | GitHub | Project role / short bio |
+|---|---|---|
+| Yingxia Wu | [Lavender123-gif](https://github.com/Lavender123-gif) | Project coordination and repository/Kanban setup; P1 annotation; software/UI verification, integration, temporary deployment and final documentation, with AI assistance where documented. |
+| Zizhang Wang | [regnartsw](https://github.com/regnartsw) | Core agent, parsing/checking pipeline and review workflow; annotation guidance; midterm report; preparation of the second client meeting; final held-out validation. |
+| Ron Luo | [ronlu-o](https://github.com/ronlu-o) | Team contract and meeting-prep/scope documents; P2 annotation; initial Railway website prototype and presentation logistics. The earlier website is separate from the current system. |
+| Zhaohan | [littlejoye](https://github.com/littlejoye) | CSV exports, reproducible offline demo and generated reviewer rule sheet; client-meeting transcription and poster draft. |
+| Kylie Kramer | [k-l-kramer](https://github.com/k-l-kramer) | Team contract and scope contributions; P3 annotation; poster/board preparation and an external access check of the temporary app link. |
 
-- How it works: [docs/architecture.md](docs/architecture.md)
-- The skill (instructions, tools, examples): [skill/freight-dispute-line-items/](skill/freight-dispute-line-items/README.md)
-- Status board: [STATUS.md](STATUS.md) (the Chinese version is not in the public copy); pipeline diagram: [WORKFLOW.md](WORKFLOW.md)
+The [Kanban](https://github.com/users/Lavender123-gif/projects/2) groups the main deliverables by TP1, TP2 and TP3. Its **All tasks (history)** view retains the original issues and backlog. The stage summary was reconciled on 30 November 2026; it is not a backdated record of newly created tasks.
+
+## System design and agentic workflow
+
+```mermaid
+flowchart TD
+    A["Upload Excel export"] --> B["Check file and merge order copies"]
+    B --> C["Redact text and identify numbers"]
+    C --> D["Model screening and interpretation"]
+    D --> E["Validate tool submission and evidence"]
+    E -->|"Repairable error, within retry limit"| D
+    E -->|"Reading or recorded failure"| F["Flags and proposed shipment ledger"]
+    F --> G["Human review, corrections and audit log"]
+    G --> H["Excel, CSV and JSON exports"]
+```
+
+The model interprets language and chooses tools. Deterministic code validates its submissions, computes totals, records failures and prepares the reviewer queue. The interpretation loop is bounded by configured turn and repair limits. Separate model steps screen instruction-like text and interpret spaced numbers where applicable. Model settings are in [config/model.yaml](config/model.yaml); the current configured default is `claude-sonnet-5-5` through the Anthropic API.
+
+### Custom agent tools and skills
+
+| Tool | Purpose | Implementation |
+|---|---|---|
+| `submit_line_items` | Submit the structured reading through schema, source-number and evidence checks; the main reader's only output path. | [tools.py](src/freight_lineitems/tools.py), [agent.py](src/freight_lineitems/agent.py), [checks.py](src/freight_lineitems/checks.py) |
+| `lookup_charge_code` | Find candidate taxonomy codes for wording in the explanation. | [tools.py](src/freight_lineitems/tools.py) |
+| `calculate` | Evaluate supported arithmetic using deterministic code. | [tools.py](src/freight_lineitems/tools.py) |
+| `report_uncertainty` | Record an unresolved interpretation for review. | [tools.py](src/freight_lineitems/tools.py) |
+| `submit_screen_result` | Record whether text addresses the AI/review system, with a checked evidence quote. | [screen.py](src/freight_lineitems/screen.py) |
+| `submit_spaced_numbers` | Classify ambiguous groups of digits with text evidence and validation. | [spaced.py](src/freight_lineitems/spaced.py) |
+
+Tool descriptions document intended use, arguments, results and failure modes. The agent receives no shell, general file-access or browsing tools. [The main skill folder](skill/freight-dispute-line-items/README.md) includes [SKILL.md](skill/freight-dispute-line-items/SKILL.md), topic references and synthetic examples. Separate skills cover [instruction screening](skill/screening-for-instructions/SKILL.md) and [spaced numbers](skill/reading-spaced-numbers/SKILL.md).
+
+### Reviewer workflow
+
+Import and confirm an export, monitor processing, then open its shipments for review. The queue includes flagged claims, claims with no usable reading and a configurable spot-check sample. Reviewers see the source/evidence alongside the proposed ledger, can edit and save, and retain an audit trail. Recommendations such as `PASSED_CHECKS`, `HUMAN_REVIEW` and `RETURN_SUGGESTED` describe parsing/review handling, not payment decisions.
+
+The six reviewer flag types are **No reading, Suspected malicious, Model unsure, Two possible readings, Missing and Inconsistent**. Their meanings and targets are defined in [config/flag_types.yaml](config/flag_types.yaml); the generated [plain-language rule sheet](docs/rule_sheet.en.md) explains individual flags.
+
+## Responsible AI, data protection and limitations
+
+- **Evidence and arithmetic:** amounts reference numbers in the source; evidence phrases are checked against redacted text; code checks signs and computes totals. A structurally valid reading can still be semantically wrong.
+- **Human oversight:** unresolved and failed readings remain visible. Reviewers confirm or correct proposals; the system performs no payment approval/denial.
+- **Instruction-like input:** screening and closed tools limit what text can cause the agent to do. Screening flags a case for review and does not establish immunity to prompt injection.
+- **Private data:** personal-data redaction runs before model calls. Client files, row-level outputs, annotation answers and `.env` stay outside version control. Redaction is a safeguard, not a guarantee that all sensitive content has been removed.
+- **Public demonstrations:** use the repository's synthetic examples. The temporary sharing provider forwards app traffic; access credentials and API tokens are shared privately and never committed.
+- **Known limits:** output quality depends on interpretation, the charge taxonomy, input quality and the complete-export assumption. Local-model alternatives and hybrid routing remain experimental; they are not presented as validated replacements for the configured model.
+
+## Research basis
+
+Geng et al.'s **JSONSchemaBench (2025)** evaluates structured generation across efficiency, schema coverage and downstream task quality [1]. Our [27 November model-comparison notes](docs/deliverables/L1-local-model/02-benchmark-notes.md) explicitly adopt the separation between format failures and incorrect content. This informs how we assess extraction: passing a schema check is insufficient evidence that a charge, credit or total was interpreted correctly.
+
+Source-number checks, evidence validation, deterministic totals and human review are our project-specific safeguards. The paper does not establish their effectiveness, and tool-argument validation/repair is distinct from token-level constrained decoding. [Paper discussion, poster paragraph and speaking notes](docs/reports/final/research_paper_jsonschemabench.md).
+
+## Final held-out validation
+
+The held-out evaluation is complete. Start with [validation report, section 1](docs/reports/final/validation_report.en.md#1-summary), then the [post-test label-alignment analysis](docs/eval/label_alignment.en.md) and [pre-registered method and dated amendments](docs/eval/final_check_method.md).
+
+The tested system was local commit `88bef28`, rules v1.11, on 380 held-out claims. The pre-registered cloud-setup targets were not met. Subsequent analyses separate number-stage results from category-label instability; category results aligned to the frozen code table are conditional and are not independent evidence that the table is correct. Rules v1.12 is a post-validation fix and is not covered by the original independent test.
+
+Software behavior was checked separately in the [30 November software and synthetic UI report](docs/reports/final/validation_2026-11-30.md). That report is not a model-accuracy evaluation. The [presentation drafts and layout](docs/presentation/board/00_README.md) and [handoff checklist](docs/presentation/board/HANDOFF_OPEN_ITEMS.md) record the remaining presentation and delivery work.
+
+## Requirements and installation
+
+Python 3.12 and [uv](https://docs.astral.sh/uv/) on macOS or Linux. Name redaction uses `/usr/share/dict/words`; install the appropriate dictionary if the system does not provide it. A model API key is needed for real processing. Offline examples and ordinary tests need no key.
 
 ## Use the app: from an OTM export to review
 
@@ -91,7 +143,7 @@ from OTM (an Excel workbook, `.xlsx`; data on the first sheet, column names in r
   `Shipment Amount`, `Carrier`, `Source State`, `Destination State`, `Event Date`, `Reason Code`. `SAP BOL`,
   `Invoice/Bill ID`, `Source City` and `Destination City` are shown on the review page when present. `Delta`,
   `Invoice Amount` and `Invoice Dups Removed` are never required; when present they are kept for evaluation only and
-  never used by a run. Every other column is kept as read. If PPG's export renames a column, change its `header` in
+  never used by a run. Every other column is kept as read. If the client's export renames a column, change its `header` in
   `config/import.yaml`; no code changes.
 - *Confirm.* The confirmation screen shows the rows, the claims after merging order copies (the same explanation
   exported once per order), the shipments, the model that will read the text, the estimated time and cost. Nothing
@@ -115,30 +167,23 @@ Every amount the system shows is a proposal by the parser, not a payment decisio
 in a separate review file (`data/interim/imports/<batch>/review.sqlite`). To review another batch, choose it under
 **Open another batch** on the Shipments page.
 
-## Requirements
+## Presentation access and temporary deployment
 
-- Python 3.12 and [uv](https://docs.astral.sh/uv/).
-- macOS or Linux. Name redaction reads the system word list `/usr/share/dict/words`.
-- An Anthropic API key, only for running records through the model. Tests need no key.
+Presentation address: https://gallery-hypnotize-bonanza.ngrok-free.dev . Access requires the current application username/password, shared privately. The presenter and a teammate confirmed page access on 30 November. This does not establish that every live-model processing path has been tested online.
 
-## Setup
+The app runs on the host Mac through a free ngrok tunnel. The Mac must be awake and online, and the app/sharing process must remain running. This is presentation access, not continuously available cloud hosting. A fresh clone must install the official ngrok executable as described in the [temporary deployment guide](docs/deployment/temporary.md); the prepared presentation Mac already has it.
 
-```
-uv sync
-```
+From the repository on the prepared Mac:
 
-This installs the dependencies, including the spaCy model used for name redaction (a download of about 400 MB
-the first time).
-
-To call the model, create a file named `.env` in the repository root with one line:
-
-```
-ANTHROPIC_API_KEY=<your key>
+```sh
+./deploy/start_temporary.command
 ```
 
-`.env` is git-ignored. An `ANTHROPIC_API_KEY` already set in the environment takes precedence.
+On first use, follow the terminal prompt to configure the ngrok authtoken privately. On later starts it is reused. The terminal prints the address and a newly generated application password. Keep the window open; press **Ctrl-C** to stop sharing. Stopping sharing does not delete saved review data. Team visitors share one workspace, so coordinate edits.
 
-### Data rules
+The ngrok account's development domain is reused while its configuration remains valid. Use the address actually printed at startup. API usage is billed separately from tunnel hosting; real processing requires `ANTHROPIC_API_KEY` and an appropriate cumulative budget cap. Neither a key nor a successful paid model run is supplied by the temporary-link setup.
+
+### Handling private data
 
 - Everything under `data/` is git-ignored. The client's data is confidential: never commit it, and never copy
   real rows into a tracked file (code, tests, docs).
@@ -316,3 +361,27 @@ hidden; run `chflags -R nohidden .venv`.
 | `data/` | git-ignored: raw file, splits, run outputs |
 
 Add a dependency with `uv add <package>`.
+
+## Next steps and handoff
+
+- Integrate the completed held-out validation record; finish the requirements cross-reference and explicitly distinguish the earlier in-sample guardrail comparison from any final ablation results.
+- Finalize the tri-fold poster with verified results, the paper discussion and consistent references; rehearse the code/app demo and Q&A, with an offline/recorded backup.
+- Record the client's confirmed business-rule answers and scope decisions in the handoff materials. The second progress meeting was prepared by Zizhang and held on 29 November; the earlier TP2 meeting requirement was not met on time. Zhaohan shared a transcript for team reference.
+- For longer-term use, agree on hosting ownership, access control, retention/backups and API-budget ownership. Evaluate cross-batch history only if exports cannot be made complete; the current import workflow assumes complete batches.
+- Investigate remaining interpretation errors and experimental local/hybrid models using development data and future independent evaluation, without tuning to the reported final test results.
+
+## Project reports and history
+
+- [Progress update](PROGRESS_UPDATE.md) and [midterm report](docs/reports/midterm_report.md): development history and earlier results, not final held-out accuracy.
+- [Case-study memo](docs/reports/case_study_memo.md): one mock explanation through the workflow.
+- [Generated status board](STATUS.md) and [workflow](WORKFLOW.md): existing technical documentation. The [GitHub Kanban](https://github.com/users/Lavender123-gif/projects/2) is the team-facing TP1–TP3 task overview.
+- [Client questions](QUESTIONS_FOR_JAKE.md), [contact-log draft](docs/reports/final/client_contact_log.md), [scope/next-steps analysis](docs/reports/final/scope_and_next_steps.md) and [hybrid-model note](docs/reports/final/hybrid_next_step.md): supporting work, with their own stated limitations and pending items.
+- Base v1 (16 November) was the midterm checkpoint; the 29 November base plus CSV/demo/rule-sheet additions were integrated through [PR #19](https://github.com/Freight-Analytics-Team-16/Freight-Analytics-Agent-Team-16/pull/19). Ron's earlier Railway/Streamlit prototype remains a separate historical implementation.
+
+## References
+
+[1] Geng, S., Cooper, H., Moskal, M., Jenkins, S., Berman, J., Ranchin, N., West, R., Horvitz, E., & Nori, H. (2025). *JSONSchemaBench: A Rigorous Benchmark of Structured Outputs for Language Models*. arXiv:2501.10868v3. https://doi.org/10.48550/arXiv.2501.10868 . Research preprint; the discussion uses this version.
+
+[2] CMU Intro to AI. (2026). *Team Project Instructions*, overview and TP1–TP3 tabs. [Course requirements](https://docs.google.com/document/d/1NLE4GuqujXkItbpAHb54wDboxmj2MFASQwt5MrQBEIc/edit).
+
+[3] ngrok. *Free plan limits* and *macOS installation*. [Plan documentation](https://ngrok.com/docs/pricing-limits/free-plan-limits), [official installation](https://ngrok.com/download/mac-os). These document the sharing service; project-specific deployment checks are reported separately.
