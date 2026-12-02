@@ -26,12 +26,16 @@ The presenter must start `./deploy/start_temporary.command` from the repository 
 
 After the presenter started sharing in their normal Terminal, the public HTTPS `/healthz` endpoint visibly returned `ready` in Chrome. Local checks of the hosting gateway returned 200 for health, 401 for an unauthenticated request using the configured public Host, and 200 for an authenticated request using the existing private credentials. The credentials were not printed or committed.
 
-Opening the public home page in the agent-controlled browser returned `ERR_INVALID_AUTH_CREDENTIALS`; a successful public browser sign-in and public review/export session have not been observed. The presenter should use the newly printed password from the current startup. Tunnel health and local authenticated forwarding are verified; teammate access still needs a current sign-in check.
+The first browser tab returned authentication errors and then 403. The presenter successfully signed in through a new tab; the earlier error tab was not evidence that the current signed-in session failed. No access checks or authentication protections were weakened.
+
+In the signed-in public HTTPS tab, the Shipments page displayed the isolated synthetic batch (11 shipments, 12 claims). The agent opened SYN-SHIP-G and refreshed it: the on-hold state, demonstration note and two audit entries persisted. Export to Excel downloaded successfully through the public page; openpyxl read the resulting workbook (ledger: 5 rows × 10 columns; Notes: 3 rows × 2 columns). No new review decision was submitted during this public check.
+
+Public browser access, stored review visibility after refresh and Excel download therefore passed on the host Mac through ngrok. This is not an independent teammate/device test, a real-data inference test or evidence of permanent hosting.
 
 ## Documentation reconciliation
 
 The README links the completed held-out record, integration checks and eight-item course evidence map. The paper speaking note now refers to the completed evaluation. The older local-first proposal is marked historical and links the narrower evaluated hybrid; its broader benefits remain hypotheses.
 
-Outstanding work is presentation polish/rehearsal, a fresh external access check after the presenter starts the tunnel, and client confirmation of unresolved business definitions. The earlier in-sample guardrail comparison is documented; no completed final per-guardrail ablation result is claimed. Historical cached-data removal remains a separate admin/support item.
+Outstanding work is presentation polish/rehearsal, an independent teammate/device access check, and client confirmation of unresolved business definitions. The earlier in-sample guardrail comparison is documented; no completed final per-guardrail ablation result is claimed. Historical cached-data removal remains a separate admin/support item.
 
 No client rows, private annotation folders or paid model calls were accessed for this check. Generated status boards were not edited. Status files checked, no change.
