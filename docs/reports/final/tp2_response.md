@@ -16,7 +16,7 @@ The current review implementation is [review_app.py](../../../src/freight_lineit
 
 ## 3. Confirm cross-batch and replacement meanings before calling them settled
 
-The [meeting minutes, question reconciliation](../../client/meeting_2026-11-29/minutes.md#4-reconciliation-of-the-planned-abc-questions) distinguish the original agenda from what was actually discussed. The team explained a prototype without cross-export reconciliation and a design retaining related/repeated lines for human review. The transcript does not contain explicit A1/A2/B/C1/C2 answers or establish that real exports are always complete.
+The [meeting minutes, question reconciliation](../../client/meeting_2026-11-29/minutes.md#topic-3-client-feedback-and-outstanding-rule-questions) distinguish the original agenda from what was actually discussed. The team explained a prototype without cross-export reconciliation and a design retaining related/repeated lines for human review. The transcript does not contain explicit A1/A2/B/C1/C2 answers or establish that real exports are always complete.
 
 Current config values are same_charge_later=add, notify_on_supersede=true, balance_due_ratio=review and suspected_duplicate=flag. They are documented as implementation settings, not newly invented client confirmations. Detailed operational meanings and the 63-word code table remain for client confirmation; see [client handoff](client_handoff.md).
 

@@ -102,7 +102,7 @@ Only what earlier reports and the status page already record; no new analysis.
 | # | Point | Source |
 |---|---|---|
 | 1 | The one-time run on the held-out test split, with external annotation and one round of adjudication, is still to be done; the method was fixed before the run | `docs/eval/final_check_method.md`; `docs/eval/test_day_runbook.md`; status page V4 |
-| 2 | Current switches retain related claims and route ambiguity for review. The 29 November transcript supports the prototype direction but does not record individual A/B/C answers or prove real exports are complete | [Meeting question reconciliation](../../client/meeting_2026-11-29/minutes.md#4-reconciliation-of-the-planned-abc-questions); `config/rules.yaml` |
+| 2 | Current switches retain related claims and route ambiguity for review. The 29 November transcript supports the prototype direction but does not record individual A/B/C answers or prove real exports are complete | [Meeting question reconciliation](../../client/meeting_2026-11-29/minutes.md#topic-3-client-feedback-and-outstanding-rule-questions); `config/rules.yaml` |
 | 3 | The numbers so far are in-sample: the development data was seen while building, and the mock is synthetic | `PROGRESS_UPDATE.md`, Limitations; `docs/reports/midterm_report.md`, Limits |
 | 4 | About 59 percent of development rows come from one carrier and one charge type, so overall numbers mostly describe that carrier | same |
 | 5 | A single misread amount is caught only when the model reports a doubt or a code check catches it | `docs/reports/midterm_report.md`, Limits |
