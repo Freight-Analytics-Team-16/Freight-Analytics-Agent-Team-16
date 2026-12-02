@@ -22,6 +22,12 @@ The existing ngrok startup method and private configuration were preserved. The 
 
 The presenter must start `./deploy/start_temporary.command` from the repository in their normal Terminal. Use the URL and current credentials printed by that invocation and keep the Mac awake and the terminal open. See the [existing deployment instructions](../../deployment/temporary.md). The locally checked app does not itself establish public access.
 
+## Subsequent presenter-started tunnel check
+
+After the presenter started sharing in their normal Terminal, the public HTTPS `/healthz` endpoint visibly returned `ready` in Chrome. Local checks of the hosting gateway returned 200 for health, 401 for an unauthenticated request using the configured public Host, and 200 for an authenticated request using the existing private credentials. The credentials were not printed or committed.
+
+Opening the public home page in the agent-controlled browser returned `ERR_INVALID_AUTH_CREDENTIALS`; a successful public browser sign-in and public review/export session have not been observed. The presenter should use the newly printed password from the current startup. Tunnel health and local authenticated forwarding are verified; teammate access still needs a current sign-in check.
+
 ## Documentation reconciliation
 
 The README links the completed held-out record, integration checks and eight-item course evidence map. The paper speaking note now refers to the completed evaluation. The older local-first proposal is marked historical and links the narrower evaluated hybrid; its broader benefits remain hypotheses.
