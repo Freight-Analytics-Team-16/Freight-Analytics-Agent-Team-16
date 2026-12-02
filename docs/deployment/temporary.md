@@ -2,6 +2,17 @@
 
 The default provider is now **ngrok free**, retaining the existing password gate. A free ngrok account and an authtoken are required; no paid subscription is created. The Mac must stay awake and connected with the terminal running. The official ngrok executable (3.39.13, Darwin arm64) is installed locally in git-ignored `data/interim/local-preview/tools/`.
 
+## Choose what the public link opens
+
+Read the [two startup modes in README](../../README.md#choose-a-startup-mode) first. The public link forwards to one backend on port 8766. It does not select a mode or include the demo data automatically.
+
+- For **new Excel uploads**, start `.venv/bin/python -m freight_lineitems.review_app --port 8766` in the repository. Shipments should show **Import an export**. New cloud processing also requires the private model key and budget described in README.
+- For a **no-key review demonstration**, build the synthetic run once and start the `--db .../demo-offline/run.sqlite` command from README. This mode intentionally has no import entry.
+- Leave the chosen app running, then run the sharing launcher in a second terminal. It reuses a healthy app on 8766. If none is running, the launcher starts import mode itself.
+- To switch modes, stop sharing first, stop the old app if it was started separately, start the chosen app and restart sharing. Existing data/reviews remain on disk. Use the newly printed password; the URL always follows the selected backend mode.
+
+A fresh clone has neither the presenter's private ngrok settings nor their local saved runs. Follow the setup below, and use the URL printed by your own account rather than assuming the presenter's address belongs to your machine.
+
 ## Start
 
 On a fresh clone, first run `uv sync`, then download the appropriate [official ngrok executable](https://ngrok.com/download/mac-os) into `data/interim/local-preview/tools/ngrok`. The preconfigured Mac already has it.

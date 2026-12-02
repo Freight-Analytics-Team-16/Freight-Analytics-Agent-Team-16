@@ -4,7 +4,7 @@ An agent-assisted review workflow for freight invoice adjustments: turn a carrie
 
 **Final project report draft. Held-out validation is complete and recorded in the [full validation report](docs/reports/final/validation_report.en.md). PR #21 is merged; software integration and synthetic review/export checks are recorded below. Presentation materials remain in progress.**
 
-[Project Kanban](https://github.com/users/Lavender123-gif/projects/2) · [Temporary presentation link](https://gallery-hypnotize-bonanza.ngrok-free.dev) · [No-key demo](#try-the-review-screen-without-a-key-or-data) · [Final validation](#final-held-out-validation)
+[Project Kanban](https://github.com/users/Lavender123-gif/projects/2) · [Temporary presentation link](https://gallery-hypnotize-bonanza.ngrok-free.dev) · [Startup modes](#choose-a-startup-mode) · [No-key demo](#try-the-review-screen-without-a-key-or-data) · [Final validation](#final-held-out-validation)
 
 ## Problem, client value and scope
 
@@ -91,6 +91,59 @@ Software behavior was checked separately in the [30 November software and synthe
 ## Requirements and installation
 
 Python 3.12 and [uv](https://docs.astral.sh/uv/) on macOS or Linux. Name redaction uses `/usr/share/dict/words`; install the appropriate dictionary if the system does not provide it. A model API key is needed for real processing. Offline examples and ordinary tests need no key.
+
+## Choose a startup mode
+
+Both modes use the same current code. The difference is how the server is started, not an old versus new website. **Only import mode shows Import an export.** A fixed-run demo intentionally has no upload button.
+
+| Mode | What you can do | Model API key | What you should see |
+|---|---|---|---|
+| Import workspace | Upload a new Excel export, check/confirm it, process it, review and export; reopen earlier uploaded batches | Required for new cloud-model processing; not required just to open the upload page | Shipments → **Import an export**; a fresh workspace says **No batch open** |
+| Offline review demo | Review saved synthetic readings, save notes/decisions, inspect the audit trail and export | Not required; no model calls | A synthetic run with shipments/claims; no import button |
+
+### First setup on your own computer
+
+Install Git, Python 3.12 and [uv](https://docs.astral.sh/uv/), then run:
+
+```sh
+git clone https://github.com/Freight-Analytics-Team-16/Freight-Analytics-Agent-Team-16.git
+cd Freight-Analytics-Agent-Team-16
+uv sync
+```
+
+For an existing checkout, open Terminal in that checkout's root instead; do not clone over it. The commands below all run from the repository root. The prepared presentation Mac already has `.venv`; its checkout folder is named `freight-system`. The generated data and private settings are not included in a fresh clone.
+
+### A. Start the import workspace
+
+```sh
+.venv/bin/python -m freight_lineitems.review_app --port 8766
+```
+
+Keep that terminal running and open [http://127.0.0.1:8766/](http://127.0.0.1:8766/). On Shipments click **Import an export**. For the file requirements, private API-key configuration, cost confirmation, processing and review steps, follow [the full import instructions below](#use-the-app-from-an-otm-export-to-review). Starting the server or opening the page does not start model processing. Without a key, the interface can open but new cloud-model processing is not ready.
+
+### B. Start the offline review demo
+
+First build the synthetic run **only if it does not already exist**:
+
+```sh
+if [ ! -f data/interim/runs/demo-offline/run.sqlite ]; then
+  .venv/bin/python scratch/demo/build_offline_demo.py
+fi
+.venv/bin/python -m freight_lineitems.review_app --db data/interim/runs/demo-offline/run.sqlite --port 8766
+```
+
+Keep the terminal running and open [http://127.0.0.1:8766/](http://127.0.0.1:8766/). See [the demo examples and evidence limits](#try-the-review-screen-without-a-key-or-data). The builder recreates its output directory when explicitly rerun; the existence check above avoids resetting an existing demo and its saved reviews during ordinary startup.
+
+The presentation Mac also retains the separately checked synthetic run `data/interim/runs/demo-after-merge-20261202/run.sqlite`. To reopen that exact demonstration and its existing notes, use that path after `--db` instead of `demo-offline/run.sqlite`. It is local data, not a file delivered by GitHub; other computers should build `demo-offline` as above.
+
+### Switch modes or share with teammates
+
+1. If temporary sharing is running, press **Ctrl-C** in its terminal first. Then press **Ctrl-C** in the app's terminal. If the sharing launcher started the app itself, it stops that owned app when sharing ends. Stop only your own running server; do not start another process on the occupied port.
+2. Start the chosen mode above on port 8766. Refresh the browser. Switching preserves uploaded batches and review files; it does not register the offline demo as an uploaded batch. A new import workspace can therefore be empty while the separate demo still exists.
+3. For teammates to connect, leave the app running and use a **second Terminal** in the same repository to run `./deploy/start_temporary.command`. See [temporary sharing setup](docs/deployment/temporary.md) for the required ngrok installation and private token. The launcher shares the app already running on port 8766; if none is running it starts **import mode** by default. It does not switch modes for you.
+4. Share the startup terminal's HTTPS URL and current app credentials privately. `127.0.0.1` works only on the host computer. The public address follows whichever mode is running on the shared backend; it is not a separate URL for each mode. A sharing restart generates a new password. Keep both terminals open and the Mac awake/online.
+
+For local comparison only, the two modes may use different ports (for example import on 8766, demo on 8767). The existing sharing launcher uses backend port 8766 by default; it does not automatically share the second server.
 
 ## Use the app: from an OTM export to review
 
@@ -331,8 +384,10 @@ everything after the model is the real pipeline (redaction, number table, flags,
 SQLite store, JSON and CSV exports).
 
 ```
-uv run python scratch/demo/build_offline_demo.py
-uv run python -m freight_lineitems.review_app --db data/interim/runs/demo-offline/run.sqlite
+if [ ! -f data/interim/runs/demo-offline/run.sqlite ]; then
+  .venv/bin/python scratch/demo/build_offline_demo.py
+fi
+.venv/bin/python -m freight_lineitems.review_app --db data/interim/runs/demo-offline/run.sqlite
 ```
 
 Then open `http://127.0.0.1:8766/`. The review page is in English. The records cover each colour (passed checks, human
