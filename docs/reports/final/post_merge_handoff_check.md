@@ -39,3 +39,11 @@ The README links the completed held-out record, integration checks and eight-ite
 Outstanding work is presentation polish/rehearsal, an independent teammate/device access check, and client confirmation of unresolved business definitions. The earlier in-sample guardrail comparison is documented; no completed final per-guardrail ablation result is claimed. Historical cached-data removal remains a separate admin/support item.
 
 No client rows, private annotation folders or paid model calls were accessed for this check. Generated status boards were not edited. Status files checked, no change.
+
+## Full import entry enabled after the demonstration check
+
+The previously served process used `--db` to open the isolated synthetic run. That mode intentionally omits importing; checking it did not validate that users could reach the full import workflow. After the presenter asked where to import new data, the agent stopped only its own fixed-run process and restarted the same current-main source on port 8766 without `--db`. Existing run databases and review files were left intact. The ngrok process, private credentials and gateway were not replaced.
+
+The import-workspace API returned 200 with no imported batches. In the signed-in public tab, the Shipments page showed **Import an export**. Clicking it opened the five-stage import page (Choose file, Check, Confirm, Processing, Summary), with the `.xlsx` file selector, 50 MB limit and first-sheet/row-1 instructions visible. No file was uploaded or processed. The model API key remains unset, so new model processing is not yet configured. This verifies the reachable import entry, not successful end-to-end ingestion/inference on a new batch.
+
+The old synthetic demonstration and its saved review history remain on disk; they are not automatically registered as an uploaded batch in the initially empty import workspace. Status files checked, no change.
