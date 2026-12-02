@@ -1,5 +1,7 @@
 # What has to go to the team repository, and how
 
+> Historical snapshot from 1 December. For subsequent integration, validation and delivery status, see the [2 December readiness audit](../../reports/final/final_readiness_audit_2026-12-02.md). Original entries below are retained as the handoff history.
+
 State on 2026-12-01, evening.
 
 - **Team repository:** `Freight-Analytics-Team-16/Freight-Analytics-Agent-Team-16` (public, as the course requires).

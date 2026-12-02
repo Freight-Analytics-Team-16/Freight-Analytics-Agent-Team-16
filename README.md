@@ -427,6 +427,8 @@ Add a dependency with `uv add <package>`.
 
 ## Project reports and history
 
+- [Final readiness audit and remaining work](docs/reports/final/final_readiness_audit_2026-12-02.md): course submission requirements, completed evidence, open items and limits of the software checks.
+
 - [Progress update](PROGRESS_UPDATE.md) and [midterm report](docs/reports/midterm_report.md): development history and earlier results, not final held-out accuracy.
 - [Case-study memo](docs/reports/case_study_memo.md): one mock explanation through the workflow.
 - [Generated status board](STATUS.md) and [workflow](WORKFLOW.md): existing technical documentation. The [GitHub Kanban](https://github.com/users/Lavender123-gif/projects/2) is the team-facing TP1–TP3 task overview.

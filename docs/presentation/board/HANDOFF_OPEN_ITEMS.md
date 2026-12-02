@@ -1,5 +1,7 @@
 # Open items at handoff (2026-12-01, evening)
 
+> Historical snapshot from 1 December. For subsequent integration, validation and delivery status, see the [2 December readiness audit](../../reports/final/final_readiness_audit_2026-12-02.md). Original entries below are retained as the handoff history.
+
 Everything still open for the board, the final report and the client handoff. Owner = the project owner, Zizhang.
 Questions about any item go to him. Item codes in brackets are the project's own checklist codes.
 
