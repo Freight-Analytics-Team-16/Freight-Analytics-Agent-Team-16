@@ -431,7 +431,7 @@ def test_the_shipments_export_and_the_ledger_export_equal_the_page_after_the_edi
     p.pg.wait_for_selector('.iss .isg[data-state="CONFIRMED"]')
     assert _total(p) == "1,520.00"
     shown = p.pg.evaluate(LEDGER_JS)
-    rows = _download(p, "Export to Excel")
+    rows = _download(p, "Export shipment ledger (.xlsx)")
     kind = {"Original amount": "ORIGINAL", "Claim": "CLAIM", "Line": "LINE", "Void": "VOID", "Suggestion": "SUGGESTION",
             "New total": "TOTAL"}
     # the same rows, in order; task 40g: the page's ledger has no suggestion row (the suggestion is in the issues on

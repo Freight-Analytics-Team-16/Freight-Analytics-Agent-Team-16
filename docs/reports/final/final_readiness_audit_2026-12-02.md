@@ -79,6 +79,11 @@ The [completed minutes](../../client/meeting_2026-11-29/minutes.md), [contact lo
 
 ## Self-check of the work performed in this session
 
+Subsequent tax/export update: [synthetic verification](tax_ledger_export_check.md) records explicit tax-kind labels,
+a clearer shipment-export button/scope and a workbook with ledger, parse details, audit trail and notes. The 163
+targeted tests and local browser download passed. This addresses the demonstrated display gap; the original client
+meeting case and client acceptance remain unverified. Earlier table entries describe the audit-time state.
+
 - I initially started fixed-run review mode for the synthetic check and described temporary deployment as ready before validating the full import entry. That was incomplete coverage. The current server has been switched to import mode, but new-file inference remains unverified.
 - The 403/error seen during public login was in an old tab. A separate signed-in tab worked and public review/export passed; no security setting needed weakening.
 - The startup guide now makes the modes explicit, avoids rebuilding an existing synthetic demo during normal startup, and separates the local-only URL from temporary public access.

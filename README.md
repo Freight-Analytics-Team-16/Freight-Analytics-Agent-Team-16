@@ -336,6 +336,25 @@ carriers and orders, shows each claim's reading, its processing block and the sh
 queue, decisions and log in a separate review file (the run database is opened read-only). The first review page
 (`review_ui.py`, by invoice) is archived in `archive/review_ui_2026-11/`.
 
+### What the shipment ledger export contains
+
+On a claim page, **Export shipment ledger (.xlsx)** exports **that shipment and all its claims in the current
+batch**, using saved decisions/corrections. Save changes first: unsaved edits/previews are excluded. It does not
+export every shipment, the original input workbook or the model conversation. List-page **Export to Excel**
+remains a separate export of that list, with its current filters/sort (all matching rows, not just the visible page).
+
+| Workbook sheet | Content / how to use it |
+|---|---|
+| `ledger` | Original amount, signed adjustment lines, reversals, suggestions, proposed new total. `Amount type` identifies tax separately; `Charge code` retains the recorded code. Credits are negative. Only rows with `In the total = Yes` contribute; do not sum the Balance column or all Amount rows. Suggestions do not contribute separately. |
+| `Parse details` | Every parsed number, including tax and context that does not enter the total; original parser value, current value, charge, handling/reason and signed contribution. These numeric values are not all summable amounts. |
+| `Audit trail` | Saved reviewer/ledger events for this shipment, with reviewer, time and before/after details. |
+| `Notes` | Shipment/run identity, export time, scope, saved-state warning and column explanations. |
+
+A reading marked `TAX_AMOUNT` is explicitly shown as **Tax** in the parse table, ledger and shipment workbook.
+Without a specific tax code, its charge label is **Tax (type not specified)**; the display does not invent a tax
+subtype, infer a missing amount, or change whether the number counts. This behavior was checked with synthetic
+examples; it is not confirmation of the client's original meeting example. See the [tax/export check](docs/reports/final/tax_ledger_export_check.md).
+
 Aggregates of a run:
 
 ```

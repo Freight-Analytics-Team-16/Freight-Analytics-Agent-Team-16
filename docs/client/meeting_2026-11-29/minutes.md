@@ -113,7 +113,7 @@ The team planned to finish the review interface, complete the local/cloud/hybrid
 | Action | Responsibility | State / evidence |
 |---|---|---|
 | Complete UI and final cloud/local/hybrid comparison | Team / core-system maintainer | Planned at 20:08–22:09; subsequently integrated and reported in main. This does not mean the client has accepted the later release |
-| Investigate tax label/classification and its export representation | Core-system maintainer | Client-raised, still open in this record; close only with a specific check/result |
+| Investigate tax label/classification and its export representation | Core-system maintainer | Subsequently checked with synthetic examples: explicit Tax display and expanded shipment-workbook export, recorded in [tax/export check](../../reports/final/tax_ledger_export_check.md). The transcript itself contains no resolution; original-case verification and client acceptance remain open |
 | Make code and results available for client review | Team / repo owner | Offered at 24:01–24:17, including possible review after the semester. Successful access and receipt were not verified in the transcript |
 | Confirm individual rule answers, operational export completeness and category definitions if required for use | Client liaison and client | Not established by this meeting; remains a separate follow-up |
 | Agree hosting/API-budget ownership, real-data use, maintenance and final acceptance | Team and client | No hosting commitment, service-level agreement, production acceptance or public-identity permission was recorded |

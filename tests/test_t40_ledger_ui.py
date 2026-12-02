@@ -534,13 +534,14 @@ def test_the_ledger_export_holds_exactly_the_rows_of_the_page_in_order(app):
     ws = wb.active
     head = [c.value for c in ws[1]]
     assert head == ["#", "Claim", "Row", "Line", "Flag types", "Amount", "Parser amount", "Balance", "In the total",
-                    "Status"]
+                    "Status", "Amount type", "Charge code"]
     got = [dict(zip(head, (c.value for c in r))) for r in ws.iter_rows(min_row=2)]
     num = lambda x: float(x.replace(",", "")) if x else ""  # noqa: E731
     want = [{"#": r["n"], "Claim": r["where"], "Row": V.LEDGER_KIND[r["row"]], "Line": r["line"],
              "Flag types": ", ".join(f["label"] for f in r["flags"]), "Amount": num(r["amount"]),
              "Parser amount": num(r["parser_amount"]), "Balance": num(r["balance"]),
-             "In the total": {True: "Yes", False: "No", None: ""}[r["in_total"]], "Status": r["state_label"]}
+             "In the total": {True: "Yes", False: "No", None: ""}[r["in_total"]], "Status": r["state_label"],
+             "Amount type": r.get("kind_label", ""), "Charge code": r.get("charge_code", "")}
             for r in rows]
     assert [{k: ("" if v is None else v) for k, v in g.items()} for g in got] == want
     kinds = [g["Row"] for g in got]
@@ -557,8 +558,16 @@ def test_the_ledger_export_holds_exactly_the_rows_of_the_page_in_order(app):
 
 def test_the_ledger_export_over_http(app, srv):
     r = urllib.request.urlopen(f"http://127.0.0.1:{srv.server_address[1]}/api/export/ledger?scope={S1}", timeout=10)
-    ws = load_workbook(io.BytesIO(r.read())).active
+    wb = load_workbook(io.BytesIO(r.read()))
+    ws = wb.active
     assert ws.max_row == len(_rows(app, S1_LATER)) + 1 and 'filename="ledger.xlsx"' in r.headers["Content-Disposition"]
+    assert {"ledger", "Notes", "Parse details", "Audit trail"} == set(wb.sheetnames)
+    assert {r["Claim"] for r in _xlsx_rows(wb["Parse details"])} == {"Claim 1", "Claim 2"}
+
+
+def _xlsx_rows(ws):
+    values = list(ws.values)
+    return [dict(zip(values[0], r)) for r in values[1:]]
 
 
 # ------------------------------------------------------------------ flags and colours

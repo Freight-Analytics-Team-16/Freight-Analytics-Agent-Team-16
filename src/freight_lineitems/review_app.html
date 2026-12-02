@@ -1085,7 +1085,8 @@ function ledgerCard(v) {
     h("div", { class: "row", style: "padding:10px 14px;border-bottom:1px solid #D8DEE4;gap:6px 12px" }, h("strong", { class: "cap" }, T.ledger.ledger_title),
       h("span", { class: "k inl" }, v.gid), h("span", { class: "k rvn" }, v.reviewed_text),
       h("span", { class: "bd lks", style: open ? "background:#FFF1D6;color:#7A4B00" : "background:#EEF1F4;color:#33475B" }, open ? "Unlocked: this claim" : "Locked"),
-      h("button", { class: "btn", style: "margin-left:auto;min-height:36px;padding:4px 12px", onclick: () => { const a = h("a", { href: "/api/export/ledger?scope=" + encodeURIComponent(v.gid), download: "ledger.xlsx" }); document.body.append(a); a.click(); a.remove(); } }, "Export to Excel")),
+      h("button", { class: "btn", style: "margin-left:auto;min-height:36px;padding:4px 12px", title: "This shipment only: saved ledger, parse details, audit trail and notes", onclick: () => { const a = h("a", { href: "/api/export/ledger?scope=" + encodeURIComponent(v.gid), download: "ledger.xlsx" }); document.body.append(a); a.click(); a.remove(); } }, "Export shipment ledger (.xlsx)")),
+    h("div", { class: "k", style: "padding:8px 14px;font-size:14px" }, "Exports this shipment across all its claims: ledger, parse details (including tax), saved audit trail and notes. Save changes first; unsaved edits are excluded. Other shipments are not included."),
     u.ledErr ? h("div", { class: "err", role: "alert", style: "padding:8px 14px" }, u.ledErr) : null,
     !L.complete ? h("div", { class: "nt ft ft-NO_READING", style: "margin-top:8px" }, h("strong", {}, T.ledger.not_representable.label + "."), " " + T.ledger.not_representable.definition) : null,
     null);

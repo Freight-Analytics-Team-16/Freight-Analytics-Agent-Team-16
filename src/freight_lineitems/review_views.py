@@ -14,6 +14,9 @@ lines (posted, or taken out by a reviewer and kept in place), any void entries a
 total. The same rows are the `ledger` table of the Excel export. Suggestions (`suggestion_list`) are never in a total
 until a reviewer confirms them. A reviewer's override of the original amount is read in `Context.view`, the one place
 every list, page and export takes its totals from.
+
+The shipment workbook (`export_ledger_xlsx`) additionally includes all parsed numbers, saved audit events and scope
+notes. Tax kinds remain explicitly labelled when no specific tax code was recorded; display does not infer a code.
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ import re
 from datetime import datetime
 from decimal import Decimal
 
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 
@@ -317,6 +320,8 @@ LEDGER_COLS = [
     _col("balance", "Balance", lambda r: r["balance"], lambda r: _num_val(r["balance"]), num=True),
     _col("in_total", "In the total", lambda r: IN_TOTAL[r["in_total"]]),
     _col("status", "Status", lambda r: r["state_label"], kind="text"),
+    _col("reading_kind", "Amount type", lambda r: r.get("kind_label", "")),
+    _col("charge_code", "Charge code", lambda r: r.get("charge_code", "")),
 ]
 DEFAULT_SORT = {"shipments": ("change", -1), "shipment_claims": ("claim", 1), "claims": ("date", -1),
                 "carriers": ("change", -1), "carrier_shipments": ("change", -1), "carrier_claims": ("date", -1),
@@ -541,6 +546,75 @@ def export_notes(run_id: str | None, now: str) -> list[list[str]]:
             ["Exported", f"{now} UTC from run {run_id or 'unknown'}"]]
 
 
+def amount_charge_name(kind: str, codes: str) -> str:
+    """Display a known tax kind even without a specific tax code; never infer a tax subtype or change totals."""
+    name = charge_name(codes)
+    if kind == "TAX_AMOUNT":
+        return f"Tax · {name}" if name else "Tax (type not specified)"
+    return name
+
+
+def export_ledger_xlsx(ctx: Context, gid: str, run_id: str | None = None) -> bytes:
+    """Export one shipment's saved ledger, all parsed numbers and saved audit trail, with scope/column guidance.
+
+    Uses the same saved corrections as the review page. Unsaved previews are excluded; no inference is performed.
+    Context numbers are retained in Parse details even when they contribute nothing to the ledger.
+    """
+    wb = load_workbook(io.BytesIO(export_xlsx(table(ctx, "ledger", scope=gid), run_id=run_id)))
+    details = wb.create_sheet("Parse details")
+    details.append(["Shipment", "Claim", "Claim ID", "Number ID", "As written", "Parser amount",
+                    "Current value", "Amount type", "Charge", "Charge code", "Handling", "Reason",
+                    "Added to total", "Review status"])
+    view = ctx.view(gid)
+    for did in ctx.data.shipments[gid].claim_ids:
+        c = ctx.data.claims[did]
+        for r in view["rows"][did]:
+            p = r["parser"]
+            details.append([_safe(gid), f"Claim {c.position}", _safe(did), _safe(r["id"]),
+                            _safe(r["as_written"] or "(added by reviewer)"),
+                            float(p["value"]) if p else None, float(r["value"]), KINDS[r["what"]]["label"],
+                            _safe(amount_charge_name(r["kind"], r["charge"])), _safe(r["charge"]),
+                            TERMS["handling"][r["handling"]]["label"], REASONS[r["reason"]]["label"],
+                            float(r["into_total"]), RS[ctx.rstatus(did)]])
+    audit = wb.create_sheet("Audit trail")
+    audit.append(["Time (UTC)", "Reviewer", "Claim", "Action", "Before", "After", "Details"])
+    for r in shipment_log(ctx, gid):
+        audit.append([_safe(str(r[k])) for k in ("at", "reviewer", "claim", "action_label", "before", "after", "detail")])
+    for ws in (details, audit):
+        ws.freeze_panes = "A2"
+        ws.auto_filter.ref = ws.dimensions
+        for cell in ws[1]:
+            cell.font = Font(bold=True)
+        for column in ws.columns:
+            letter = column[0].column_letter
+            ws.column_dimensions[letter].width = min(60, max(14, max(len(str(c.value or "")) for c in column) + 2))
+            for cell in column:
+                cell.alignment = Alignment(wrap_text=True, vertical="top")
+        if ws is details:
+            for row in ws.iter_rows(min_row=2):
+                for index in (5, 6, 12):
+                    row[index].number_format = "#,##0.00########"
+    notes = wb[NOTES_SHEET]
+    for row in [
+        ["Shipment", gid],
+        ["Saved snapshot", "Saved decisions and changes only. Save changes before exporting; unsaved previews are excluded."],
+        ["ledger", "One shipment in this batch, across all its claims. Includes original amount, adjustments, reversals, suggestions and proposed new total; not a payment approval."],
+        ["Parse details", "All parsed numbers, including tax, quantities and context excluded from the total. A tax without a specific code is labelled Tax (type not specified); no tax amount is invented."],
+        ["Audit trail", "Saved review and ledger events for this shipment; not the model conversation or the full original input workbook."],
+        ["Amount", "Signed adjustment: credits are negative. Only rows marked Yes in In the total contribute. Suggestions do not contribute separately, including confirmed suggestions."],
+        ["Balance", "Running balance after an included row. The last Balance is the proposed new total. Do not sum Balance or every Amount row."],
+        ["Parser amount", "On ledger: shown only when the amount was changed. Parse details retains the original parser value alongside the current value."],
+        ["Amount type / Charge code", "Amount type identifies tax even without a subtype code. Charge code is the recorded classification, not a new inferred code."],
+    ]:
+        notes.append([_safe(str(x)) for x in row])
+    for row in notes:
+        row[0].font = Font(bold=True)
+        row[1].alignment = Alignment(wrap_text=True, vertical="top")
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
 # ------------------------------------------------------------------- claim page
 def _flag_note(f: dict) -> dict:
     t = FLAG_TYPES[f["type"]]
@@ -728,6 +802,7 @@ def ledger_rows(ctx: Context, gid: str, v: dict, open_did: str | None = None) ->
     sh = data.shipments[gid]
     built = v["ledger"]
     entries = built["ledger"]
+    reading_rows = {f"{did}:{r['id']}": r for did, rr in v["rows"].items() for r in rr}
     pos = {d: data.claims[d].position for d in sh.claim_ids}
     proc = {e["line_id"]: e for e in entries[1:] if e["action"] == "PROCESS"}
     sugs = suggestion_list(ctx, gid, v)
@@ -768,8 +843,11 @@ def ledger_rows(ctx: Context, gid: str, v: dict, open_did: str | None = None) ->
                 continue
             run += Decimal(e["amount"])
             st = ctx.entry_state(gid, e)
+            source = reading_rows.get(e["line_id"], {})
+            kind = source.get("kind", "")
             rows.append(base("VOID", where, did=did, claim_no=pos[did], entry_id=e["entry_id"], line_id=e["line_id"],
-                             line=f"{charge_name(e['charge']) or '(no charge named)'} · {_as_written(data, e['line_id'])}"
+                             kind_label=KINDS.get(kind, {}).get("label", ""), charge_code=e["charge"] or "",
+                             line=f"{amount_charge_name(kind, e['charge']) or '(no charge named)'} · {_as_written(data, e['line_id'])}"
                                   f" (claim {pos.get(LG_claim(e['line_id']), '?')})",
                              amount=money(Decimal(e["amount"])), balance=bal(), in_total=True, state=st,
                              state_label=PR["entry_states"][st]["label"], by_reviewer=e["by_reviewer"], mine=mine))
@@ -789,12 +867,13 @@ def ledger_rows(ctx: Context, gid: str, v: dict, open_did: str | None = None) ->
             if e is not None:
                 run += signed
                 st = ctx.entry_state(gid, e)
-            name = charge_name(r["charge"]) or "(no charge named)"
+            name = amount_charge_name(r["kind"], r["charge"]) or "(no charge named)"
             written = r["as_written"] or "(added by a reviewer)"
             changed = bool(p is not None and r["changed"]["value"])
             rows.append(base(
                 "LINE", where, did=did, claim_no=pos[did], line_id=lid, nid=r["id"],
                 entry_id=e["entry_id"] if e is not None else None, charge=name, charge_hover=charge_hover(r["charge"]),
+                kind_label=KINDS[r["kind"]]["label"], charge_code=r["charge"],
                 as_written=written, line=f"{name} · {written}", flags=_flag_marks(ftypes.get(lid, ())),
                 amount=money(signed), raw=format(r["value"], "f"), changed=changed,
                 parser_amount=money(-p["value"] if credit else p["value"]) if changed else "",
@@ -1136,7 +1215,7 @@ def claim_view(ctx: Context, did: str, batch: bool = False, draft: dict | None =
             "read_text": (money(p["value"]) if p["kind"] in LEDGER_KINDS else plain(p["value"])) if p and not r["added"] else "(added by you)",
                         "kind": r["kind"], "kind_label": KINDS[r["what"]]["label"], "what": r["what"],
             "what_mark": TERMS["stated_amount_due_mark"] if r["stated_due_mark"] else "",
-            "charge": r["charge"], "charge_name": charge_name(r["charge"]), "charge_hover": charge_hover(r["charge"]),
+            "charge": r["charge"], "charge_name": amount_charge_name(r["kind"], r["charge"]), "charge_hover": charge_hover(r["charge"]),
             "handling": r["handling"], "handling_label": TERMS["handling"][r["handling"]]["label"],
             "reason": r["reason"], "reason_label": REASONS[r["reason"]]["label"],
             "into_total": money(r["into_total"]), "forced": r["forced"], "changed": r["changed"],

@@ -613,8 +613,10 @@ class _Handler(BaseHTTPRequestHandler):
                 t.pop("_raw")
                 return self._json(HTTPStatus.OK, t)
             if parts[:2] == ["api", "export"] and len(parts) == 3:
-                t = V.table(app.ctx(), parts[2], **(table_args(q) | {"offset": 0, "limit": None}))
-                body = V.export_xlsx(t, run_id=app.data.run_id)
+                ctx = app.ctx()
+                t = V.table(ctx, parts[2], **(table_args(q) | {"offset": 0, "limit": None}))
+                body = (V.export_ledger_xlsx(ctx, t["scope"], run_id=app.data.run_id)
+                        if parts[2] == "ledger" else V.export_xlsx(t, run_id=app.data.run_id))
                 name = f"{parts[2]}.xlsx"
                 return self._send(HTTPStatus.OK, body,
                                   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
