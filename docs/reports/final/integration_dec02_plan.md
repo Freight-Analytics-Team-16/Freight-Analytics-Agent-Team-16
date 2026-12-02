@@ -61,4 +61,4 @@ Status files checked, no change.
 
 All seven conflicts are resolved and the resolutions are being committed to the
 PR branch. See [integration checks and the unresolved browser limitation](integration_dec02_checks.md)
-for actual test counts. The PR remains a draft; main is unchanged.
+for actual test counts and the supplemental manual persistence/export/import check. The PR remains a draft; main is unchanged.

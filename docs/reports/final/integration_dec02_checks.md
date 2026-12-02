@@ -50,10 +50,29 @@ app and tunnel were not restarted. Synthetic example-fallback warnings are
 retained in the test log. These checks verify software integration, not model
 accuracy; the original held-out numbers cover v1.11, not the post-test v1.12 fix.
 
+## Supplemental manual check
+
+After the automated browser startup failure, Yingxia opened the generated
+configuration-only confirmation page in her own Chrome, selected three synthetic
+answers, added `Synthetic test` comments and exported JSON and text. She explicitly
+confirmed in chat that all selections and comments persisted after refreshing.
+
+The agent read the supplied JSON export and pasted text, then imported each using
+the existing `scratch/client/import_feedback.py` `record` function into fresh
+isolated outputs. Both restored exactly the same three item IDs, normalized
+statuses and comments, dated 2026-12-02. Each import contained three items, with
+no missing or duplicate items. The production feedback store was not changed;
+these are test choices, not client approval of business rules.
+
+Manual persistence and export/import consistency therefore passed. Refresh
+persistence is user-confirmed, not agent-observed. The original automated browser
+failure remains a failure; this manual check does not cover its no-storage case,
+network-request assertions or JavaScript-error collection.
+
 ## Delivery state
 
-Push this conflict-resolution merge commit to the PR's release branch. The PR
-remains a draft because the browser check has an unresolved environment limit.
+The conflict-resolution commit and this supplemental record are pushed to the
+PR branch. No conflicts remain. The PR remains a draft pending final merge review.
 Merging the PR into main and refreshing the presentation installation are
 separate actions and have not been performed here.
 
