@@ -1287,10 +1287,10 @@ def claim_view(ctx: Context, did: str, batch: bool = False, draft: dict | None =
                   ["Carrier invoice", c.carrier_invoice_no or ""], ["SAP BOL", sh.sap_bol or ""],
                   ["Orders (PK)", ", ".join(o[0] for o in sh.orders if o[0]) or "none"],
                   ["Bill IDs", ", ".join(o[1] for o in sh.orders if o[1]) or "none"],
-                  ["Status at PPG", TERMS["status_at_ppg_placeholder"]]],
+                  ["Status at the client", TERMS["status_at_ppg_placeholder"]]],
         "others": [{"did": d, "title": f"Claim {data.claims[d].position} · {nice_date(data.claims[d].event_time)}",
                     "text": data.claims[d].text, "review": ctx.rstatus(d), "review_label": RS[ctx.rstatus(d)],
-                    "status_at_ppg": "Status at PPG: not provided"} for d in sh.claim_ids if d != did],
+                    "status_at_ppg": "Status at the client: not provided"} for d in sh.claim_ids if d != did],
         "top_notes": top, "rows": out_rows, "n_flags": len(c.flags), "block": block, "void_choices": choices,
         "totals": [
             {"k": "1 · " + LT["read"], "v": money(sum((r["value"] for r in money_rows), Decimal("0"))),
@@ -1402,7 +1402,7 @@ def dictionary(feedback: dict | None = None) -> dict:
     def items(section: str, pairs) -> list[dict]:
         return [{"id": f"{section}:{k}", **v, "client": state(f"{section}:{k}")} for k, v in pairs]
     charges = [{"id": f"charge:{c['code']}", "label": c["name"], "definition": c["definition"],
-                "ppg_names": "; ".join(c["ppg_names"]) or "(not on PPG's list)",
+                "ppg_names": "; ".join(c["ppg_names"]) or "(not on the client's list)",
                 "relation": f"{c['relation_label']}. {c['relation_text']}", "code": c["code"],
                 "client": state(f"charge:{c['code']}")} for c in TT.all_charges()]
     rsd = TERMS["review_status_definitions"]

@@ -1,4 +1,4 @@
-# Task 42: step 0 of the pipeline, importing an OTM AutoPay dispute export (imports.py). Everything a change in PPG's
+# Task 42: step 0 of the pipeline, importing an OTM AutoPay dispute export (imports.py). Everything a change in the client's
 # export can touch lives here, so a renamed column is a change of this file, not of the code.
 version: import-1
 
@@ -10,7 +10,7 @@ file:
   header_row: 1              # column names in row 1, data from row 2
 
 # The columns, under the name the pipeline uses (records.EXPECTED_COLUMNS, the names of the 2022 export) and the header
-# the export uses for it. When PPG's export renames a column, change `header` only.
+# the export uses for it. When the client's export renames a column, change `header` only.
 #   kind: id      read as text, never as a number (a number cell becomes its integer digits, e.g. 01234 stays as stored)
 #         amount  read as a Decimal from the cell's stored digits, never through a float
 #         date    an Excel date cell, or text in one of `date_formats`

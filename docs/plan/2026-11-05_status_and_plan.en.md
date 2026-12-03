@@ -4,7 +4,7 @@ Sources: `docs/decisions/2026-11-04_framework_decisions.zh.md` (hereafter the "d
 
 ## Read this screen first
 
-**What the project is.** A "gear": it turns the free text carriers write in freight invoice adjustments into clean structured data (what each charge is, how much it is, how the text describes it), for PPG reviewers and downstream systems to use (decision 1.1). **Judging whether a charge should be paid is out of scope**; giving reviewers facts that help them decide (for example, how many identical disputes there are under the same shipment) is in scope (decision 1.2).
+**What the project is.** A "gear": it turns the free text carriers write in freight invoice adjustments into clean structured data (what each charge is, how much it is, how the text describes it), for client reviewers and downstream systems to use (decision 1.1). **Judging whether a charge should be paid is out of scope**; giving reviewers facts that help them decide (for example, how many identical disputes there are under the same shipment) is in scope (decision 1.2).
 
 **Main changes this time (decisions of 2026-11-04).**
 
@@ -30,7 +30,7 @@ Sources: `docs/decisions/2026-11-04_framework_decisions.zh.md` (hereafter the "d
 
 Carrier explanations are written in a messy way: the same charge is written a dozen or more different ways, amounts mix paid, unpaid, tax and totals, and a passage sometimes repeats the amount from the previous submission. Today reviewers can only read them one by one. What we want to do is reliably break out "what the text says", and flag the anomalies that can be seen within the rules (arithmetic that doesn't add up, amounts that don't match Delta, the same money claimed twice), so reviewers only look where they need to.
 
-Validation stance (decision 1.4): there is **no ground truth** for this; PPG's handling and the reviewers' judgements are each just their own rules. Our goal is to write the rules down clearly, make sure the system reliably identifies anomalies within the rules, and validate this on mock data. The one exception is "whether the model read the text correctly" (for example, whether a number is the detention amount), which anyone can confirm by looking at the source text; this part is to be tested with real text plus human checking.
+Validation stance (decision 1.4): there is **no ground truth** for this; the client's handling and the reviewers' judgements are each just their own rules. Our goal is to write the rules down clearly, make sure the system reliably identifies anomalies within the rules, and validate this on mock data. The one exception is "whether the model read the text correctly" (for example, whether a number is the detention amount), which anyone can confirm by looking at the source text; this part is to be tested with real text plus human checking.
 
 ### 1.2 How far we have got
 
@@ -112,7 +112,7 @@ Each step covers four things: **what it does**; **why it is designed this way** 
 ### 2.8 6a Flags (card B09)
 
 - **What it does**: Turn the diagnostics from each step into flags per `rules.yaml`, with evidence, attached to specific objects (number, line item, dispute, invoice); duplicate flags point to the first copy. Questions the model reports on its own initiative are also turned into flags via the rules.
-- **Why**: Rules live in `rules.yaml`, not in `SKILL.md`, so PPG can add or change them later (decision 1.5); the product goal is not to have too many flags (decision 1.6); periodically sample a small share of the records **with no flags** for a human to look at (decision 1.7).
+- **Why**: Rules live in `rules.yaml`, not in `SKILL.md`, so the client can add or change them later (decision 1.5); the product goal is not to have too many flags (decision 1.6); periodically sample a small share of the records **with no flags** for a human to look at (decision 1.7).
 - **Status**: Yellow (in-sample): the code runs end to end on the dev set; thresholds and scores were picked by hand.
 - **Questions for Jake**:
   - J11. How many items does a reviewer handle per day, how long does each take, and what are they most worried about missing? When verifying charges such as detention and lumper fees, which documents do they actually look at?
@@ -158,7 +158,7 @@ Each step covers four things: **what it does**; **why it is designed this way** 
 | SKILL.md (B05) | Operating procedure and examples for the model to read; duplicate-check and flag rules don't go here (decision 1.5) | Yellow; **to revise**: the input contains Delta, and the tool list contains a trial-calculation tool (decision 3.1) | None |
 | Code table (C3) | Charge codes, aliases, source-text names; "other" must store the source-text charge name, which is used to extend the code table (decisions 3.6, 3.7) | Yellow: the external codes are empty for all 37 codes; an alias table needs to be added | J12. Does OTM have an accessorial code table? J14. What exactly does `PURCHASED TRANSPORTATION SURCHARGE` refer to? |
 | Tools · tax rate table (B06) | Tools for the model; remove the trial-calculation tool, and a calculator can be provided separately (decision 3.3) | Yellow; **to revise** | J5. Is Canadian tax based on the origin province, the destination province, or some other rule? |
-| rules.yaml (C2) | Rules for duplicate checks, flags and recommendations; automatically generates a plain-language explanation for PPG (decision 1.5) | Yellow; multi-level duplicate checks and the recommendation order need to be added | J6, J7 (see 2.7) |
+| rules.yaml (C2) | Rules for duplicate checks, flags and recommendations; automatically generates a plain-language explanation for the client (decision 1.5) | Yellow; multi-level duplicate checks and the recommendation order need to be added | J6, J7 (see 2.7) |
 | Diagnostic catalogue (C1) | Fixed explanatory text for each diagnostic | Light green; **to revise**: has text used for auto-notification | None |
 
 ### 2.14 Return received (carrier)

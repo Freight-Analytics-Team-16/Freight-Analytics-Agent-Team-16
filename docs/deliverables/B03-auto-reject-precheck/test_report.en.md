@@ -48,7 +48,7 @@ For reference: 5 of the 10 have a later version in the same shipment with the sa
 ## 7. Limitations
 
 - Reject precision (target 100%) is only checked at rule level; it needs reviewer confirmation.
-- Whether PPG wants automatic returns, and through which channel and template, is not yet confirmed (02 §10.2-12).
+- Whether the client wants automatic returns, and through which channel and template, is not yet confirmed (02 §10.2-12).
 - Whether `REC.TEXT.NO_NUMBER` should also auto-reject is an open design choice (02 §10.1-8); it currently does not.
 - The notice text is the Chinese draft in the diagnostics catalog; there is no carrier-facing English version yet.
 

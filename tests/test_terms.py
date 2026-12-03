@@ -58,7 +58,7 @@ def test_charge_definition_for_people_overrides_taxonomy_code_by_code():
     """Task 31 section 1: review_terms.yaml charge_definitions replace the taxonomy text people read; codes it does
     not list keep the taxonomy definition; taxonomy.yaml (what the model reads) is unchanged."""
     code = "PENDING.PURCHASED_TRANSPORTATION"
-    want = ('A charge carriers write as "purchased transportation" (surcharge or fee). We have not confirmed with PPG '
+    want = ('A charge carriers write as "purchased transportation" (surcharge or fee). We have not confirmed with the client '
             'what it covers. We keep it as its own category under Freight.')
     assert T.charge_definition(code) == want == T.charge_info(code)["definition"]
     assert want in T.charge_hover(code) and "Do not explain" not in T.charge_hover(code)

@@ -77,7 +77,7 @@ cut by date.
    should count; on 7 the later claim replaced only part of the earlier one and the earlier claim's other charges are
    missing.
 
-### 2.4 Recommendation if PPG's exports are not complete
+### 2.4 Recommendation if the client's exports are not complete
 
 Lengthen the look-back window of the export, so that one export holds every claim of its shipments. The source stays
 the same (the client's Oracle transportation system); no history store is needed and the comparison rules stay the
@@ -109,8 +109,8 @@ Only what earlier reports and the status page already record; no new analysis.
 | 6 | Without the client's Delta column there is no independent numeric reference for whether a reading is right; the human annotation is that reference | status page, risk R6 |
 | 7 | Few fully annotated shipments with several claims (8), too few to evaluate the replacement logic on its own | status page, risk R7 |
 | 8 | Name redaction misses about 10.9 percent of synthetic names; a masked record goes to a person | `docs/status/2026-11-16_PROGRESS_UPDATE.md`; status page, risk R3 |
-| 9 | The review page has been checked on synthetic data and on the development run, not yet with a reviewer at PPG | `PROGRESS_UPDATE.md`, Limitations |
-| 10 | "Status at PPG" on the claim page is a placeholder: the client's own status is not in the data | `config/review_terms.yaml` (`status_at_ppg_placeholder`) |
+| 9 | The review page has been checked on synthetic data and on the development run, not yet with a reviewer at the client | `PROGRESS_UPDATE.md`, Limitations |
+| 10 | "Status at the client" on the claim page is a placeholder: the client's own status is not in the data | `config/review_terms.yaml` (`status_at_ppg_placeholder`) |
 | 11 | No local model tried replaces Sonnet as it is (each has 1 to 5 silent misreads on the mock set where Sonnet has 0), and the best one sends more claims to a person | `docs/deployment/local_model.md` |
 | 12 | A hybrid (a local model reads first, Sonnet reads the claims it is unsure of or has no reading for) is built as one of three groups of the test run (task 37), beside Sonnet alone and the local model alone; it is a comparison, not the product, and its result on the test split is reported beside the frozen system's | `docs/reports/final/hybrid_next_step.md`; `docs/eval/final_check_method.md` section 7 |
 | 13 | Cross-batch history stays out of the product (section 2); if it is ever needed, the three additions of section 2.5 come first | this document; task 35 report |

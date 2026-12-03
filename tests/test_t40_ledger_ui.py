@@ -25,9 +25,9 @@ from freight_lineitems.review_data import TERMS, validate_correction
 import ui_synth
 
 FUEL, LUMPER = "syn#r006", "syn#r007"                    # one-claim shipments (original 100.00)
-FUEL_GID, LUMPER_GID = "PPGTM.00100010", "PPGTM.00100011"
-S1, S1_FIRST, S1_LATER = "PPGTM.00100001", "syn#r001", "syn#r002"   # two claims, one suggestion (same charge again)
-S13 = "PPGTM.00100099"                                   # three claims, two suggestions
+FUEL_GID, LUMPER_GID = "SYNTM.00100010", "SYNTM.00100011"
+S1, S1_FIRST, S1_LATER = "SYNTM.00100001", "syn#r001", "syn#r002"   # two claims, one suggestion (same charge again)
+S13 = "SYNTM.00100099"                                   # three claims, two suggestions
 
 
 # the roll-up switches of task 40 (config/rules.yaml): nothing is taken out across claims, relations are suggestions.
@@ -434,7 +434,7 @@ def test_unknown_key_line_op_and_decision_are_refused(app):
         with pytest.raises(ValueError, match=word):
             _op(app, S1, **body)
     with pytest.raises(LookupError):
-        _op(app, "PPGTM.NOPE", op="original_reset")
+        _op(app, "SYNTM.NOPE", op="original_reset")
     assert app.store.log() == []
 
 
@@ -553,7 +553,7 @@ def test_the_ledger_export_holds_exactly_the_rows_of_the_page_in_order(app):
     notes = {r[0].value: r[1].value for r in wb["Notes"].iter_rows()}
     assert notes["New total"] == TERMS["export_scope"]["new_total"]["definition"]
     with pytest.raises(ValueError, match="unknown shipment"):
-        V.table(app.ctx(), "ledger", scope="PPGTM.NOPE")
+        V.table(app.ctx(), "ledger", scope="SYNTM.NOPE")
 
 
 def test_the_ledger_export_over_http(app, srv):
@@ -620,7 +620,7 @@ def test_malformed_bodies_get_a_400_and_the_server_stays_up(app, srv, body):
 
 
 def test_endpoint_answers_404_for_an_unknown_shipment_and_400_for_a_non_object(app, srv):
-    assert _post(srv, "/api/shipment/PPGTM.NOPE/ledger", {"op": "original_reset"})[0] == 404
+    assert _post(srv, "/api/shipment/SYNTM.NOPE/ledger", {"op": "original_reset"})[0] == 404
     assert _post(srv, f"/api/shipment/{S1}/ledger", ["x"])[0] == 400
     code, out = _post(srv, f"/api/shipment/{S1}/ledger", {"op": "original", "value": "150", "mode": "batch"})
     assert (code, out) == (200, {"ok": True, "saved": True, "changed": True})

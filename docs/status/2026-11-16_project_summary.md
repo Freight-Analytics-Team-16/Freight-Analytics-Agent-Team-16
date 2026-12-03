@@ -1,6 +1,6 @@
 # Project summary (16 November 2026, Base v1)
 
-Team 16, CMU Intro to AI, client project for PPG. State of the repository at Base v1 (tag `base-v1`, branch `mvp-v1`): the internal checkpoint `mvp-v1.4` plus the
+Team 16, CMU Intro to AI, client project. State of the repository at Base v1 (tag `base-v1`, branch `mvp-v1`): the internal checkpoint `mvp-v1.4` plus the
 release documents. Midterm report, case study and team update: [`docs/reports/`](../reports/README.md); pipeline
 diagram: [`docs/flow.md`](../flow.md).
 Chinese version: `2026-11-16_project_summary.zh.md` (not in the public copy). Every number below names
@@ -9,14 +9,14 @@ or **human annotation** (compared with answers written by people).
 
 ## 1. The product and who uses it
 
-When a carrier bills PPG more than the planned freight amount, it explains the adjustment in free text ("LIFTGATE $50
+When a carrier bills the client more than the planned freight amount, it explains the adjustment in free text ("LIFTGATE $50
 + GST $2.50", "BALANCE DUE IS ..."). Reviewers read these by hand. The system turns each explanation into structured
 line items (charge, amount, tax on its own line), checks them against the text itself, rolls every explanation of a
 shipment up into the client's table (original amount, each charge, new total, change), and attaches flags that tell a
 reviewer where to look. It recommends one of three things: passed checks, human review, or return suggested. It never
 decides whether a charge should be paid.
 
-Users: PPG's freight-audit reviewers (the shipment table and the review page), and downstream systems that read the
+Users: the client's freight-audit reviewers (the shipment table and the review page), and downstream systems that read the
 structured output (the reading contract and the shipment contract).
 
 ## 2. Who does what

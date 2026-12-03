@@ -3,7 +3,7 @@
 Every page and output takes its labels and definitions from here, so the repository holds one copy of each word:
 review_terms.yaml (handling, reasons, ledger actions and triggers, What it is, flag types, review states, the six
 charge-map relations), config/taxonomy.yaml (our definition of each charge code) and config/charge_map.yaml (the name
-on PPG's accessorial list and the relation). Display only: nothing here changes a reading, a rule or a total.
+on the client's accessorial list and the relation). Display only: nothing here changes a reading, a rule or a total.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ def reason_text(reason: str) -> str:
 @lru_cache(maxsize=None)
 def charge_info(code: str) -> dict:
     """What the page shows for one internal charge code: the display name (charge_map `client_name`) and, for the
-    hover text, our definition (`charge_definition`), the names on PPG's list (`client_names`), the relation and its
+    hover text, our definition (`charge_definition`), the names on the client's list (`client_names`), the relation and its
     plain sentence, and the internal code. Unknown codes raise KeyError (every taxonomy code has a charge_map entry)."""
     e = entry(code)
     rel = e["relation"]
@@ -75,14 +75,14 @@ def charge_name(codes) -> str:
 
 
 def charge_hover(codes) -> str:
-    """Hover text of a Charge cell: definition, PPG names, relation in words, internal code; one paragraph a code."""
+    """Hover text of a Charge cell: definition, client names, relation in words, internal code; one paragraph a code."""
     if isinstance(codes, str):
         codes = [c for c in codes.split(", ") if c]
     out = []
     for c in codes or []:
         i = charge_info(c)
         ppg = "; ".join(i["ppg_names"]) if i["ppg_names"] else "none"
-        out.append(f"{i['definition'].rstrip('.')}. On PPG's list: {ppg}. {i['relation_text']} Internal code: {c}.")
+        out.append(f"{i['definition'].rstrip('.')}. On the client's list: {ppg}. {i['relation_text']} Internal code: {c}.")
     return "\n".join(out)
 
 

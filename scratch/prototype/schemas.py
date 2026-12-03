@@ -130,9 +130,9 @@ COUNTED_STATUSES = {Status.CLAIMED, Status.UNPAID}
 
 
 class EvidenceType(str, Enum):
-    PPG_NOTIFIED = "PPG_NOTIFIED"            # carrier says it notified PPG
-    PPG_APPROVED = "PPG_APPROVED"            # carrier says a PPG person approved      (added, see report 1.3)
-    PPG_LIST = "PPG_LIST"                    # carrier cites a PPG list / requirement
+    PPG_NOTIFIED = "PPG_NOTIFIED"            # carrier says it notified the client
+    PPG_APPROVED = "PPG_APPROVED"            # carrier says a client person approved      (added, see report 1.3)
+    PPG_LIST = "PPG_LIST"                    # carrier cites a client list / requirement
     CONTRACT_OR_TARIFF = "CONTRACT_OR_TARIFF"  # contract, rate, tariff, terms and conditions
     SHIPPING_DOCUMENT = "SHIPPING_DOCUMENT"  # BOL, delivery receipt, weight ticket    (added)
     OTHER = "OTHER"                          # some other stated basis                 (added)
@@ -155,7 +155,7 @@ class LineItem(Strict):
     unit_rate_ref: str | None = Field(description="Optional: number id of the unit rate")
     carrier_stated_reason: str | None = Field(description="Verbatim source fragment giving the reason (carrier's claim, not verified)")
     carrier_stated_basis_type: EvidenceType
-    carrier_stated_basis: str | None = Field(description="Verbatim source fragment of the basis ('AS PER LIST FROM PPG'); null when type is NONE")
+    carrier_stated_basis: str | None = Field(description="Verbatim source fragment of the basis ('AS PER LIST FROM THE CLIENT'); null when type is NONE")
 
 
 class UnrecognizedRead(Strict):

@@ -83,7 +83,7 @@ These are reading conventions, not rules about any carrier.
   appears and Delta suggests $X is already the total, do not guess: report it.
 - **Rate or contract arguments** (`TL FSC SHOULD APPLY`, `FACTOR PER CONTRACT`, `RATED AS`, `BOL WEIGHT`): the
   amount is a difference; use a RATE_CORRECTION code; weights and factors are QUANTITY / RATE.
-- **Authority** (`FROM PPG NOTIFIED`, `APPROVED BY [PERSON_1]`, `AS PER LIST FROM PPG`, `AS PER BOL`): put it in
+- **Authority** (`FROM THE CLIENT NOTIFIED`, `APPROVED BY [PERSON_1]`, `AS PER LIST FROM THE CLIENT`, `AS PER BOL`): put it in
   `carrier_stated_basis` with the matching type. It is what the carrier says, nothing more.
 - **Numbers that are not money**: weights (`LBS`, `KG`), ZIP codes, percentages, document numbers, days. A number
   marked `space_merged` was joined across spaces by the parser and may really be two numbers; if so, report it.

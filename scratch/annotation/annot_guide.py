@@ -59,7 +59,7 @@ ITEMS = {
          "**Not counted: already paid or billed (history)**: what was invoiced, paid or deducted before. "
          "**Not counted: total or subtotal**: the sum of other amounts listed in the same text; count the parts, not "
          "the total. **Not counted: approved amount or other reference**: an amount quoted for context (approved, "
-         "quoted, per contract) that is not itself asked for. **Credit**: the carrier gives money back to PPG "
+         "quoted, per contract) that is not itself asked for. **Credit**: the carrier gives money back to the client "
          "(credit, refund, overpayment, a minus sign). **Unclear**: two readings are both defensible."),
         ("3. Charge category (only rows you marked Counted)",
          "Pick the category of the charge the text names for this amount; the Glossary sheet says which category "
@@ -81,7 +81,7 @@ ITEMS = {
          "**Not counted: already paid or billed\uff08\u4e0d\u8ba1\u5165\uff1a\u5386\u53f2\uff09**\uff1a\u4ee5\u524d\u5f00\u8fc7\u7968\u3001\u4ed8\u8fc7\u6216\u6263\u8fc7\u7684\u91d1\u989d\u3002"
          "**Not counted: total or subtotal\uff08\u4e0d\u8ba1\u5165\uff1a\u5408\u8ba1\u6216\u5c0f\u8ba1\uff09**\uff1a\u540c\u4e00\u6bb5\u6587\u5b57\u91cc\u5176\u4ed6\u91d1\u989d\u52a0\u8d77\u6765\u7684\u6570\uff1b\u8ba1\u5165\u7684\u662f\u5404\u4e2a\u5206\u9879\uff0c\u4e0d\u662f\u5408\u8ba1\u3002"
          "**Not counted: approved amount or other reference\uff08\u4e0d\u8ba1\u5165\uff1a\u6279\u51c6\u989d\u6216\u5176\u4ed6\u5f15\u7528\uff09**\uff1a\u53ea\u662f\u62ff\u6765\u8bf4\u660e\u60c5\u51b5\u7684\u91d1\u989d\uff08\u6279\u51c6\u989d\u3001\u62a5\u4ef7\u3001\u5408\u540c\u4ef7\uff09\uff0c\u672c\u8eab\u4e0d\u662f\u8981\u6536\u7684\u94b1\u3002"
-         "**Credit\uff08\u8d37\u8bb0\uff09**\uff1a\u627f\u8fd0\u5546\u9000\u7ed9 PPG \u7684\u94b1\uff08credit\u3001refund\u3001overpayment\u3001\u8d1f\u53f7\uff09\u3002"
+         "**Credit\uff08\u8d37\u8bb0\uff09**\uff1a\u627f\u8fd0\u5546\u9000\u7ed9 \u5ba2\u6237 \u7684\u94b1\uff08credit\u3001refund\u3001overpayment\u3001\u8d1f\u53f7\uff09\u3002"
          "**Unclear\uff08\u8bf4\u4e0d\u6e05\uff09**\uff1a\u4e24\u79cd\u8bfb\u6cd5\u90fd\u8bf4\u5f97\u901a\u3002"),
         ("3. \u8d39\u7528\u5927\u7c7b\uff08\u53ea\u586b\u7b2c 2 \u9879\u9009\u4e86 Counted \u7684\u884c\uff09",
          "\u6309\u539f\u6587\u7ed9\u8fd9\u7b14\u91d1\u989d\u5199\u7684\u8d39\u7528\u540d\u9009\u5927\u7c7b\uff1b\u5e38\u89c1\u8d39\u7528\u8bcd\u5c5e\u4e8e\u54ea\u4e00\u7c7b\u89c1 Glossary \u8868\u3002"
@@ -197,8 +197,8 @@ EXAMPLES = [
         "answers": {
             "#1": ("MONEY", "COUNTED", "ACCESSORIAL", "Amount for redelivery, a second delivery attempt. The category is Accessorial, not Tax: HST is only mentioned.",
                    "redelivery\uff08\u518d\u6b21\u9001\u8d27\uff09\u7684\u91d1\u989d\u3002\u5927\u7c7b\u9009\u9644\u52a0\u670d\u52a1\u8d39\uff0c\u4e0d\u9009\u7a0e\uff1aHST \u53ea\u662f\u63d0\u4e86\u4e00\u4e0b\u3002"),
-            "#2": ("MONEY", "CREDIT", None, "`LESS CREDIT ... FOR OVERPAYMENT`: money going back to PPG. Item 3 stays empty because it is not Counted.",
-                   "`LESS CREDIT ... FOR OVERPAYMENT`\uff1a\u9000\u7ed9 PPG \u7684\u94b1\u3002\u6ca1\u6709\u9009 Counted\uff0c\u6240\u4ee5\u7b2c 3 \u9879\u7559\u7a7a\u3002"),
+            "#2": ("MONEY", "CREDIT", None, "`LESS CREDIT ... FOR OVERPAYMENT`: money going back to the client. Item 3 stays empty because it is not Counted.",
+                   "`LESS CREDIT ... FOR OVERPAYMENT`\uff1a\u9000\u7ed9 \u5ba2\u6237 \u7684\u94b1\u3002\u6ca1\u6709\u9009 Counted\uff0c\u6240\u4ee5\u7b2c 3 \u9879\u7559\u7a7a\u3002"),
         },
         "confident": ("YES", "Optional note: \"HST mentioned, no amount\".", "\u5907\u6ce8\u53ef\u5199\uff1a“\u63d0\u5230 HST\uff0c\u6ca1\u6709\u7a0e\u989d”\u3002"),
     },
@@ -210,9 +210,9 @@ EXAMPLES = [
 GLOSSARY = [
     ("BALANCE DUE", "The amount the carrier says is still owed; if it equals the sum of amounts listed beside it, it is their total (Not counted: total), otherwise judge from the text or choose Unclear.",
      "\u627f\u8fd0\u5546\u8bf4\u8fd8\u6b20\u7684\u91d1\u989d\uff1b\u7b49\u4e8e\u65c1\u8fb9\u5404\u91d1\u989d\u4e4b\u548c\u65f6\u662f\u5408\u8ba1\uff08\u4e0d\u8ba1\u5165\uff1a\u5408\u8ba1\uff09\uff0c\u5426\u5219\u6309\u539f\u6587\u5224\u65ad\u6216\u9009\u8bf4\u4e0d\u6e05\u3002"),
-    ("SHORT PAID", "PPG paid less than the invoice; the amount after it is the unpaid part and is normally Counted.", "PPG \u4ed8\u7684\u6bd4\u53d1\u7968\u5c11\uff1b\u540e\u9762\u7684\u91d1\u989d\u662f\u6ca1\u4ed8\u7684\u90e8\u5206\uff0c\u901a\u5e38\u8ba1\u5165\u3002"),
+    ("SHORT PAID", "The client paid less than the invoice; the amount after it is the unpaid part and is normally Counted.", "\u5ba2\u6237 \u4ed8\u7684\u6bd4\u53d1\u7968\u5c11\uff1b\u540e\u9762\u7684\u91d1\u989d\u662f\u6ca1\u4ed8\u7684\u90e8\u5206\uff0c\u901a\u5e38\u8ba1\u5165\u3002"),
     ("ADJUSTED OFF", "An amount that was removed or deducted from an earlier invoice or payment; history, Not counted.", "\u4ee5\u524d\u4ece\u53d1\u7968\u6216\u4ed8\u6b3e\u91cc\u51cf\u6389\u7684\u91d1\u989d\uff1b\u662f\u5386\u53f2\uff0c\u4e0d\u8ba1\u5165\u3002"),
-    ("OVERPAYMENT", "PPG paid more than was owed; an amount described this way goes back to PPG, so Credit.", "PPG \u591a\u4ed8\u4e86\uff1b\u8fd9\u6837\u63cf\u8ff0\u7684\u91d1\u989d\u8981\u9000\u7ed9 PPG\uff0c\u9009\u8d37\u8bb0\u3002"),
+    ("OVERPAYMENT", "The client paid more than was owed; an amount described this way goes back to the client, so Credit.", "\u5ba2\u6237 \u591a\u4ed8\u4e86\uff1b\u8fd9\u6837\u63cf\u8ff0\u7684\u91d1\u989d\u8981\u9000\u7ed9 \u5ba2\u6237\uff0c\u9009\u8d37\u8bb0\u3002"),
     ("AMOUNT APPROVED", "An amount someone agreed to earlier; quoted as a reference, Not counted (approved amount) unless the text also asks for it.", "\u4ee5\u524d\u6709\u4eba\u540c\u610f\u8fc7\u7684\u91d1\u989d\uff1b\u4f5c\u4e3a\u5f15\u7528\u51fa\u73b0\uff0c\u9009\u4e0d\u8ba1\u5165\uff08\u6279\u51c6\u989d\uff09\uff0c\u9664\u975e\u539f\u6587\u540c\u65f6\u5728\u8981\u8fd9\u7b14\u94b1\u3002"),
     ("LINE HAUL (LH, LINEHAUL)", "The basic charge for moving the freight from origin to destination; category Linehaul.", "\u628a\u8d27\u4ece\u8d77\u70b9\u8fd0\u5230\u7ec8\u70b9\u7684\u57fa\u672c\u8fd0\u8d39\uff1b\u5927\u7c7b\u9009\u5e72\u7ebf\u8fd0\u8d39\u3002"),
     ("FSC (FUEL SURCHARGE)", "Fuel surcharge, an add-on that follows fuel prices; category Fuel surcharge.", "\u71c3\u6cb9\u9644\u52a0\u8d39\uff0c\u968f\u6cb9\u4ef7\u53d8\u52a8\u7684\u9644\u52a0\u6536\u8d39\uff1b\u5927\u7c7b\u9009\u71c3\u6cb9\u9644\u52a0\u8d39\u3002"),

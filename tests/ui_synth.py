@@ -1,5 +1,5 @@
 """Task 34: a synthetic run database for the browser tests of the review page (tests/test_ui_browser.py). Made-up
-carriers, shipments, orders and text only, with the lengths real ones have (ids like PPGTM.00123456, several orders
+carriers, shipments, orders and text only, with the lengths real ones have (ids like SYNTM.00123456, several orders
 on one shipment, amounts in the thousands, long carrier text), so wrapping and column widths are tested on realistic
 values. No real row is used.
 
@@ -69,19 +69,19 @@ def build(path: Path, full_size: bool = False) -> Path:
         res.append(_result(r, items, diags))
 
     # S1: two claims, the later restates detention at a higher amount (the roll-up voids the first)
-    add("DETENTION 4 HRS @ $75.00 = $300.00 PER CUSTOMER REQUEST AT DELIVERY", "PPGTM.00100001",
-        [("300.00", "CHARGE_AMOUNT", C, [DET], "DETENTION")], 1, "PPGTM.SYNA", "PPGTM.20220301-0001")
-    add("REVISED DETENTION $1,450.00 AFTER RECOUNT OF WAITING TIME AT CONSIGNEE DOCK", "PPGTM.00100001",
-        [("1450.00", "CHARGE_AMOUNT", C, [DET], "DETENTION")], 2, "PPGTM.SYNA", "PPGTM.20220302-0002")
+    add("DETENTION 4 HRS @ $75.00 = $300.00 PER CUSTOMER REQUEST AT DELIVERY", "SYNTM.00100001",
+        [("300.00", "CHARGE_AMOUNT", C, [DET], "DETENTION")], 1, "SYNTM.SYNA", "SYNTM.20220301-0001")
+    add("REVISED DETENTION $1,450.00 AFTER RECOUNT OF WAITING TIME AT CONSIGNEE DOCK", "SYNTM.00100001",
+        [("1450.00", "CHARGE_AMOUNT", C, [DET], "DETENTION")], 2, "SYNTM.SYNA", "SYNTM.20220302-0002")
     # S2: liftgate and a quantity (context)
-    add("LIFTGATE $125.00 FOR 2 DELIVERIES TO RESIDENTIAL ADDRESS", "PPGTM.00100002",
-        [("125.00", "CHARGE_AMOUNT", C, [LIFT], "LIFTGATE"), ("2", "QUANTITY", "NONE", [], "")], 3, "PPGTM.SYNB",
-        "PPGTM.20220303-0003")
+    add("LIFTGATE $125.00 FOR 2 DELIVERIES TO RESIDENTIAL ADDRESS", "SYNTM.00100002",
+        [("125.00", "CHARGE_AMOUNT", C, [LIFT], "LIFTGATE"), ("2", "QUANTITY", "NONE", [], "")], 3, "SYNTM.SYNB",
+        "SYNTM.20220303-0003")
     # S3: empty text (no reading)
-    add("", "PPGTM.00100003", None, 4, "PPGTM.SYNB", "PPGTM.20220304-0004", [diag("REC.TEXT.EMPTY", "text", {}, "1")])
+    add("", "SYNTM.00100003", None, 4, "SYNTM.SYNB", "SYNTM.20220304-0004", [diag("REC.TEXT.EMPTY", "text", {}, "1")])
     # S4: an amount with no charge name (missing)
-    add("BALANCE $2,333.00 PLEASE REMIT", "PPGTM.00100004", [("2333.00", "UNSPECIFIED_AMOUNT", C, [], "")], 5,
-        "PPGTM.SYNA", "PPGTM.20220305-0005", [diag("ITEM.AMOUNT.UNNAMED", "line_items/0", {}, "4")])
+    add("BALANCE $2,333.00 PLEASE REMIT", "SYNTM.00100004", [("2333.00", "UNSPECIFIED_AMOUNT", C, [], "")], 5,
+        "SYNTM.SYNA", "SYNTM.20220305-0005", [diag("ITEM.AMOUNT.UNNAMED", "line_items/0", {}, "4")])
     # S5-S12: clean claims for the spot check, three carriers
     for k, (txt, val, code) in enumerate([("FUEL SURCHARGE $40.00", "40.00", FUEL),
                                           ("LUMPER $63.00 RECEIPT ATTACHED", "63.00", LUMP),
@@ -91,31 +91,31 @@ def build(path: Path, full_size: bool = False) -> Path:
                                           ("LUMPER $310.00", "310.00", LUMP),
                                           ("DETENTION $225.00", "225.00", DET),
                                           ("FUEL SURCHARGE $18.20", "18.20", FUEL)]):
-        carrier = ("PPGTM.SYNA", "PPGTM.SYNB", "PPGTM.SYNC")[k % 3]
-        add(txt, f"PPGTM.0010{k + 10:04d}", [(val, "CHARGE_AMOUNT", C, [code], txt.split(" $")[0])], 6 + k, carrier,
-            f"PPGTM.2022031{k}-00{k + 10}")
+        carrier = ("SYNTM.SYNA", "SYNTM.SYNB", "SYNTM.SYNC")[k % 3]
+        add(txt, f"SYNTM.0010{k + 10:04d}", [(val, "CHARGE_AMOUNT", C, [code], txt.split(" $")[0])], 6 + k, carrier,
+            f"SYNTM.2022031{k}-00{k + 10}")
     # S13: one shipment with three orders (multi-value cells)
     for j in range(3):
-        add(f"LUMPER ${100 + j}.00 ORDER {j + 1} OF 3", "PPGTM.00100099",
-            [(f"{100 + j}.00", "CHARGE_AMOUNT", C, [LUMP], "LUMPER")], 20 + j, "PPGTM.SYNC", f"PPGTM.20220320-00{90 + j}")
+        add(f"LUMPER ${100 + j}.00 ORDER {j + 1} OF 3", "SYNTM.00100099",
+            [(f"{100 + j}.00", "CHARGE_AMOUNT", C, [LUMP], "LUMPER")], 20 + j, "SYNTM.SYNC", f"SYNTM.20220320-00{90 + j}")
     # S14-S63: fifty more clean single-claim shipments, so every list has more than one page of 50 rows
     for k in range(50):
         amt = f"{(k + 1) * 37 % 900 + 25}.{k % 100:02d}"
-        add(f"LUMPER ${amt} AT DELIVERY", f"PPGTM.0020{k:04d}", [(amt, "CHARGE_AMOUNT", C, [LUMP], "LUMPER")],
-            1 + k % 28, ("PPGTM.SYNA", "PPGTM.SYNB", "PPGTM.SYNC")[k % 3], f"PPGTM.202204{k % 28 + 1:02d}-1{k:03d}")
+        add(f"LUMPER ${amt} AT DELIVERY", f"SYNTM.0020{k:04d}", [(amt, "CHARGE_AMOUNT", C, [LUMP], "LUMPER")],
+            1 + k % 28, ("SYNTM.SYNA", "SYNTM.SYNB", "SYNTM.SYNC")[k % 3], f"SYNTM.202204{k % 28 + 1:02d}-1{k:03d}")
     if full_size:
         codes = (LUMP, FUEL, LIFT, DET, STOR)
         for k in range(750):
-            sid, carrier = f"PPGTM.0030{k:04d}", f"PPGTM.SY{chr(65 + k % 23)}{chr(65 + k % 7)}"
+            sid, carrier = f"SYNTM.0030{k:04d}", f"SYNTM.SY{chr(65 + k % 23)}{chr(65 + k % 7)}"
             code = codes[k % 5]
             name = code.split(".")[-1].replace("_", " ")
             amt = f"{(k + 3) * 41 % 1900 + 15}.{(k * 7) % 100:02d}"
             add(f"{name} ${amt} AT DELIVERY PER BOL", sid, [(amt, "CHARGE_AMOUNT", C, [code], name)], 1 + k % 28, carrier,
-                f"PPGTM.202205{k % 28 + 1:02d}-2{k:04d}")
+                f"SYNTM.202205{k % 28 + 1:02d}-2{k:04d}")
             if k < 92:                           # the same charge again a day later, another amount
                 amt2 = f"{(k + 3) * 41 % 1900 + 40}.{(k * 7) % 100:02d}"
                 add(f"{name} ${amt2} SECOND NOTICE", sid, [(amt2, "CHARGE_AMOUNT", C, [code], name)], 2 + k % 27, carrier,
-                    f"PPGTM.202205{k % 28 + 1:02d}-3{k:04d}")
+                    f"SYNTM.202205{k % 28 + 1:02d}-3{k:04d}")
     # full size: the roll-up switches as config/rules.yaml has them (tests/conftest.py puts every switch back to its
     # first value for each test; the full-size run is the page as a reviewer gets it, with suggestions)
     saved = dict(RULES["rollup"])

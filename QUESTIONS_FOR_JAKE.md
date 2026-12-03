@@ -2,18 +2,18 @@
 
 ## Asked at the meeting of 29 November 2026 (answers not yet recorded)
 
-Status on 2026-11-29: asked at the progress meeting with PPG on 29 November. The answers are not recorded in this
+Status on 2026-11-29: asked at the progress meeting with the client on 29 November. The answers are not recorded in this
 repository yet; they will be added here once written up. Until then every rule keeps the default below. The slides
-are [`docs/presentations/2026-11-29_ppg_checkin.pptx`](docs/presentations/2026-11-29_ppg_checkin.pptx).
+are not in the public copy because they name the client.
 [`docs/client/meeting_2026-11-29/agenda_and_rule_questions.md`](docs/client/meeting_2026-11-29/agenda_and_rule_questions.md)
 is the draft agenda of 28 November, with the earlier questions A and B; the meeting used a revised agenda with the
 rule below instead of them.
 
 | # | Asked | What we do until answered |
 |---|---|---|
-| Related amounts | The system never takes an amount out of a shipment total. A later claim for the same charge, a later amount 3% to 7% above an earlier one, an equal amount under another charge and a suspected duplicate (same wording and amounts within 10 minutes) are only flagged (Two possible readings), with a suggestion a reviewer can confirm or dismiss. Is this how PPG wants it? (Correct, Needs change or Not sure.) | As described: flagged, suggestion only, every amount stays in the New total until a reviewer confirms a suggestion. |
+| Related amounts | The system never takes an amount out of a shipment total. A later claim for the same charge, a later amount 3% to 7% above an earlier one, an equal amount under another charge and a suspected duplicate (same wording and amounts within 10 minutes) are only flagged (Two possible readings), with a suggestion a reviewer can confirm or dismiss. Is this how the client wants it? (Correct, Needs change or Not sure.) | As described: flagged, suggestion only, every amount stays in the New total until a reviewer confirms a suggestion. |
 | Exports | Can the claims for one shipment be spread over several exports, and can a later export repeat a claim already handled? | One export holds everything; the output says the history was not provided (never "no earlier claim"). |
-| Next steps | The date of the final presentation, and whether PPG wants the review page (or a demo on synthetic data) afterwards. | Not decided. |
+| Next steps | The date of the final presentation, and whether the client wants the review page (or a demo on synthetic data) afterwards. | Not decided. |
 
 The questions asked on 28 November in an earlier draft (a later claim as a correction that replaces the earlier
 amount; a BALANCE DUE 3-7% higher as an update) were withdrawn before the meeting and replaced by the rule above.
@@ -115,7 +115,7 @@ We are building on the assumptions below and will keep going unless you correct 
 - an amount with no charge named, or a charge named with no amount
 - arithmetic in the text that does not hold (for example quantity times rate)
 - tax present
-- the text says PPG approved or requested the service, or cites the contract
+- the text says the client approved or requested the service, or cites the contract
 
 **Our current assumption.** Every dispute is looked at by a person today, and too many alerts is worse than too few. The first six send a record for attention; the last is shown as a note only.
 
@@ -131,7 +131,7 @@ We are building on the assumptions below and will keep going unless you correct 
 
 ### Q10. An existing list of accessorial charge codes
 
-**Question.** Does PPG, or the transportation system, already have a list of accessorial charge codes that carriers or reviewers use?
+**Question.** Does the client, or the transportation system, already have a list of accessorial charge codes that carriers or reviewers use?
 
 **Our current assumption.** There is none we can use, so we built our own table of about 37 charge types from public industry lists (EDI 210 charge codes and carriers' published tariffs), with anything unmatched kept as "other" together with the carrier's original wording.
 

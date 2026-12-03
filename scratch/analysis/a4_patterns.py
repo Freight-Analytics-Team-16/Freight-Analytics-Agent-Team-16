@@ -149,7 +149,7 @@ show("FSC-rate-only rows ('.73 FSC', Delta 0)", has(r"^\.\d+( FSC)?$"))
 RATE = r"PER CONTRACT|CONTRACT RATE|SHOULD APPLY|RATED AS|\bRA \d|FACTOR|RATE APPROVAL|NOT IN RATE|INCORRECT BASE|MIN FEE|REWEIGH|BOL WEIGHT|TERMS AND CONDITIONS"
 show("argues rating / contract / weight rather than a discrete accessorial", has(RATE))
 AUTH = r"NOTIFIED|APPROVED BY|AS PER .*(?:OF|FROM) PPG|EMAILED|NOTIFICATION|PER LIST|APPROVAL"
-show("cites a PPG person, list, notification or approval as authority", has(AUTH))
+show("cites a person, list, notification or approval of the client as authority", has(AUTH))
 
 # --- Personal data ----------------------------------------------------------
 names = [x.strip() for x in (ROOT / "data" / "interim" / "person_tokens.txt").read_text().split() if x.strip()]

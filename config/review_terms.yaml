@@ -1,6 +1,6 @@
 # review_terms.yaml: every word the review page, the outputs, the dictionary page and the client confirmation page
 # show for a reading, a ledger entry, a flag or a review state, with its definition. This file, config/taxonomy.yaml
-# (charge definitions) and config/charge_map.yaml (PPG names and relations) are the only sources of these words;
+# (charge definitions) and config/charge_map.yaml (client names and relations) are the only sources of these words;
 # nothing else in the repository holds a second copy (tests/test_terms.py checks the keys).
 # Display only: nothing here changes a reading, a flag, a rule or a total.
 # Loaded by src/freight_lineitems/terms.py.
@@ -39,14 +39,14 @@ version: review-terms-2.7-2026-11-29
 # definition; a code not listed shows its config/taxonomy.yaml definition. Never read by the model.
 charge_definitions:
   OTHER: "A charge that fits none of the categories above. The carrier's own name for it is kept (for example 'CV19 FEE')."
-  PENDING.PURCHASED_TRANSPORTATION: "A charge carriers write as \"purchased transportation\" (surcharge or fee). We have not confirmed with PPG what it covers. We keep it as its own category under Freight."
+  PENDING.PURCHASED_TRANSPORTATION: "A charge carriers write as \"purchased transportation\" (surcharge or fee). We have not confirmed with the client what it covers. We keep it as its own category under Freight."
 
 # the six column heads of the reading table, in order
 columns:
   - {key: as_written, label: As written, definition: "The number as it appears in the carrier text, with the words next to it."}
   - {key: value, label: Value, definition: "The number the parser took from the text."}
   - {key: what, label: What it is, definition: "The kind of number: an amount of money, a tax, a total, a rate, a quantity or a reference number."}
-  - {key: charge, label: Charge, definition: "The charge this amount is for, named as on PPG's accessorial list where one fits. Empty when the text names none."}
+  - {key: charge, label: Charge, definition: "The charge this amount is for, named as on the client's accessorial list where one fits. Empty when the text names none."}
   - {key: handling, label: Handling, definition: "Processed: this claim proposes to post this amount to the shipment ledger. Context: it is in the text and is not proposed for posting. A reviewer keeps or changes the proposal."}
   - {key: reason, label: Reason, definition: "Why this amount was processed or kept as context."}
 
@@ -213,14 +213,14 @@ suggestions:
     SHIP.ROLLUP.SAME_AMOUNT_EARLIER: "Claim {claim} has an amount equal to one claim {other} posted under a different charge. If it is the same charge again, take out {amount}."
     SHIP.HISTORY.REPEATED_EXPLANATION: "Claim {claim} has the same wording and event date as a claim in an earlier export. If it was handled there, take out {amount}."
 
-# the six relations of config/charge_map.yaml, in words a person at PPG can check
+# the six relations of config/charge_map.yaml, in words a person at the client can check
 relations:
-  EXACT: {label: Same as PPG's entry, assumption: false, definition: "Our category matches one entry on PPG's accessorial list."}
-  APPROX: {label: Close to PPG's entry, assumption: true, definition: "Our category is close to one entry on PPG's list, but the wording or the scope differs. We assume they are the same charge."}
-  ONE_TO_MANY: {label: Several PPG entries fit, assumption: true, definition: "More than one entry on PPG's list could fit. All of them are listed and none is chosen."}
-  CHILD: {label: Part of a PPG entry, assumption: true, definition: "A narrower case that sits under one entry on PPG's list, for example a base-rate correction under Freight."}
-  EXTENSION: {label: Not on PPG's list, shown under the nearest entry, assumption: true, definition: "PPG's list has no entry for it. We show it under the nearest entry; this is our assumption."}
-  TOP_LEVEL: {label: Not on PPG's list, assumption: true, definition: "PPG's list has no entry for it, and it is not placed under any entry (for example a tax whose type is not stated)."}
+  EXACT: {label: Same as the client's entry, assumption: false, definition: "Our category matches one entry on the client's accessorial list."}
+  APPROX: {label: Close to the client's entry, assumption: true, definition: "Our category is close to one entry on the client's list, but the wording or the scope differs. We assume they are the same charge."}
+  ONE_TO_MANY: {label: Several client entries fit, assumption: true, definition: "More than one entry on the client's list could fit. All of them are listed and none is chosen."}
+  CHILD: {label: Part of a client entry, assumption: true, definition: "A narrower case that sits under one entry on the client's list, for example a base-rate correction under Freight."}
+  EXTENSION: {label: Not on the client's charge list, shown under the nearest entry, assumption: true, definition: "The client's list has no entry for it. We show it under the nearest entry; this is our assumption."}
+  TOP_LEVEL: {label: Not on the client's charge list, assumption: true, definition: "The client's list has no entry for it, and it is not placed under any entry (for example a tax whose type is not stated)."}
 
 # review types of config/flag_types.yaml, as the page names and explains them. red: shown in red, else amber.
 # task 40: color is the one definition of a type's colour (text, background, border); the page makes the class

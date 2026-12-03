@@ -1,7 +1,7 @@
 # freight-lineitems
 
 ## Project
-CMU Intro to AI client project (Team 16) for PPG. Convert the free-text explanations carriers give for freight invoice adjustments into structured line items, with internal-consistency checks and red flags for human reviewers.
+CMU Intro to AI client project (Team 16). Convert the free-text explanations carriers give for freight invoice adjustments into structured line items, with internal-consistency checks and red flags for human reviewers.
 
 ## Scope (hard boundaries)
 - In scope: parsing text, normalizing charge types to a taxonomy, internal-consistency checks, rolling line items up to the shipment (SAP BOL) level, consistency flags.

@@ -1169,7 +1169,7 @@ async function pageDictionary(g) {
         its.map((it) => h("div", { style: "padding:8px 16px;border-bottom:1px solid #EEF1F4;display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,2.2fr) minmax(150px,1fr);gap:4px 14px" },
           h("div", {}, h("strong", {}, it.label), it.code ? h("div", { class: "k mono", style: "font-size:12px" }, it.code) : null),
           h("div", { style: "display:flex;flex-direction:column;gap:2px" }, h("span", {}, it.definition),
-            it.ppg_names ? h("span", { class: "k" }, "On PPG's list: " + it.ppg_names) : null,
+            it.ppg_names ? h("span", { class: "k" }, "On the client's list: " + it.ppg_names) : null,
             it.relation ? h("span", { class: "k" }, it.relation) : null),
           h("div", { style: "display:flex;flex-direction:column;gap:2px" },
             h("span", { class: "bd " + (it.client.key === "CORRECT" ? "rs-ACCEPTED" : it.client.key === "NEEDS_CHANGE" ? "rs-ON_HOLD" : "gray") }, it.client.label),

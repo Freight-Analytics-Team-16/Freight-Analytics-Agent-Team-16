@@ -91,7 +91,7 @@ def test_u01_a_refused_value_is_a_400_with_a_message_and_nothing_is_saved(app):
                            {"action": "correct", "mode": "single", "correction": {"rows": {_nid(app, FUEL): {"value": "1,234.50"}}}})
         assert code == 200
         assert app.store.claim_state(FUEL)["correction"]["rows"][_nid(app, FUEL)]["value"] == "1234.50"
-        assert _total(app, "PPGTM.00100010") == "1,334.50"
+        assert _total(app, "SYNTM.00100010") == "1,334.50"
         assert "value 40 to 1234.50" in app.store.log()[-1]["detail"]
     finally:
         _stop(srv)
@@ -102,12 +102,12 @@ def test_u02_undo_hold_restores_corrected_with_its_correction(app):
     """guards U-02: the saved correction was dropped with the hold, and the log said only 'Was: on hold.'"""
     _correct(app, FUEL, "50")
     corr = app.store.claim_state(FUEL)["correction"]
-    assert _total(app, "PPGTM.00100010") == "150.00"
+    assert _total(app, "SYNTM.00100010") == "150.00"
     app.decide(FUEL, {"action": "hold", "mode": "single"})
     app.decide(FUEL, {"action": "undo", "mode": "single"})
     st = app.store.claim_state(FUEL)
     assert st["status"] == "CORRECTED" and st["correction"] == corr
-    assert _total(app, "PPGTM.00100010") == "150.00"
+    assert _total(app, "SYNTM.00100010") == "150.00"
     last = app.store.log()[-1]
     assert last["action"] == "DECISION_UNDONE"
     assert last["detail"] == "Was: on hold. Restored to: changed. The saved changes count as before."
@@ -149,7 +149,7 @@ def test_u03_a_claim_on_hold_shows_its_saved_correction_like_corrected(app):
     'Proposed by the parser' and the 'Changed by reviewer' marks were gone."""
     _correct(app, FUEL, "50")
     before = app.claim(FUEL, False)
-    list_before = _total(app, "PPGTM.00100010")
+    list_before = _total(app, "SYNTM.00100010")
     assert before["totals"][2]["v"] == "150.00" and before["reading_state"] == "CORRECTED"
     app.decide(FUEL, {"action": "hold", "mode": "single"})
     v = app.claim(FUEL, False)
@@ -162,8 +162,8 @@ def test_u03_a_claim_on_hold_shows_its_saved_correction_like_corrected(app):
         [(e["state"], e["changed_mark"]) for e in before["block"]["entries"]]
     assert ("CHANGED", "Changed by reviewer") in [(e["state"], e["changed_mark"]) for e in v["block"]["entries"]]
     # every list agrees with the claim page
-    assert _total(app, "PPGTM.00100010") == list_before == "150.00"
-    assert V.shipment_page(app.ctx(), "PPGTM.00100010")["total"] == "150.00"
+    assert _total(app, "SYNTM.00100010") == list_before == "150.00"
+    assert V.shipment_page(app.ctx(), "SYNTM.00100010")["total"] == "150.00"
 
 
 def test_u03_a_claim_on_hold_without_a_correction_stays_a_proposal(app):
@@ -195,7 +195,7 @@ def test_u04_review_summary_counts_the_claims_on_hold_and_points_at_them(app):
 def test_u05_claims_reviewed_is_the_same_on_every_page(app):
     """guards U-05: one claim on hold of two made the Shipments list and shipment page say '1 of 2' and the claim
     page '0 of 2'. On hold counts as reviewed everywhere (task 29)."""
-    gid = "PPGTM.00100001"
+    gid = "SYNTM.00100001"
     app.decide(S1_FIRST, {"action": "hold", "mode": "single"})
 
     def everywhere():

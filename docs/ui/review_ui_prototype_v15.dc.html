@@ -378,7 +378,7 @@ const DATA = [
   { id: 's8', carrier: 'Harbor & Plains Logistics', cinv: 'HP-73114', shipment: 'SHP-0031277', bol: '0022410790', route: 'Wichita, KS to Denver, CO', original: 520, orders: [['PK-4410560', 'B-7730574']],
     claims: [{ date: '12 Mar 2026', iso: '2026-03-12', segs: [['FUEL SURCHARGE ADJUSTMENT '], ['$38.22', 'a1']], nums: [{ id: 'a1', raw: '$38.22', v: 38.22, what: 'Charge amount', ch: 'Fuel surcharge', tot: 'counted' }], flags: [] }], obs: [] },
   { id: 's9', carrier: 'Northline Freight', cinv: 'NL-204688', shipment: 'SHP-0019410', bol: '0022367655', route: 'Eugene, OR to Redding, CA', original: 300, orders: [],
-    claims: [{ date: '15 Mar 2026', iso: '2026-03-15', segs: [['DETENTION '], ['1', 'q1'], [' HR '], ['$45.00', 'a1'], [' APPROVED BY PPG']],
+    claims: [{ date: '15 Mar 2026', iso: '2026-03-15', segs: [['DETENTION '], ['1', 'q1'], [' HR '], ['$45.00', 'a1'], [' APPROVED BY THE CLIENT']],
       nums: [{ id: 'q1', raw: '1 HR', v: 1, what: 'Quantity', ch: '', tot: 'not' }, { id: 'a1', raw: '$45.00', v: 45, what: 'Charge amount', ch: 'Detention', tot: 'counted' }], flags: [] }], obs: [] },
   { id: 's10', carrier: 'Ridgeway Transport', cinv: 'RW-88402', shipment: 'SHP-0031003', bol: '0022402366', route: 'Detroit, MI to Windsor, ON', original: 1200, orders: [['PK-4410618', 'B-7730633']],
     claims: [{ date: '22 Mar 2026', iso: '2026-03-22', segs: [['RECONSIGNMENT FEE '], ['$75.00', 'a1'], [' PLUS GST '], ['$3.75', 'a2']],
@@ -725,7 +725,7 @@ class Component extends DCLogic {
       doc: { statusLabel: cur.statusLabel, badge: cur.badge, dot: cur.dot, title: 'Claim ' + (cur.ci + 1) + ' of ' + d.claims.length + ' · shipment ' + d.shipment, rstate: cur.review, rbadge: RS[cur.review],
         why: batch ? 'In the queue as: ' + cur.why : 'Single review', whyStyle: 'background: #EEF1F4; color: #33475B' },
       segs: cur.c.segs.map((s) => ({ t: s[0], style: segStyle(s[1]) })),
-      facts: [['Claim date', cur.date], ['Carrier', d.carrier], ['Shipment', d.shipment], ['Carrier invoice', d.cinv], ['SAP BOL', d.bol], ['Orders (PK)', cur.r.pkText], ['Bill IDs', cur.r.billText], ['Status at PPG', 'Not provided yet (placeholder)']].map((f) => ({ k: f[0], v: f[1] })),
+      facts: [['Claim date', cur.date], ['Carrier', d.carrier], ['Shipment', d.shipment], ['Carrier invoice', d.cinv], ['SAP BOL', d.bol], ['Orders (PK)', cur.r.pkText], ['Bill IDs', cur.r.billText], ['Status at the client', 'Not provided yet (placeholder)']].map((f) => ({ k: f[0], v: f[1] })),
       led: { open: st.ledOpen, rows: ledger, toggle: () => this.setState({ ledOpen: !st.ledOpen }), label: (st.ledOpen ? 'Hide' : 'Show') + ' shipment ledger · ' + d.shipment + ' · new total ' + fmt(bal) },
       split: { left: st.split + '%',
         key: (e) => { if (e.key === 'ArrowLeft') this.setState({ split: Math.max(22, st.split - 2) }); if (e.key === 'ArrowRight') this.setState({ split: Math.min(60, st.split + 2) }); },
@@ -733,7 +733,7 @@ class Component extends DCLogic {
           const move = (ev) => this.setState({ split: Math.round(Math.max(22, Math.min(60, (ev.clientX - box.left) / box.width * 100)) * 10) / 10 });
           const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
           window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); } },
-      ctx: { show: others.length > 0, title: 'Other claims on this shipment (' + others.length + ')', rows: others.map((c) => ({ title: c.short + ' · ' + c.date, text: c.text, go: openClaim(c, false), review: c.review, rStyle: RS[c.review], status: 'Status at PPG: not provided' })) },
+      ctx: { show: others.length > 0, title: 'Other claims on this shipment (' + others.length + ')', rows: others.map((c) => ({ title: c.short + ' · ' + c.date, text: c.text, go: openClaim(c, false), review: c.review, rStyle: RS[c.review], status: 'Status at the client: not provided' })) },
       totals: [{ k: '1 · Read in this claim', v: fmt(readN), style: '', sub: money.length + (money.length === 1 ? ' amount' : ' amounts') + ' in the text' },
         { k: '2 · Processed from this claim', v: (cur.countedN > 0 ? '+' : '') + fmt(cur.countedN), style: '', sub: money.filter((n) => gOf(n.tot) === 'p').length + ' of ' + money.length + (money.length === 1 ? ' amount processed' : ' amounts processed') },
         { k: '3 · Shipment total', v: fmt(cur.r.totalN), style: 'color: #0B3F78', sub: 'Original ' + fmt(d.original) + ' + ' + fmt(cur.r.changeN) + ' processed from ' + d.claims.length + (d.claims.length === 1 ? ' claim' : ' claims') }],

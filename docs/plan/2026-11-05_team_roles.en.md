@@ -19,7 +19,7 @@ All of this is a **suggestion**, to be settled after discussion at the meeting. 
 | Schema implementation and data read-in | S2, S3 | Ron | Zizhang | Zizhang checks the YAML against the table-creation statements, and the read-in results against the task 06 numbers |
 | Prototype rework per the decisions | P2, P5, T2 | Zizhang | Ron | Removing old paths, layering the output, versioning tax and currency: these changes are small in scope and suit AI-assisted coding |
 | Prototype rework per the decisions (core) | P3, P4 | Ron | Zizhang, Yingxia | Yingxia checks the P4 checklist item by item against the decision record |
-| Rules and multi-level duplicate check | R1, R2, R3 | Yingxia (R1), Zizhang (R2), Kylie (R3) | Zizhang, Kylie, Yingxia | Kylie reviews the R2 plain-language explanation from the perspective of a "PPG reader" |
+| Rules and multi-level duplicate check | R1, R2, R3 | Yingxia (R1), Zizhang (R2), Kylie (R3) | Zizhang, Kylie, Yingxia | Kylie reviews the R2 plain-language explanation from the perspective of a "client reader" |
 | mock data | M1, M2 | Yingxia (M1), Kylie (M2) | Zhaohan, Zizhang | M2: Kylie keeps the holdout batch, which is used only once, in the final test |
 | Model connection | L1, L2 | Ron (L1), Zizhang (L2) | Zizhang, Ron | The L2 docstrings and examples must be written for the model to read; Zizhang writes them and Ron wires them into the code |
 | Human checking | H1, H2, H3 | Yingxia | Everyone (H2), Kylie, Zhaohan | H2: each person takes about 40 items, 20% double-labelled |

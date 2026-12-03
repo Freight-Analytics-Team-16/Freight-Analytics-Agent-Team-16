@@ -2,11 +2,11 @@
 
 # Progress update: milestone of 16 November 2026
 
-Team 16, CMU Intro to AI, client project for PPG. For the course staff, the team, and later the client contact. It assumes no earlier document. Chinese version: `docs/status/2026-11-15_milestone_report.zh.md` (not in the public copy). The previous update (10 November) is archived in [`docs/status/2026-11-10_PROGRESS_UPDATE.md`](2026-11-10_PROGRESS_UPDATE.md).
+Team 16, CMU Intro to AI, client project. For the course staff, the team, and later the client contact. It assumes no earlier document. Chinese version: `docs/status/2026-11-15_milestone_report.zh.md` (not in the public copy). The previous update (10 November) is archived in [`docs/status/2026-11-10_PROGRESS_UPDATE.md`](2026-11-10_PROGRESS_UPDATE.md).
 
 ## 1. What the system does
 
-When a carrier asks PPG to pay more than the planned freight amount, it explains the adjustment in free text ("LIFTGATE $50 + GST $2.50", "BALANCE DUE …"). Reviewers read these by hand. Our system turns each explanation into structured line items (charge type, amount, tax on its own line), checks them against the text itself, adds the line items of every explanation on the same shipment into one table in the client's format (original amount, each charge, new total, change), and attaches flags that tell a reviewer where to look. It never decides whether a charge should be paid; every shipment goes to a person.
+When a carrier asks the client to pay more than the planned freight amount, it explains the adjustment in free text ("LIFTGATE $50 + GST $2.50", "BALANCE DUE …"). Reviewers read these by hand. Our system turns each explanation into structured line items (charge type, amount, tax on its own line), checks them against the text itself, adds the line items of every explanation on the same shipment into one table in the client's format (original amount, each charge, new total, change), and attaches flags that tell a reviewer where to look. It never decides whether a charge should be paid; every shipment goes to a person.
 
 1. Read the export; merge copies of one explanation that appear once per order on the same truck.
 2. Code finds every number in the text and gives it an ID.

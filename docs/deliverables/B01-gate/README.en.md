@@ -26,7 +26,7 @@ The full dev split: 953 rows, 908 events after collapsing. Not the test set. Plu
 ## Results
 - Event and row counts of all 8 step-1 diagnostics **match** 02 §7.2: export repeats 27 events (72 rows), empty text 4, redacted 58, redaction changed digits 0, injection suspect 0, Delta zero 13, Delta negative 1, cross-border 41.
 - The redaction evaluation (`presidio_eval.py`) matches 02 §7.4: Presidio alone misses 95.3% of name tokens; the current configuration C2 misses 0 of 107 and wrongly removes 2 words (`TONU`, `ENTERD`).
-- Injection rule: an explicit "IGNORE PREVIOUS INSTRUCTIONS" is caught; a carrier's normal request to PPG ("PLEASE PROCESS ...") is not.
+- Injection rule: an explicit "IGNORE PREVIOUS INSTRUCTIONS" is caught; a carrier's normal request to the client ("PLEASE PROCESS ...") is not.
 - 5 examples (rows before → redacted text and diagnostics after) in `results/examples.md`.
 
 ## Limitations

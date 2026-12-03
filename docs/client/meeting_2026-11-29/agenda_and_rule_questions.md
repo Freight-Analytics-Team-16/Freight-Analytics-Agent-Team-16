@@ -1,4 +1,4 @@
-# Team 16 / PPG check-in, Sunday 29 November 2026 (afternoon)
+# Team 16 / client check-in, Sunday 29 November 2026 (afternoon)
 
 > Historical preparation agenda. The completed [meeting minutes](minutes.md) record what was actually discussed; the older behaviours and answer tables below are not current settings or recorded client answers.
 
@@ -19,7 +19,7 @@ All counts below come from our development data (908 carrier claims on 813 shipm
 
 ## Question A. A later claim for the same charge on the same shipment
 
-**The question.** When a carrier sends a second claim for the same charge on a shipment that already has one, does PPG treat it as a correction of the earlier one, or as an additional charge? If it is a correction, does a reviewer need to see it?
+**The question.** When a carrier sends a second claim for the same charge on a shipment that already has one, does the client treat it as a correction of the earlier one, or as an additional charge? If it is a correction, does a reviewer need to see it?
 
 **What we do today.** We treat it as a correction: the later amount replaces the earlier one, and the shipment goes to a reviewer, who also sees the total with both amounts counted.
 

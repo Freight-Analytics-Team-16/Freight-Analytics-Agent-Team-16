@@ -24,8 +24,8 @@ from freight_lineitems.review_app import App, ReviewServer
 import ui_synth
 
 FUEL, LUMPER = "syn#r006", "syn#r007"                    # one-claim shipments (original 100.00)
-FUEL_GID = "PPGTM.00100010"
-S1, S1_FIRST, S1_LATER = "PPGTM.00100001", "syn#r001", "syn#r002"   # two claims; one suggestion, of claim 2
+FUEL_GID = "SYNTM.00100010"
+S1, S1_FIRST, S1_LATER = "SYNTM.00100001", "syn#r001", "syn#r002"   # two claims; one suggestion, of claim 2
 T40_SWITCHES = {"same_charge_later": "add", "balance_due_ratio": "review", "suspected_duplicate": "flag"}
 OLD_WORDS = ("Parsed correctly", "Parsed incorrectly", "accepted", "Accepted", "corrected", "Corrected", "correction")
 
@@ -475,7 +475,7 @@ def test_a_review_file_written_before_this_task_shows_only_the_new_words(app, ro
 #    map's relations (`relations`, same reason), the client's answers about our definitions (`confirmation_choices`,
 #    `client_status`), the stored correction itself (`saved_correction`, `correction`: data, not words) and the
 #    reviewer's own note (`note`).
-#  - /api/dictionary is not scanned: it lists the charge taxonomy and PPG's accessorial names (charge names).
+#  - /api/dictionary is not scanned: it lists the charge taxonomy and the client's accessorial names (charge names).
 EXEMPT_KEYS = {"segments", "as_written", "line", "charge", "charge_name", "charge_hover", "charges",
                "charge_definitions", "relations", "confirmation_choices", "client_status", "saved_correction",
                "correction", "note", "others"}

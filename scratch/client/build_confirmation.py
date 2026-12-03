@@ -61,7 +61,7 @@ def _charge(it: dict) -> str:
     cnt = "" if it["count"] is None else f'<span class="cnt">{it["count"]} amounts in our development data</span>'
     return (f'<section class="item" data-id="{E(it["id"])}"><h3>{E(it["label"])} {cnt}</h3>'
             f'<dl><dt>Our definition</dt><dd>{E(it["definition"])}</dd>'
-            f'<dt>On PPG\'s list</dt><dd>{E(it["ppg_names"])}</dd>'
+            f'<dt>On the client\'s list</dt><dd>{E(it["ppg_names"])}</dd>'
             f'<dt>How it maps</dt><dd>{E(it["relation_text"])}</dd></dl>'
             f'<div class="answer">{_choice_inputs(it)}</div>{_comment(it)}</section>')
 
@@ -154,7 +154,7 @@ document.getElementById("download").addEventListener("click", function(){
     var blob = new Blob([JSON.stringify(window.buildAnswers(), null, 1)], {type: "application/json"});
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "PPG-answers-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.download = "client-answers-" + new Date().toISOString().slice(0, 10) + ".json";
     document.body.appendChild(a); a.click(); a.remove();
     msg.textContent = "Saved. Please email us the file.";
   } catch (e) { msg.textContent = "This browser did not allow the download. Please use Copy as text instead."; }
@@ -189,7 +189,7 @@ def build_html(items: list[dict], generated: str) -> str:
     parts.append(f'<h2>2. Charge categories <small>({len(ch)} categories; the {len(assumed)} that rest on an '
                  f'assumption first, most frequent first)</small></h2>')
     parts += [_charge(it) for it in assumed]
-    parts.append(f'<details><summary>The {len(exact)} categories that match an entry on PPG\'s list exactly '
+    parts.append(f'<details><summary>The {len(exact)} categories that match an entry on the client\'s list exactly '
                  f'(click to open)</summary>' + "".join(_charge(it) for it in exact) + "</details>")
     parts.append('<h2>3. Other words on the review page</h2>')
     for sec in ("kind", "handling", "reason", "action", "entry_state", "flag_type", "total"):
@@ -215,7 +215,7 @@ def build_html(items: list[dict], generated: str) -> str:
 """
 
 
-HEAD = ["Item ID", "Section", "Item", "Our definition / the question", "On PPG's list", "How it maps",
+HEAD = ["Item ID", "Section", "Item", "Our definition / the question", "On the client's list", "How it maps",
         "Amounts in development data", "Your answer", "Comment"]
 
 
@@ -231,7 +231,7 @@ def build_xlsx(items: list[dict], path: Path, generated: str) -> None:
     about.column_dimensions["A"].width = 110
     about.row_dimensions[3].height = 90
     about["A5"] = "Fill in the sheet \"Answers\": choose from the list in the column \"Your answer\", comment in the next column."
-    about["A6"] = "The 12 charge categories that match PPG's list exactly are folded; click the + at the left to open them."
+    about["A6"] = "The 12 charge categories that match the client's list exactly are folded; click the + at the left to open them."
     about["A8"] = f"Version {CI.VERSION}, made {generated}."
     ws = wb.create_sheet("Answers")
     lists = wb.create_sheet("Lists")

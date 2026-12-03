@@ -218,7 +218,7 @@ evidence and are not used to rank or select models below.
 ### Screening (section 4.3), in this order
 
 1. Developed by a US company; for a fine-tune, both the fine-tuning company and the base model are US.
-2. Licence allows PPG's internal commercial use (an acceptable-use policy is allowed; non-commercial terms are not).
+2. Licence allows the client's internal commercial use (an acceptable-use policy is allowed; non-commercial terms are not).
 3. In the Ollama official library, or a well-maintained GGUF (a named maintainer, updated for the current llama.cpp).
 4. Fits entirely in GPU memory (`size_vram == size`) with p = 1 at `num_ctx` 32768, judged from published sizes
    before download and confirmed with `/api/ps` after. At most one mixture-of-experts model that only partly fits is

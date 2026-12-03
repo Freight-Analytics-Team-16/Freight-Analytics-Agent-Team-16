@@ -98,8 +98,8 @@ ITEM.TAX.NO_RULE:
   when: Tax is mentioned but there is no rate rule for the province (not Canadian, or the table has no entry for the date).
   look: The tax amount was not checked.
 ITEM.BASIS.PPG_CLAIMED:
-  when: The carrier says that PPG notified, approved or listed the charge.
-  look: Not verified by the system. Check PPG's own records.
+  when: The carrier says that the client notified, approved or listed the charge.
+  look: Not verified by the system. Check the client's own records.
 ITEM.BASIS.CONTRACT_CLAIMED:
   when: The carrier cites a contract, tariff or shipping document as the basis for the charge.
   look: Not verified by the system. Check the contract, rate sheet or document.

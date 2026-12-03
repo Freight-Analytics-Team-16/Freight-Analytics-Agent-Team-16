@@ -902,14 +902,14 @@ under any reference, and 3a has no miss under the aligned relabel.
 2. Main message, two sentences. The number stage has no misses under any of the three references (FOR 0% in every
    group; Sonnet group n 298, upper bound 1.3%). The category stage has no misses under the standard aligned to the
    frozen code table; that part is constructed by the rule and shows only that the system applies the code table.
-   Whether the code table is right needs PPG to confirm.
+   Whether the code table is right needs the client to confirm.
 3. Validity by stage: the number-stage validation does not depend on the alignment; the category stage does, and it
    is not robust within the current scope.
 4. Cause: the annotation processes of the dev and test splits differed. The dev labels were corrected one by one
    against the code table during development and the dev human annotator had a 25-word glossary; the test annotator
    had no category word table. This is not an error in the dev setup.
-5. How to improve: clearer definitions, first asking PPG to confirm the wordings that mattered on the test split;
-   annotation by PPG, part of it by two people, measuring their agreement first; in operation, reviewer decisions
+5. How to improve: clearer definitions, first asking the client to confirm the wordings that mattered on the test split;
+   annotation by the client, part of it by two people, measuring their agreement first; in operation, reviewer decisions
    update the code table and its examples (not model training), with the decisions used for updates kept apart from
    those used for evaluation; in operation, "send it to a person when unsure", implemented by R-b in rules v1.12.
 6. Cost: under the aligned standard the Sonnet group's precision is 41.5% and it sends 21.6% of claims for review.

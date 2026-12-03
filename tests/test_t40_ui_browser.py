@@ -19,7 +19,7 @@ from test_t40_ledger_ui import build_run, t40_switches  # noqa: F401  (the task-
 from freight_lineitems.review_data import TERMS  # noqa: E402
 
 LAYOUTS = ("A",)                       # task 40c: one layout
-S1, S1_FIRST, S1_LATER = "PPGTM.00100001", "syn#r001", "syn#r002"     # two claims, one suggestion
+S1, S1_FIRST, S1_LATER = "SYNTM.00100001", "syn#r001", "syn#r002"     # two claims, one suggestion
 L1, L2 = "syn#r001:#3", "syn#r002:#1"                                 # their ledger lines (300.00 and 1,450.00)
 N2 = "#1"                                                             # number id of the later claim's amount
 
@@ -465,7 +465,7 @@ def test_the_shipments_export_and_the_ledger_export_equal_the_page_after_the_edi
 def test_no_horizontal_page_scroll_and_no_overlap(browser, server, lay, width):  # noqa: F811
     p = Page(browser, server.base, width)
     try:
-        for did in (S1_LATER, server.app.data.shipments["PPGTM.00100099"].claim_ids[-1]):
+        for did in (S1_LATER, server.app.data.shipments["SYNTM.00100099"].claim_ids[-1]):
             _open(p, did, lay)
             for state in ("locked", "unlocked", "amount box open"):
                 if state == "unlocked":

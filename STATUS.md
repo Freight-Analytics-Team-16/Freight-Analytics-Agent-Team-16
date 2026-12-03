@@ -348,7 +348,7 @@ depends on: A1, A3. Needed by: B02, B03.
 #### Open items (with who decides)
 
 - Conflicts with the 2026-11-04 decisions, to revise: rows are merged on five fields, while decision 5.3 keeps every copy as its own record; raw rows and currency are not stored per schema v0 (decision 4.3). Colour `[suggestion, to be confirmed]`: yellow until rebuilt on the schema.
-- The redaction context rules come from the dev split: (a) keep and measure once on the test set; (b) ask PPG for an employee list; (c) both — decided by me (02 §10.1-6).
+- The redaction context rules come from the dev split: (a) keep and measure once on the test set; (b) ask the client for an employee list; (c) both — decided by me (02 §10.1-6).
 - Whether to add a "do not redact charge words" whitelist (to avoid removing `TONU`) — decided by me (02 §10.1-6).
 - Whether an employee list can be provided for local matching only — answered by the client (02 §10.2-9).
 - Whether to extend the injection rule and which adversarial samples to test with — decided by the team; the sample set is part of E5 in V3 (02 §9.4).
@@ -1186,7 +1186,7 @@ client answers on an existing charge-code table (02 §10.2-7) and on P12's meani
 
 - Fill `x12_ref` from the X12 210 L1 / SAC code list (02 §10.1-11).
 - Decide whether LUMPER / SORTATION stay separate and whether DWELL goes under storage or per diem (02 §10.1-11).
-- Align with an existing PPG or OTM code table (02 §10.2-7).
+- Align with an existing client or OTM code table (02 §10.2-7).
 - Count the `OTHER` share on V1 labels as extension candidates (02 §9.2, §4.3 `ITEM.CODE.OTHER`).
 
 #### Depends on / needed by
@@ -1196,7 +1196,7 @@ depends on: A3. Needed by: B05, B06, B04.
 #### Open items (with who decides)
 
 - Placement of LUMPER / SORTATION / DWELL — decided by me (02 §10.1-11).
-- Whether PPG or OTM has an existing charge-code table — answered by the client (02 §10.2-7).
+- Whether the client or OTM has an existing charge-code table — answered by the client (02 §10.2-7).
 - What purchase(d) transportation is and how it is computed — answered by the client (02 §10.2-4).
 - Tax by origin or destination province; cross-border handling — answered by the client (02 §10.2-8).
 

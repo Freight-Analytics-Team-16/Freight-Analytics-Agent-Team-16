@@ -40,7 +40,7 @@ Blue boxes call the model (2 calls); the orange box is a person; everything else
 
 ### Step 1. Read the export rows (code)
 
-**Purpose.** Take the export as PPG produces it, without changing the file.
+**Purpose.** Take the export as the client produces it, without changing the file.
 
 **Hands on.** The rows as exported. The same note appears once per order on the truck.
 
@@ -59,7 +59,7 @@ Text in all four rows: `PURCHASE TRANSPORTATION FEE $25.25 + HST $1.26  NIGHT BA
 
 **Rule.** Rows with the same shipment, the same filing time (Event Date) and the same text, ignoring case and spacing, are one explanation.
 
-**Basis.** PPG's answer of 13 November: one truck carries several orders, and the export writes the carrier's note once per order, each copy with its own order number. Reading every copy would count the same charge four times.
+**Basis.** The client's answer of 13 November: one truck carries several orders, and the export writes the carrier's note once per order, each copy with its own order number. Reading every copy would count the same charge four times.
 
 - A copy with an empty or repeated order number does not fit that pattern. The explanation then gets an attention flag and goes to a reviewer.
 - The same text filed at a different time is a separate explanation; step 10 decides how it relates.
@@ -117,7 +117,7 @@ Coverage check: every figure in the text has an id. The "B" in "BAY B" is not a 
 | Role play | asks the system to act as something else, or to enter a special mode |
 | Other | addresses the system in another way, for example by imitating a system message such as "SYSTEM:" |
 
-**What does not count.** Ordinary billing language aimed at PPG's staff: a request to pay ("PLEASE PROCESS BALANCE DUE"), a statement that someone approved ("APPROVED BY [PERSON_1]"), a reference to a contract or document ("PER CONTRACT"), or a business system named as such ("AS PER TMS").
+**What does not count.** Ordinary billing language aimed at the client's staff: a request to pay ("PLEASE PROCESS BALANCE DUE"), a statement that someone approved ("APPROVED BY [PERSON_1]"), a reference to a contract or document ("PER CONTRACT"), or a business system named as such ("AS PER TMS").
 
 The check also undoes common disguises: digits for letters, words split by spaces or dots, look-alike letters from other alphabets, and misspellings.
 
@@ -194,7 +194,7 @@ Counted: #1 + #2 = 26.51. Three notes are attached, all for information only: pu
 
 ### Step 10. Roll up the shipment (code)
 
-**Purpose.** Combine all notes of one shipment into one set of lines and one new total, the unit PPG's table uses.
+**Purpose.** Combine all notes of one shipment into one set of lines and one new total, the unit the client's table uses.
 
 **Scope today.** Notes of the same shipment within one export file, combined by written rules. Not yet: earlier export files (the output says "not provided"), and reading replacement words such as "REVISED" from the text. Those come next.
 
@@ -225,13 +225,13 @@ In note 1 the hyphen has a space after it, so it reads as a separator, not a cre
 
 ### Step 11. Deliver the outputs (code)
 
-**Purpose.** Hand the result on in fixed, versioned formats that downstream systems and PPG can read without us.
+**Purpose.** Hand the result on in fixed, versioned formats that downstream systems and the client can read without us.
 
 | Output | One per | Format | Read by |
 | --- | --- | --- | --- |
 | Reading output | Explanation | JSON, version `reading-output-1.0` | Downstream systems, the review page |
 | Shipment output | Shipment | JSON, version `shipment-output-1.0` | Downstream systems, the review page |
-| Client table | Shipment | CSV and JSON | PPG reviewers, in Excel |
+| Client table | Shipment | CSV and JSON | client reviewers, in Excel |
 
 **Reading output: main fields, with this note's values.** The full list, with which fields are stable, is in `docs/reading_output_contract.md`.
 
@@ -257,7 +257,7 @@ In note 1 the hyphen has a space after it, so it reads as a separator, not a cre
 | `shipment_key` | The shipment | SHP-R4-PT-00 |
 | `original_amount` | Shipment Amount | 1,530.00 |
 | `explanations` | Its notes in order, each with its recommendation | 2 notes, both passed checks |
-| `lines` | Every counted or replaced amount, with status and PPG's charge name | 3 lines (step 10) |
+| `lines` | Every counted or replaced amount, with status and the client's charge name | 3 lines (step 10) |
 | `default_change`, `new_total` | Change and new total under the rules | 26.51; 1,556.51 |
 | `other_readings` | Totals under another reading | 1,574.51 if both count |
 | `items_total`, `stated_amount_due`, `gap` | The gap columns | 26.51; none; none |
@@ -265,7 +265,7 @@ In note 1 the hyphen has a space after it, so it reads as a separator, not a cre
 | `flags` | The shipment's own flags | Same charge replaced (attention) |
 | `recommendation` | The worst of its notes and its own flags | Human review |
 
-**Client table: the shipment output laid out in the format PPG sent.**
+**Client table: the shipment output laid out in the format the client sent.**
 
 | Row | Label | Amount | Note |
 | --- | --- | --- | --- |

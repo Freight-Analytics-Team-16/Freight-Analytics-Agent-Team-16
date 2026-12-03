@@ -1,6 +1,6 @@
 # Validation report: the held-out test of the freight claim parser
 
-PPG freight claim parser, CMU Team 16. Written 2026-12-01 (task 56). This is the full record of the validation, for
+Freight claim parser, CMU Team 16. Written 2026-12-01 (task 56). This is the full record of the validation, for
 team members, teaching assistants and the client: what was tested, how, what came out and how far it can be trusted.
 It is not the presentation version (that is `docs/presentation/board/`).
 

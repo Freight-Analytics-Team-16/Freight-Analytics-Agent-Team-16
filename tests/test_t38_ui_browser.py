@@ -23,8 +23,8 @@ from test_ui_browser import PAGE, Page, Server, _enc, browser, run_path  # noqa:
 from openpyxl import load_workbook  # noqa: E402
 
 FUEL, LUMPER, STORAGE, FUEL2, LIFT2 = "syn#r006", "syn#r007", "syn#r008", "syn#r009", "syn#r010"
-GID = {FUEL: "PPGTM.00100010", LUMPER: "PPGTM.00100011", STORAGE: "PPGTM.00100012", FUEL2: "PPGTM.00100013",
-       LIFT2: "PPGTM.00100014"}
+GID = {FUEL: "SYNTM.00100010", LUMPER: "SYNTM.00100011", STORAGE: "SYNTM.00100012", FUEL2: "SYNTM.00100013",
+       LIFT2: "SYNTM.00100014"}
 # the page's words, written out here so that a changed label in the code is caught
 # task 40e: the words of a decision: "No changes needed" / "Changed" (the codes are unchanged)
 REVIEW_LABEL = {"ACCEPTED": "No changes needed", "CORRECTED": "Changed", "ON_HOLD": "On hold", "OPENED": "Opened, no decision",
@@ -319,7 +319,7 @@ def test_u05_u09_claims_reviewed_and_the_totals_note_on_every_page(page, server)
     from freight_lineitems.review_data import TERMS
     note = TERMS["proposal"]["totals_note"]
     p = page
-    gid, first, later = "PPGTM.00100001", "syn#r001", "syn#r002"
+    gid, first, later = "SYNTM.00100001", "syn#r001", "syn#r002"
     server.app.decide(first, {"action": "hold", "mode": "single"})
     p.open(f"#/shipment/{gid}")
     tiles = dict(zip(p.pg.locator(".tile .k").all_inner_texts(), p.pg.locator(".tile strong").all_inner_texts()))

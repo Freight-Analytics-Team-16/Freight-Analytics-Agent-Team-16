@@ -25,7 +25,7 @@ PAGE_ID = "ppg-definitions-confirmation"
 VERSION = f"{T.TERMS['version']}+{T.charge_map()['version']}+{T.TAXONOMY['version']}"
 INTRO = ("This page lists the rules and the words our system uses for carrier claims about freight invoice "
          "changes. For each item, choose Correct, Needs change or Not sure, and add a comment if you like. For the "
-         "three rule questions, choose the answer that fits PPG. Every item is optional: skip anything you cannot or "
+         "three rule questions, choose the answer that fits the client. Every item is optional: skip anything you cannot or "
          "do not want to answer. Your answers stay in this browser until you send them. When you are done, use "
          "\"Download my answers\" at the bottom and email us the file, or use \"Copy as text\" and paste it into an "
          "email.")

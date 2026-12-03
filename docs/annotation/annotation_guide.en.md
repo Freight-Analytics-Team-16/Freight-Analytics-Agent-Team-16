@@ -14,7 +14,7 @@ One pack has 45 items and takes about 2 hours. Work alone; do not discuss items 
 
 **1. What is this number? (every row)** Choose **Money amount** for any sum of money: a charge, a tax amount, a total, an amount paid, a credit. Otherwise choose what it is: weight; date; ZIP or ID number (BOL, PRO, invoice, reference numbers); quantity (days, hours, pallets, pieces); rate or unit price (`$75 EACH`, `@ $50 A DAY`: a price per unit, not the sum asked for); percentage. If you cannot tell whether a number is money, choose Money amount and answer Unclear in item 2.
 
-**2. Is it part of this claim? (only rows you marked Money amount)** **Counted**: an amount the carrier is asking for now (also amounts described as still owed or short paid). **Not counted: already paid or billed (history)**: what was invoiced, paid or deducted before. **Not counted: total or subtotal**: the sum of other amounts listed in the same text; count the parts, not the total. **Not counted: approved amount or other reference**: an amount quoted for context (approved, quoted, per contract) that is not itself asked for. **Credit**: the carrier gives money back to PPG (credit, refund, overpayment, a minus sign). **Unclear**: two readings are both defensible.
+**2. Is it part of this claim? (only rows you marked Money amount)** **Counted**: an amount the carrier is asking for now (also amounts described as still owed or short paid). **Not counted: already paid or billed (history)**: what was invoiced, paid or deducted before. **Not counted: total or subtotal**: the sum of other amounts listed in the same text; count the parts, not the total. **Not counted: approved amount or other reference**: an amount quoted for context (approved, quoted, per contract) that is not itself asked for. **Credit**: the carrier gives money back to the client (credit, refund, overpayment, a minus sign). **Unclear**: two readings are both defensible.
 
 **3. Charge category (only rows you marked Counted)** Pick the category of the charge the text names for this amount; the Glossary sheet says which category common charge words belong to. **Text names no charge**: the text gives an amount but no charge name. **Meaning pending confirmation**: the charge word is one we have not confirmed with the client (listed in the Glossary); choose this and do not guess. **Other named charge**: a charge is named but fits no category. If one amount covers charges from two categories, pick the first one named and say so in the note.
 
@@ -118,7 +118,7 @@ One pack has 45 items and takes about 2 hours. Work alone; do not discuss items 
 | No. | Number as written | 1. What is it | 2. Part of this claim | 3. Charge category | Why |
 |---|---|---|---|---|---|
 | #1 | `$150.00` | Money amount | Counted in this claim | Accessorial (extra service at pickup or delivery) | Amount for redelivery, a second delivery attempt. The category is Accessorial, not Tax: HST is only mentioned. |
-| #2 | `$20.00` | Money amount | Credit (carrier gives back to PPG) | (leave empty) | `LESS CREDIT ... FOR OVERPAYMENT`: money going back to PPG. Item 3 stays empty because it is not Counted. |
+| #2 | `$20.00` | Money amount | Credit (carrier gives back to PPG) | (leave empty) | `LESS CREDIT ... FOR OVERPAYMENT`: money going back to the client. Item 3 stays empty because it is not Counted. |
 
 **4. Confident:** Yes. Optional note: "HST mentioned, no amount".
 
@@ -127,9 +127,9 @@ One pack has 45 items and takes about 2 hours. Work alone; do not discuss items 
 | Term | Meaning |
 |---|---|
 | BALANCE DUE | The amount the carrier says is still owed; if it equals the sum of amounts listed beside it, it is their total (Not counted: total), otherwise judge from the text or choose Unclear. |
-| SHORT PAID | PPG paid less than the invoice; the amount after it is the unpaid part and is normally Counted. |
+| SHORT PAID | The client paid less than the invoice; the amount after it is the unpaid part and is normally Counted. |
 | ADJUSTED OFF | An amount that was removed or deducted from an earlier invoice or payment; history, Not counted. |
-| OVERPAYMENT | PPG paid more than was owed; an amount described this way goes back to PPG, so Credit. |
+| OVERPAYMENT | The client paid more than was owed; an amount described this way goes back to the client, so Credit. |
 | AMOUNT APPROVED | An amount someone agreed to earlier; quoted as a reference, Not counted (approved amount) unless the text also asks for it. |
 | LINE HAUL (LH, LINEHAUL) | The basic charge for moving the freight from origin to destination; category Linehaul. |
 | FSC (FUEL SURCHARGE) | Fuel surcharge, an add-on that follows fuel prices; category Fuel surcharge. |

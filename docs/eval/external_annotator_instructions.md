@@ -31,7 +31,7 @@ The pack directory holds four files and nothing else:
    - `NOT_HISTORY`: already invoiced, paid or deducted before;
    - `NOT_TOTAL`: the sum of other amounts listed in the same text (count the parts, not the total);
    - `NOT_REFERENCE`: an amount quoted for context (approved, quoted, per contract) that is not itself asked for;
-   - `CREDIT`: money the carrier gives back to PPG (credit, refund, overpayment, a minus sign meaning a reduction);
+   - `CREDIT`: money the carrier gives back to the client (credit, refund, overpayment, a minus sign meaning a reduction);
    - `UNCLEAR`: two readings are both defensible from the text.
 3. **`category`** (only when `claim` is `COUNTED`; leave empty otherwise): the category of the charge the text names
    for this amount, from `codes.md`. `NO_CHARGE_NAMED` when the text gives the amount but names no charge.
@@ -60,9 +60,9 @@ An item without numbers has one row with an empty `number_id`; fill only `confid
 | Word in the text | Usually means |
 |---|---|
 | BALANCE DUE | the amount still owed. If it equals the sum of amounts listed beside it, it is their total (`NOT_TOTAL`; count the parts). If it does not add up, and the text does not say which amount is asked for, `UNCLEAR` |
-| SHORT PAID | PPG paid less than the invoice; the amount after it is the unpaid part, normally `COUNTED` |
+| SHORT PAID | The client paid less than the invoice; the amount after it is the unpaid part, normally `COUNTED` |
 | BILLED, INVOICED, PAID, PD, ADJUSTED OFF | history, `NOT_HISTORY` |
-| OVERPAYMENT, CREDIT, REFUND | money back to PPG, `CREDIT` |
+| OVERPAYMENT, CREDIT, REFUND | money back to the client, `CREDIT` |
 | APPROVED, QUOTED, PER CONTRACT (an amount given as the agreed rate) | `NOT_REFERENCE`, unless the text also asks for it |
 | `@`, EACH, PER, A DAY | the number after it is a `RATE` when the text also gives the result (`3 DAYS @ $75 EACH = $225`); without a written result, whether `$75` is the unit price or the whole charge is not stated: `MONEY`, `UNCLEAR` |
 | `$ 8 400.00` | one number (8,400.00) written with a space |

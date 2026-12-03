@@ -1,6 +1,6 @@
 # Progress update: 29 November 2026
 
-Team 16, CMU Intro to AI, client project for PPG. For the course staff and the team. It covers what changed since the
+Team 16, CMU Intro to AI, client project. For the course staff and the team. It covers what changed since the
 last update sent to the team repository (16 November, "Base v1"). The 16 November update is archived in
 [`docs/status/2026-11-16_PROGRESS_UPDATE.md`](docs/status/2026-11-16_PROGRESS_UPDATE.md); it explains what the system
 does from the start. A draft of this update dated 28 November was prepared but never pushed; everything in it is
@@ -20,8 +20,8 @@ instead of being flagged by default. On 29 November we presented this to the cli
 
 ## The client meeting of 29 November
 
-We presented progress to PPG on 29 November (slides:
-[`docs/presentations/2026-11-29_ppg_checkin.pptx`](docs/presentations/2026-11-29_ppg_checkin.pptx)).
+We presented progress to the client on 29 November (the slides are not in the public copy because they name the
+client).
 We walked through the review page on the development data, the definitions (charge categories, New total, the six
 flag types), the rule for related amounts and the question on exports, and the development results. The client's
 answers are not recorded in this update; they will be added to
@@ -79,7 +79,7 @@ pass (4 skipped).
 ## Limitations
 
 - All numbers above are in-sample: the development data was seen while building, and the mock is synthetic.
-- The review page has been checked on synthetic data and on the development run, not yet with a reviewer at PPG.
+- The review page has been checked on synthetic data and on the development run, not yet with a reviewer at the client.
 - About 59% of development rows come from one carrier and one charge type, so overall numbers mostly describe that
   carrier.
 - The spaced-number step depends on a model call; with the local model more than half of these places go to a person.

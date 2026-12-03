@@ -27,6 +27,6 @@ The full dev split: 908 events (953 rows), not the test set; plus 3 synthetic ca
 
 ## Limitations
 - Whether each reject is right (precision, target 100%, 02 §9.2) needs reviewer confirmation; only the rule logic is tested here.
-- Whether PPG wants automatic returns, and through which channel and template, is not confirmed (02 §10.2-12).
+- Whether the client wants automatic returns, and through which channel and template, is not confirmed (02 §10.2-12).
 - Whether `REC.TEXT.NO_NUMBER` (charge name without amount) should also auto-reject is an open design choice (02 §10.1-8); it currently does not.
 - Notice wording is the Chinese draft in the catalog; there is no carrier-facing English version yet.

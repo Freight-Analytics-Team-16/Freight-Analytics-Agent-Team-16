@@ -14,7 +14,7 @@ added here (task 55). The raw output holds counts only and is kept as `docs/eval
   - The number stage has no misses under any of the three references: FOR 0% in every group (Sonnet group n 298,
     upper bound 1.3%).
   - The category stage has no misses under the standard aligned to our frozen code table. That part is built by the
-    rule: it shows that the system applies our code table; whether the code table itself is right needs PPG to
+    rule: it shows that the system applies our code table; whether the code table itself is right needs the client to
     confirm.
 - **Validity, stage by stage.** The number-stage validation does not depend on the alignment. The category stage
   does, and it is not robust within the current scope.
@@ -231,7 +231,7 @@ Variant B of the Sonnet group, and the local and hybrid groups. The sent share d
      Sonnet group n 298, upper bound 1.3%).
    - Category stage: no misses under the standard aligned to our frozen code table (3-category FN 0, 3a FN 0). This
      part is constructed by the rule, since the system and the aligned reference follow the same code table. It shows
-     the system applies our code table; whether the code table is right needs PPG to confirm.
+     the system applies our code table; whether the code table is right needs the client to confirm.
 3. **Validity by stage.** The number-stage validation is unaffected by the alignment (the three columns agree cell by
    cell). The category stage is affected and is not robust within the current scope: the Sonnet group's 3-category
    recall is 19.3%, 6.5% and 100% under the three references.
@@ -239,8 +239,8 @@ Variant B of the Sonnet group, and the local and hybrid groups. The sent share d
    against the code table during development, and the dev human annotator had a 25-word glossary; the test annotator
    was given no category word table. The dev setup was not wrong; the two processes were different.
 5. **How to improve.**
-   - Clearer definitions: first ask PPG to confirm the wordings that mattered on the test split.
-   - Annotation by PPG, with part of it labelled by two people, to measure their agreement first.
+   - Clearer definitions: first ask the client to confirm the wordings that mattered on the test split.
+   - Annotation by the client, with part of it labelled by two people, to measure their agreement first.
    - In operation, reviewer decisions update the code table and its examples (this is not model training); the
      decisions used for updates are kept apart from those used for evaluation.
    - In operation, "send it to a person when unsure", implemented by R-b in rules v1.12.
