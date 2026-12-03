@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="405" viewBox="0 0 980 405" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>Before and after: one carrier explanation as free text, and the same claim as structured line items</title>
+  <desc>Synthetic example from the repository's offline demo. Left: the free text a reviewer reads today. Right: the line items the parser proposes, each amount tied to a number found in the text, with the flags and the proposed shipment total. A person still makes every decision.</desc>
+  <rect x="0" y="0" width="980" height="405" fill="#ffffff"/>
+
+  <!-- Before -->
+  <text x="20" y="34" font-size="18" font-weight="700" fill="#1f2937">Before: free text</text>
+  <rect x="20" y="50" width="330" height="250" rx="8" fill="#f3f4f6" stroke="#9ca3af"/>
+  <text x="38" y="80" font-size="13" fill="#4b5563">Carrier explanation (synthetic)</text>
+  <g font-family="Menlo, Consolas, monospace" font-size="15" fill="#111827">
+    <text x="38" y="115">REDELIVERY CHARGE $95.00</text>
+    <text x="38" y="140">PLUS GST. LESS CREDIT OF</text>
+    <text x="38" y="165">$20.00 FOR FUEL SURCHARGE</text>
+    <text x="38" y="190">BILLED TWICE</text>
+  </g>
+  <text x="38" y="232" font-size="13" fill="#4b5563">The reviewer works out by hand: which</text>
+  <text x="38" y="250" font-size="13" fill="#4b5563">numbers are charges or credits, whether tax</text>
+  <text x="38" y="268" font-size="13" fill="#4b5563">is included, and the new shipment total.</text>
+
+  <!-- Arrow -->
+  <line x1="362" y1="175" x2="408" y2="175" stroke="#1d4ed8" stroke-width="3"/>
+  <polygon points="408,166 424,175 408,184" fill="#1d4ed8"/>
+
+  <!-- After -->
+  <text x="436" y="34" font-size="18" font-weight="700" fill="#1f2937">After: structured line items, each traced to the text</text>
+  <rect x="436" y="50" width="524" height="250" rx="8" fill="#eff6ff" stroke="#1d4ed8"/>
+  <g font-size="13" fill="#374151" font-weight="700">
+    <text x="452" y="78">Number</text>
+    <text x="526" y="78">Charge</text>
+    <text x="738" y="78">Signed amount</text>
+    <text x="858" y="78">In the total</text>
+  </g>
+  <line x1="448" y1="88" x2="948" y2="88" stroke="#93c5fd"/>
+  <g font-size="14" fill="#111827">
+    <text x="452" y="112" font-family="Menlo, Consolas, monospace">$95.00</text>
+    <text x="526" y="112">REDELIVERY CHARGE</text>
+    <text x="738" y="112" font-family="Menlo, Consolas, monospace">+95.00</text>
+    <text x="858" y="112">Yes</text>
+    <text x="452" y="140" font-family="Menlo, Consolas, monospace">$20.00</text>
+    <text x="526" y="140">FUEL SURCHARGE (credit)</text>
+    <text x="738" y="140" font-family="Menlo, Consolas, monospace">-20.00</text>
+    <text x="858" y="140">Yes</text>
+  </g>
+  <line x1="448" y1="152" x2="948" y2="152" stroke="#93c5fd"/>
+  <text x="452" y="176" font-size="14" fill="#111827">Shipment: original 300.00, proposed new total <tspan font-weight="700">375.00</tspan> (computed by code)</text>
+  <rect x="452" y="192" width="492" height="28" rx="4" fill="#fef3c7"/>
+  <text x="462" y="211" font-size="13" fill="#78350f">Flag, Missing: a tax (GST) is named with no tax amount</text>
+  <rect x="452" y="226" width="492" height="28" rx="4" fill="#fef3c7"/>
+  <text x="462" y="245" font-size="13" fill="#78350f">Flag, Inconsistent: a credit word sits next to the $95.00 charge</text>
+  <text x="452" y="282" font-size="13" fill="#1e3a8a">Each amount is a number that code found in the text; the model only points at it.</text>
+
+  <!-- Footer -->
+  <text x="20" y="340" font-size="13" fill="#4b5563">Synthetic claim from the offline demo (scratch/demo/build_offline_demo.py); no client data. The flags send the claim to a person,</text>
+  <text x="20" y="360" font-size="13" fill="#4b5563">who confirms or corrects the reading. The system proposes a reading and a total; it does not decide whether anything is paid.</text>
+  <text x="20" y="390" font-size="13" fill="#4b5563">The same claim in the review page: docs/assets/review_claim_page.png.</text>
+</svg>

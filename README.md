@@ -2,9 +2,11 @@
 
 An agent-assisted review workflow for freight invoice adjustments: turn a carrier's explanation into structured charge lines, check the evidence and arithmetic, and help a person review the proposed shipment ledger.
 
-**Final project report.** We evaluated a frozen version on 380 held-out claims. See the [validation report](docs/reports/final/validation_report.en.md) for the results and limitations.
+**Final project report (3 December 2026).** Held-out validation is complete and recorded in the [full validation report](docs/reports/final/validation_report.en.md).
 
-[Project Kanban](https://github.com/users/Lavender123-gif/projects/2) · [Hosted synthetic demo](https://freight-integrated-demo-production.up.railway.app) · [Startup modes](#choose-a-startup-mode) · [No-key demo](#try-the-review-screen-without-a-key-or-data) · [Final validation](#final-held-out-validation)
+**Code demo:** `uv run python demo/key_concept_demo.py` ([demo/key_concept_demo.py](demo/key_concept_demo.py)). With synthetic text, no API key and no model call, it shows the key concept: the model can only point at numbers that code found in the text, so it cannot write an amount. See [Code demo: the model cannot write an amount](#code-demo-the-model-cannot-write-an-amount).
+
+[Project Kanban](https://github.com/users/Lavender123-gif/projects/2) · [Railway demo (synthetic data)](https://freight-integrated-demo-production.up.railway.app) · [Code demo](#code-demo-the-model-cannot-write-an-amount) · [Startup modes](#choose-a-startup-mode) · [No-key demo](#try-the-review-screen-without-a-key-or-data) · [Final validation](#final-held-out-validation)
 
 ## Problem, client value and scope
 
@@ -15,6 +17,26 @@ The prototype presents the explanation, extracted charge lines, supporting evide
 In scope: explanation parsing, charge-code normalization, internal-consistency checks, shipment-level roll-up, human review and export. The system does not decide whether a charge should be paid or change a payment system. No carrier-specific rules are hard-coded.
 
 Each uploaded export is treated as a complete batch. Claims are compared within that export; the current import workflow does not reconcile earlier exports automatically. A later claim, possible duplicate or possible replacement creates a review flag/suggestion rather than silently removing amounts from the proposed ledger.
+
+![Business relevance: today the reviewer reads free text and rebuilds totals by hand; with the system the reviewer receives line items with their source, flags and a shipment ledger, and a person still decides whether to pay](docs/assets/business_relevance.svg)
+
+![Before and after: one synthetic carrier explanation as free text, and the same claim as structured line items with flags and a proposed shipment total](docs/assets/free_text_to_line_items.svg)
+
+### Business value and challenges
+
+Value, as far as the evidence goes:
+
+- **No wrongly read number passed silently on held-out data.** On 380 held-out claims, in all three model setups and under all three reference answers, no wrongly read number passed without a flag ([validation report, section 1](docs/reports/final/validation_report.en.md#1-summary)).
+- **Every reading can be traced to the text.** The model can only cite numbers that code found in the text, and every evidence phrase is checked against the text; the submit tool refuses anything else ([code demo](#code-demo-the-model-cannot-write-an-amount), [submission checks](src/freight_lineitems/checks.py)).
+- **Every reviewer action is recorded and can be exported.** Decisions, corrections and notes are kept in an audit trail, and the shipment ledger workbook exports it ([what the export contains](#what-the-shipment-ledger-export-contains), [post-merge review/export check](docs/reports/final/post_merge_handoff_check.md)).
+- **The output is structured data.** Line items with charge codes, signed amounts and flags per claim and shipment ([where the outputs are](#where-the-outputs-are)) can be used for carrier management, for example charges by carrier; that use has not been built or tested.
+
+Challenges:
+
+- **Three pairs of category definitions need the client's confirmation:** Other or Accessorial, Rate correction or Fuel, and No charge named or Rate correction. These are where the category labels moved ([validation report, section 7.3](docs/reports/final/validation_report.en.md)).
+- **There is no ready-made reference answer.** When the same external annotator labelled the category a second time with the same word table, 43 of 170 counted amounts outside `PENDING` changed category ([validation report, section 1](docs/reports/final/validation_report.en.md#1-summary)).
+- **A person still decides on every claim,** so the time saved has not been measured (as stated above, time savings and business impact have not yet been measured).
+- **Each export is treated as a complete batch;** claims in earlier exports are not compared (see above, and [What's next?](#whats-next)).
 
 ## Team and contributions
 
@@ -63,6 +85,10 @@ Tool descriptions document intended use, arguments, results and failure modes. T
 
 Import and confirm an export, monitor processing, then open its shipments for review. The queue includes flagged claims, claims with no usable reading and a configurable spot-check sample. Reviewers see the source/evidence alongside the proposed ledger, can edit and save, and retain an audit trail. Recommendations such as `PASSED_CHECKS`, `HUMAN_REVIEW` and `RETURN_SUGGESTED` describe parsing/review handling, not payment decisions.
 
+![The claim page of the review app, opened on the synthetic offline demo: the carrier text, the shipment ledger with the proposed new total, the claim parse detail with two flags, the parse table, the decision buttons and the audit trail](docs/assets/review_claim_page.png)
+
+*The claim page, opened on the repository's synthetic offline demo (no model call; see [B. Start the offline review demo](#b-start-the-offline-review-demo)). The same claim as in the before-and-after figure above.*
+
 The six reviewer flag types are **No reading, Suspected malicious, Model unsure, Two possible readings, Missing and Inconsistent**. Their meanings and targets are defined in [config/flag_types.yaml](config/flag_types.yaml); the generated [plain-language rule sheet](docs/rule_sheet.en.md) explains individual flags.
 
 ## Responsible AI, data protection and limitations
@@ -73,7 +99,7 @@ The six reviewer flag types are **No reading, Suspected malicious, Model unsure,
 - **Private data:** personal-data redaction runs before model calls. Client files, row-level outputs, annotation answers and `.env` stay outside version control. Redaction is a safeguard, not a guarantee that all sensitive content has been removed.
 - **Public demonstrations:** use the repository's synthetic examples. Share access credentials and API tokens privately and keep them out of Git.
 - **Known limits:** output quality depends on interpretation, the charge taxonomy, input quality and the complete-export assumption.
-- **Local model: held-out evidence of feasibility, and its cost.** The cloud, local and hybrid setups were each run once on the same 380 held-out claims. At the number stage, no wrongly read number passed without a flag in any of the three: missed among passed claims 0% for the cloud setup (n 298, 95% upper bound 1.3%), the local setup (n 132, upper bound 2.8%) and the hybrid (n 188, upper bound 2.0%) ([validation report, section 1](docs/reports/final/validation_report.en.md#1-summary)). The cost is review work: the local setup sent 65.3% of claims to a person and the hybrid 50.5%, against 21.6% for the cloud setup ([section 5.2](docs/reports/final/validation_report.en.md#52-comparison-setups-no-consequence)). What a local model offers: the claim text does not leave the company's machines, and there is no per-claim API charge. The local model tested (Gemma 4 E2B, 4-bit) was chosen to fit the team's hardware, one consumer graphics card; it is not the limit of what a local model can do, and a stronger local model on the client's own hardware is the next step. This shows feasibility on held-out data at a stated cost; it does not show that a local model can replace the cloud model. At the category stage none of the three setups has a settled result yet, because the category definitions have not been confirmed by the client; this does not depend on which model reads the text.
+- **Local model: held-out evidence of feasibility, and its cost.** The cloud, local and hybrid setups were each run once on the same 380 held-out claims. At the number stage, no wrongly read number passed without a flag in any of the three: missed among passed claims 0% for the cloud setup (n 298, 95% upper bound 1.3%), the local setup (n 132, upper bound 2.8%) and the hybrid (n 188, upper bound 2.0%) ([validation report, section 1](docs/reports/final/validation_report.en.md#1-summary)). The cost is review work: the local setup sent 65.3% of claims to a person and the hybrid 50.5%, against 21.6% for the cloud setup ([section 5.2](docs/reports/final/validation_report.en.md#52-comparison-setups-no-consequence)). What a local model offers: the claim text does not leave the company's machines, and there is no per-claim API charge. The local model tested (Gemma 4 E2B, 4-bit) was chosen to fit the team's hardware, one consumer graphics card ([local-model deployment](docs/deployment/local_model.md#hardware)); it is not the limit of what a local model can do, and a stronger local model on the client's own hardware is the next step. This shows feasibility on held-out data at a stated cost; it does not show that a local model can replace the cloud model. At the category stage none of the three setups has a settled result yet, because the category definitions have not been confirmed by the client; this does not depend on which model reads the text.
 
 ## Research basis
 
@@ -87,7 +113,36 @@ The held-out evaluation is complete. Start with [validation report, section 1](d
 
 The tested system was local commit `88bef28`, rules v1.11, on 380 held-out claims. The pre-registered cloud-setup targets were not met. Subsequent analyses separate number-stage results from category-label instability; category results aligned to the frozen code table are conditional and are not independent evidence that the table is correct. Rules v1.12 is a post-validation fix and is not covered by the original independent test.
 
-Software behavior was checked separately in the [30 November software and synthetic UI report](docs/reports/final/validation_2026-11-30.md), [PR #21 integration checks](docs/reports/final/integration_dec02_checks.md) and [post-merge review/export check](docs/reports/final/post_merge_handoff_check.md). These are not model-accuracy evaluations. See the [eight course technical requirements and evidence](docs/reports/final/technical_requirements.md) for completed work and remaining evidence gaps. The [presentation drafts and layout](docs/presentation/board/00_README.md) and [handoff checklist](docs/presentation/board/HANDOFF_OPEN_ITEMS.md) record the remaining presentation and delivery work.
+Software behavior was checked separately in the [30 November software and synthetic UI report](docs/reports/final/validation_2026-11-30.md), [PR #21 integration checks](docs/reports/final/integration_dec02_checks.md) and [post-merge review/export check](docs/reports/final/post_merge_handoff_check.md). These are not model-accuracy evaluations. See the [eight course technical requirements and evidence](docs/reports/final/technical_requirements.md) for completed work and remaining evidence gaps. The [presentation drafts and layout](docs/presentation/board/00_README.md) and [handoff checklist](docs/presentation/board/HANDOFF_OPEN_ITEMS.md) hold the presentation material and the handoff checklist.
+
+## Course technical requirements
+
+The course lists eight technical requirements; the guardrails and their comparison are separate items. The full evidence map with limits is [technical_requirements.md](docs/reports/final/technical_requirements.md).
+
+| # | Requirement | How it is met | Evidence |
+|---|---|---|---|
+| 1 | Agentic workflow | The model reads each redacted explanation and chooses tools; a submission that fails a check is returned with the errors and can be repaired within set turn and repair limits. Code finds the numbers, checks, totals and routes claims to review. | [agent.py](src/freight_lineitems/agent.py), [pipeline.py](src/freight_lineitems/pipeline.py), [architecture](docs/architecture.md) |
+| 2 | Pretrained model | Claude Sonnet 5.5 through the Anthropic SDK by default; a local model (Gemma 4 E2B, 4-bit, served by Ollama) through the same tools and checks. All three setups (cloud, local, hybrid) were run once on the held-out claims. | [config/model.yaml](config/model.yaml), [llm_client.py](src/freight_lineitems/llm_client.py), [local_backend.py](src/freight_lineitems/local_backend.py), [validation report, section 2](docs/reports/final/validation_report.en.md#2-what-was-tested) |
+| 3 | At least five custom tools, documented for an LLM reader | Six closed tools (table above), each with a description of use, arguments, result and failure modes; `submit_line_items` is the main reader's only output path. | [tools.py](src/freight_lineitems/tools.py), [screen.py](src/freight_lineitems/screen.py), [spaced.py](src/freight_lineitems/spaced.py), [tool table](#custom-agent-tools-and-skills) |
+| 4 | Skill folder | Main skill with topic references and synthetic examples, plus two smaller skills; loaded by code into the model's instructions. | [SKILL.md](skill/freight-dispute-line-items/SKILL.md), [skilltext.py](src/freight_lineitems/skilltext.py) |
+| 5 | Evaluation methods | Metrics, targets and scoring fixed before a one-time run on 380 held-out claims (three setups, six runs); external annotation reviewed in part by a team member. The pre-registered targets were not met. | [validation report](docs/reports/final/validation_report.en.md), [method](docs/eval/final_check_method.md), [label alignment](docs/eval/label_alignment.en.md) |
+| 6 | Protect client data | Names, emails and phone numbers are redacted before any model call; client files and row-level results stay out of the repository; the test split was not opened during development; public demos use synthetic data. | [textprep.py](src/freight_lineitems/textprep.py), [split report](docs/deliverables/A1-dev-test-split/test_report.en.md), [.gitignore](.gitignore) |
+| 7 | Safety guardrails | Amounts must be numbers code found in the text; evidence phrases are checked; instruction-like text is screened; tools are closed; totals are computed by code; unresolved readings go to a person; no payment decision is made. | [checks.py](src/freight_lineitems/checks.py), [screen.py](src/freight_lineitems/screen.py), [rule sheet](docs/rule_sheet.en.md), [code demo](#code-demo-the-model-cannot-write-an-amount) |
+| 8 | Compare with and without guardrails | 10 November, same model, guardrails on against a direct one-call extraction with no checks or flags. Records submitting an amount not in the text: 0 on, against 3 (public mock) and 4 (development sample) off. Public-mock claim totals read correctly: 333 of 360 on, 323 of 360 off. Misread public-mock events carrying a review flag: 26 of 27 on; the off arm has no flags, so none of its 37 misread events would be seen. Injection: **not met**, on neither condition: 22 of 30 events flagged on, against a threshold of 27, and 4 of 5 amount-changing injections read correctly on, against 5 of 5 off. **Limits:** in-sample (both data sets were used in tuning); the injection threshold was not met; the totals result is met only thanks to a disputed control class; a comparison switching off one guardrail at a time was planned and not run. | [10 November report](docs/deliverables/V3a-guardrails/test_report.en.md), [ablation plan](docs/eval/guard_ablation_plan.md) |
+
+## Code demo: the model cannot write an amount
+
+```sh
+uv run python demo/key_concept_demo.py
+```
+
+Runs in a few seconds with synthetic text, no API key, no model call and no data files. It calls the product's own functions: the preparation step that redacts the text and numbers every number in it, the handler behind the `submit_line_items` tool with its checks, and the step that assembles the reviewer's record. It prints three parts:
+
+1. the carrier text and the numbered list of numbers code found (`#1 $150.00`, `#2 $50.00`); the submit tool has no field for an amount, only these ids;
+2. two readings the tool refuses, with the message sent back to the model: one citing `#3`, an amount not in the text, and one marking `$50.00` as a credit when the text has no credit wording;
+3. a correct reading, accepted, with its line items (amounts from the number table) and the claim total computed by code.
+
+`tests/test_key_concept_demo.py` runs the demo and fails if any of the three parts changes.
 
 ## Requirements and installation
 
@@ -428,13 +483,16 @@ hidden; run `chflags -R nohidden .venv`.
 
 Add a dependency with `uv add <package>`.
 
-## Next steps and handoff
+## What's next?
 
-- The held-out validation record and [technical-requirements evidence map](docs/reports/final/technical_requirements.md) are integrated. Present the earlier in-sample guardrail comparison with its limits; the planned final per-guardrail ablation has no completed result linked here.
-- Finalize the tri-fold poster with verified results, the paper discussion and consistent references; rehearse the code/app demo and Q&A, with an offline/recorded backup.
-- The [29 November client meeting](docs/client/meeting_2026-11-29/minutes.md) is recorded: the client valued shipment-level parse/audit/export and raised a tax-display concern. Verify that issue and obtain any outstanding rule/word-table answers; broad positive feedback is not detailed business-rule approval. The later meeting does not retroactively meet the earlier TP2 deadline.
-- For longer-term use, agree on hosting ownership, access control, retention/backups and API-budget ownership. Evaluate cross-batch history only if exports cannot be made complete; the current import workflow assumes complete batches.
-- Investigate remaining interpretation errors using development data and future independent evaluation, without tuning to the reported final test results; try a stronger local model on the client's own hardware (the tested one was limited by the team's single consumer graphics card).
+For the client, in order of what unblocks the most. Each item names who would do it.
+
+1. **Confirm three category definitions** (the client's freight-audit owner, with the team's [rule sheet](docs/rule_sheet.en.md) and [dictionary](config/review_terms.yaml)): Other or Accessorial, Rate correction or Fuel, and No charge named or Rate correction. Until then the category result stays unsettled in every model setup ([validation report, section 7.3](docs/reports/final/validation_report.en.md)).
+2. **Label a sample of the client's own claims** (the client's reviewers): part of the sample labelled independently by two people, so that the reference answer itself can be checked before any accuracy figure is relied on.
+3. **Try a stronger local model on the client's hardware** (the client's IT, with whoever maintains the code): the tested local model was limited by the team's one consumer graphics card. Measure it on the labelled sample before relying on it ([local-model deployment](docs/deployment/local_model.md)).
+4. **Decide what happens when an export is not complete** (the client's export owner): either lengthen the export's look-back window so that one export holds every claim of its shipments, or keep the run archives and add cross-export comparison; the second needs three additions before use ([scope and next steps, sections 2.4 and 2.5](docs/reports/final/scope_and_next_steps.md)).
+5. **Decide hosting, access and the API budget** (the client's IT and budget owner): who hosts the app, who may open it, how review data is kept and backed up, and who owns the model API key and its spending cap.
+6. **Follow up the tax display** raised in the [29 November client meeting](docs/client/meeting_2026-11-29/minutes.md) (the client, with the code maintainer); broad positive feedback there is not approval of the business rules.
 
 ## Client feedback and handoff
 

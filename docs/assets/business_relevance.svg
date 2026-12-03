@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="390" viewBox="0 0 980 390" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>Business relevance: what changes for the reviewer</title>
+  <desc>Today the reviewer reads each free-text explanation and rebuilds the totals by hand. With the system the reviewer receives line items with their source, flags and a shipment ledger, and confirms or corrects them. Whether a charge is paid is still decided by a person.</desc>
+  <rect x="0" y="0" width="980" height="390" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+  </defs>
+
+  <!-- Today -->
+  <text x="20" y="34" font-size="18" font-weight="700" fill="#1f2937">Today</text>
+  <g font-size="14" fill="#111827">
+    <rect x="20" y="50" width="190" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af"/>
+    <text x="36" y="80">Free-text explanation</text>
+    <text x="36" y="100" fill="#4b5563" font-size="13">from the carrier</text>
+    <rect x="260" y="50" width="250" height="70" rx="8" fill="#fde8e8" stroke="#dc2626"/>
+    <text x="276" y="80">Reviewer reads every claim</text>
+    <text x="276" y="100" fill="#4b5563" font-size="13">and rebuilds the totals by hand</text>
+    <rect x="560" y="50" width="200" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af"/>
+    <text x="576" y="80">Person decides</text>
+    <text x="576" y="100" fill="#4b5563" font-size="13">whether to pay</text>
+  </g>
+  <line x1="210" y1="85" x2="256" y2="85" stroke="#4b5563" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="510" y1="85" x2="556" y2="85" stroke="#4b5563" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="780" y="80" font-size="13" fill="#991b1b">Repeated work; mistakes</text>
+  <text x="780" y="98" font-size="13" fill="#991b1b">and repeats hard to spot</text>
+
+  <!-- With the system -->
+  <text x="20" y="174" font-size="18" font-weight="700" fill="#1f2937">With the system</text>
+  <g font-size="14" fill="#111827">
+    <rect x="20" y="190" width="190" height="70" rx="8" fill="#f3f4f6" stroke="#9ca3af"/>
+    <text x="36" y="220">Free-text explanation</text>
+    <text x="36" y="240" fill="#4b5563" font-size="13">(export of a batch)</text>
+    <rect x="260" y="190" width="250" height="120" rx="8" fill="#eff6ff" stroke="#1d4ed8"/>
+    <text x="276" y="218" font-weight="700">Parser proposes</text>
+    <text x="276" y="242" font-size="13">- line items, each tied to the text</text>
+    <text x="276" y="262" font-size="13">- flags with a plain reason</text>
+    <text x="276" y="282" font-size="13">- shipment ledger, totals by code</text>
+    <rect x="560" y="190" width="200" height="120" rx="8" fill="#ecfdf5" stroke="#059669"/>
+    <text x="576" y="218" font-weight="700">Reviewer confirms</text>
+    <text x="576" y="238" font-weight="700">or corrects</text>
+    <text x="576" y="262" font-size="13">every action recorded,</text>
+    <text x="576" y="282" font-size="13">exportable</text>
+    <rect x="810" y="190" width="150" height="120" rx="8" fill="#f3f4f6" stroke="#9ca3af"/>
+    <text x="826" y="218" font-weight="700">Person decides</text>
+    <text x="826" y="238" font-weight="700">whether to pay</text>
+    <text x="826" y="262" font-size="13">unchanged: the</text>
+    <text x="826" y="282" font-size="13">system never decides</text>
+  </g>
+  <line x1="210" y1="225" x2="256" y2="225" stroke="#4b5563" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="510" y1="250" x2="556" y2="250" stroke="#4b5563" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="760" y1="250" x2="806" y2="250" stroke="#4b5563" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="560" y="330" width="400" height="44" rx="8" fill="#ffffff" stroke="#059669" stroke-dasharray="5,4"/>
+  <text x="576" y="357" font-size="13" fill="#065f46">Structured data per charge and carrier, for carrier management</text>
+  <line x1="660" y1="310" x2="660" y2="326" stroke="#4b5563" stroke-width="2" marker-end="url(#arr)"/>
+
+  <text x="20" y="300" font-size="12" fill="#4b5563">Time saved has not been measured:</text>
+  <text x="20" y="316" font-size="12" fill="#4b5563">a person still decides every claim.</text>
+</svg>
