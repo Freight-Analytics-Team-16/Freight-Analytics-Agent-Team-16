@@ -71,7 +71,7 @@ The six reviewer flag types are **No reading, Suspected malicious, Model unsure,
 - **Human oversight:** unresolved and failed readings remain visible. Reviewers confirm or correct proposals; the system performs no payment approval/denial.
 - **Instruction-like input:** screening and closed tools limit what text can cause the agent to do. Screening flags a case for review and does not establish immunity to prompt injection.
 - **Private data:** personal-data redaction runs before model calls. Client files, row-level outputs, annotation answers and `.env` stay outside version control. Redaction is a safeguard, not a guarantee that all sensitive content has been removed.
-- **Public demonstrations:** use the repository's synthetic examples. The temporary sharing provider forwards app traffic; access credentials and API tokens are shared privately and never committed.
+- **Public demonstrations:** use the repository's synthetic examples. Share access credentials and API tokens privately and keep them out of Git.
 - **Known limits:** output quality depends on interpretation, the charge taxonomy, input quality and the complete-export assumption. Local-model alternatives and hybrid routing remain experimental; they are not presented as validated replacements for the configured model.
 
 ## Research basis
@@ -123,11 +123,6 @@ Keep that terminal running and open [http://127.0.0.1:8766/](http://127.0.0.1:87
 
 ### B. Start the offline review demo
 
-On the prepared Mac, to open the saved synthetic demo **and share it** from one terminal, stop the current sharing
-command with Ctrl-C and run `./deploy/start_offline.command`. Keep that terminal open. It explicitly starts the saved
-run on port 8767, preserving reviews. Merely passing `--backend-port 8767` to the generic sharing script does not
-select offline mode. See [temporary deployment](docs/deployment/temporary.md).
-
 First build the synthetic run **only if it does not already exist**:
 
 ```sh
@@ -141,14 +136,9 @@ Keep the terminal running and open [http://127.0.0.1:8766/](http://127.0.0.1:876
 
 The presentation Mac also retains the separately checked synthetic run `data/interim/runs/demo-after-merge-20261202/run.sqlite`. To reopen that exact demonstration and its existing notes, use that path after `--db` instead of `demo-offline/run.sqlite`. It is local data, not a file delivered by GitHub; other computers should build `demo-offline` as above.
 
-### Switch modes or share with teammates
+### Switch between local modes
 
-1. If temporary sharing is running, press **Ctrl-C** in its terminal first. Then press **Ctrl-C** in the app's terminal. If the sharing launcher started the app itself, it stops that owned app when sharing ends. Stop only your own running server; do not start another process on the occupied port.
-2. Start the chosen mode above on port 8766. Refresh the browser. Switching preserves uploaded batches and review files; it does not register the offline demo as an uploaded batch. A new import workspace can therefore be empty while the separate demo still exists.
-3. For teammates to connect, leave the app running and use a **second Terminal** in the same repository to run `./deploy/start_temporary.command`. See [temporary sharing setup](docs/deployment/temporary.md) for the required ngrok installation and private token. The launcher shares the app already running on port 8766; if none is running it starts **import mode** by default. It does not switch modes for you.
-4. Share the startup terminal's HTTPS URL and current app credentials privately. `127.0.0.1` works only on the host computer. The public address follows whichever mode is running on the shared backend; it is not a separate URL for each mode. A sharing restart generates a new password. Keep both terminals open and the Mac awake/online.
-
-For local comparison only, the two modes may use different ports (for example import on 8766, demo on 8767). The existing sharing launcher uses backend port 8766 by default; it does not automatically share the second server.
+Stop the local app with **Ctrl-C**, start the chosen mode above, then refresh your browser. Switching preserves uploaded batches and review files. The offline demo runs separately from the import workspace.
 
 ## Use the app: from an OTM export to review
 
@@ -233,25 +223,9 @@ Every amount the system shows is a proposal by the parser, not a payment decisio
 in a separate review file (`data/interim/imports/<batch>/review.sqlite`). To review another batch, choose it under
 **Open another batch** on the Shipments page.
 
-## Presentation access and temporary deployment
+## Presentation access
 
 The [Railway demo](https://freight-integrated-demo-production.up.railway.app) opens on a synthetic batch of 12 claims across 11 shipments, with scripted readings for reviewing evidence and exporting results. Share the test login privately. Processing a fresh upload with the live model requires an API key and an agreed budget.
-
-### Temporary ngrok fallback
-
-Fallback address: https://gallery-hypnotize-bonanza.ngrok-free.dev . Access requires the current application username/password, shared privately. The presenter and a teammate confirmed page access on 30 November. This does not establish that every live-model processing path has been tested online.
-
-The app runs on the host Mac through a free ngrok tunnel. The Mac must be awake and online, and the app/sharing process must remain running. This is presentation access, not continuously available cloud hosting. A fresh clone must install the official ngrok executable as described in the [temporary deployment guide](docs/deployment/temporary.md); the prepared presentation Mac already has it.
-
-From the repository on the prepared Mac:
-
-```sh
-./deploy/start_temporary.command
-```
-
-On first use, follow the terminal prompt to configure the ngrok authtoken privately. On later starts it is reused. The terminal prints the address and a newly generated application password. Keep the window open; press **Ctrl-C** to stop sharing. Stopping sharing does not delete saved review data. Team visitors share one workspace, so coordinate edits.
-
-The ngrok account's development domain is reused while its configuration remains valid. Use the address actually printed at startup. API usage is billed separately from tunnel hosting; real processing requires `ANTHROPIC_API_KEY` and an appropriate cumulative budget cap. Neither a key nor a successful paid model run is supplied by the temporary-link setup.
 
 ### Handling private data
 
@@ -482,5 +456,3 @@ The [29 November meeting minutes](docs/client/meeting_2026-11-29/minutes.md) rec
 [1] Geng, S., Cooper, H., Moskal, M., Jenkins, S., Berman, J., Ranchin, N., West, R., Horvitz, E., & Nori, H. (2025). *JSONSchemaBench: A Rigorous Benchmark of Structured Outputs for Language Models*. arXiv:2501.10868v3. https://doi.org/10.48550/arXiv.2501.10868 . Research preprint; the discussion uses this version.
 
 [2] CMU Intro to AI. (2026). *Team Project Instructions*, overview and TP1–TP3 tabs. [Course requirements](https://docs.google.com/document/d/1NLE4GuqujXkItbpAHb54wDboxmj2MFASQwt5MrQBEIc/edit).
-
-[3] ngrok. *Free plan limits* and *macOS installation*. [Plan documentation](https://ngrok.com/docs/pricing-limits/free-plan-limits), [official installation](https://ngrok.com/download/mac-os). These document the sharing service; project-specific deployment checks are reported separately.
