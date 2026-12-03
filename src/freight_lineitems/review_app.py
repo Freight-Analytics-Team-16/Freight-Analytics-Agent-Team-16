@@ -444,7 +444,7 @@ def _public(b: dict) -> dict:
     """A batch as the page sees it (no folder paths)."""
     return {k: b.get(k) for k in ("batch_id", "file_name", "file_sha256", "imported_at", "finished_at", "n_rows",
                                   "n_claims", "n_shipments", "model", "state", "n_done", "n_total", "error", "summary",
-                                  "run_id", "archived")}
+                                  "run_id")}
 
 
 NO_BATCH = {"error": "No batch is open. Import an export on the Shipments page.", "no_batch": True}
@@ -492,20 +492,13 @@ class ReviewServer(ThreadingHTTPServer):
         self.batch_id: str | None = None
         super().__init__((HOST, port), _Handler)
         if imports is not None and app is None:
-            self.open_available_batch(self._remembered())
-
-    def open_available_batch(self, preferred: str | None = None) -> None:
-        candidates = [b["batch_id"] for b in reversed(self.imports.batches())
-                      if b["state"] == "DONE" and not b["archived"]]
-        if preferred in candidates:
-            candidates.remove(preferred)
-            candidates.insert(0, preferred)
-        for batch_id in candidates:
-            try:
-                self.open_batch(batch_id)
-                return
-            except (LookupError, ValueError, FileNotFoundError):
-                continue
+            last = self._remembered() or next((b["batch_id"] for b in reversed(imports.batches())
+                                               if b["state"] == "DONE"), None)
+            if last:
+                try:
+                    self.open_batch(last)
+                except (LookupError, ValueError, FileNotFoundError):
+                    pass
 
     def _remembered(self) -> str | None:
         p = self.imports.root / "open_batch.json"
@@ -517,25 +510,12 @@ class ReviewServer(ThreadingHTTPServer):
     def open_batch(self, batch_id: str) -> dict:
         """Open a finished batch on the review page (its run database and its review file)."""
         b = self.imports.status(batch_id)
-        if b["archived"]:
-            raise ValueError("Restore this batch before opening it.")
         if b["state"] != "DONE":
             raise ValueError(f"batch {batch_id} is not finished ({b['state'].lower()}); it cannot be opened yet")
         self.app = App(self.imports.run_db(batch_id), self.imports.review_db(batch_id), self.reviewer_id)
         self.batch_id = batch_id
         (self.imports.root / "open_batch.json").write_text(json.dumps({"batch_id": batch_id}))
         return {"ok": True, "batch_id": batch_id}
-
-    def archive_batch(self, batch_id: str, archived: bool) -> dict:
-        self.imports.set_archived(batch_id, archived)
-        if archived and self.batch_id == batch_id:
-            self.app = None
-            self.batch_id = None
-            (self.imports.root / "open_batch.json").unlink(missing_ok=True)
-            self.open_available_batch()
-        elif not archived and self.app is None:
-            self.open_available_batch(batch_id)
-        return {"ok": True, "open": self.batch_id}
 
     def workspace(self) -> dict | None:
         """What the page shows about imports: the batches, the open one, and the scope sentence."""
@@ -726,9 +706,6 @@ class _Handler(BaseHTTPRequestHandler):
                     return self._json(HTTPStatus.OK, _wrap(ws.resume(str(body.get("batch_id") or ""))))
             if ws is not None and parts == ["api", "batches", "open"]:
                 return self._json(HTTPStatus.OK, self.server.open_batch(str(body.get("batch_id") or "")))
-            if ws is not None and parts[:2] == ["api", "batches"] and parts[2:] in (["archive"], ["restore"]):
-                return self._json(HTTPStatus.OK, self.server.archive_batch(
-                    str(body.get("batch_id") or ""), parts[2] == "archive"))
             if app is None:
                 return self._json(HTTPStatus.CONFLICT, NO_BATCH)
             if parts[:2] == ["api", "claim"] and len(parts) == 4:

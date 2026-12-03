@@ -231,7 +231,7 @@ press **Start review**. The review queue holds every flagged claim and every cla
 check of the parsed ones, and opens the first claim. The **Review** tab shows the queue, the progress and the log.
 Every amount the system shows is a proposal by the parser, not a payment decision; the reviewer's decisions are kept
 in a separate review file (`data/interim/imports/<batch>/review.sqlite`). To review another batch, choose it under
-**Open another batch** on the Shipments page. Expand **Manage batches** to archive or restore a batch. Archiving hides it from the picker and preserves its uploaded file, results and review history.
+**Open another batch** on the Shipments page.
 
 ## Presentation access and temporary deployment
 
