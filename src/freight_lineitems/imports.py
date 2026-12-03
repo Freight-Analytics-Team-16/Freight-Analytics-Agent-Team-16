@@ -353,7 +353,7 @@ CREATE TABLE IF NOT EXISTS batch (
   batch_id TEXT PRIMARY KEY, file_sha256 TEXT NOT NULL UNIQUE, file_name TEXT NOT NULL, file_bytes INTEGER NOT NULL,
   rows_sha256 TEXT, imported_at TEXT NOT NULL, n_rows INTEGER, n_claims INTEGER, n_shipments INTEGER, model TEXT,
   run_id TEXT NOT NULL, state TEXT NOT NULL, n_done INTEGER NOT NULL DEFAULT 0, error TEXT, finished_at TEXT,
-  summary TEXT);
+  summary TEXT, archived INTEGER NOT NULL DEFAULT 0);
 """
 CHECKPOINT_SCHEMA = """
 CREATE TABLE IF NOT EXISTS explanation (record_id TEXT PRIMARY KEY, segment INTEGER NOT NULL, saved_at TEXT NOT NULL,
@@ -470,6 +470,9 @@ class Imports:
         self.con = sqlite3.connect(self.root / "batches.sqlite", check_same_thread=False, isolation_level=None)
         self.con.row_factory = sqlite3.Row
         self.con.executescript(SCHEMA)
+        columns = {column["name"] for column in self.con.execute("PRAGMA table_info(batch)")}
+        if "archived" not in columns:
+            self.con.execute("ALTER TABLE batch ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
         self.threads: dict[str, threading.Thread] = {}
         self.progress: dict[str, tuple[int, int]] = {}
         self.started: dict[str, float] = {}
@@ -495,6 +498,17 @@ class Imports:
         if b is None:
             raise LookupError(f"no batch {batch_id}")
         return b
+
+    def set_archived(self, batch_id: str, archived: bool) -> None:
+        with self.lock:
+            batch = self.con.execute(
+                "SELECT state FROM batch WHERE batch_id = ?", (batch_id,)
+            ).fetchone()
+            if batch is None:
+                raise LookupError(f"no batch {batch_id}")
+            if archived and batch["state"] == "RUNNING":
+                raise ValueError("Wait for processing to finish before archiving this batch.")
+            self.con.execute("UPDATE batch SET archived = ? WHERE batch_id = ?", (archived, batch_id))
 
     def by_sha(self, sha: str) -> dict | None:
         return next((x for x in self.batches() if x["file_sha256"] == sha), None)
@@ -589,6 +603,8 @@ class Imports:
 
     def resume(self, batch_id: str) -> dict:
         b = self.get(batch_id)
+        if b["archived"]:
+            raise ValueError("Restore this batch before resuming it.")
         if b["state"] not in ("INTERRUPTED", "FAILED"):
             raise ValueError(f"batch {batch_id} is {b['state'].lower()}; only an interrupted or failed batch is resumed")
         m = model_description()

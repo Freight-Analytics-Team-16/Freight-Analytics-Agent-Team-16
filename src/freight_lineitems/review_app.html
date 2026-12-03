@@ -1200,12 +1200,30 @@ async function openBatch(bid, to) {
   for (const k of Object.keys(tableState)) delete tableState[k];
   go(to || "#/shipments");
 }
+async function setBatchArchived(bid, archived) {
+  await api("/api/batches/" + (archived ? "archive" : "restore"), { batch_id: bid });
+  META = null; pendingRate = null;
+  for (const k of Object.keys(tableState)) delete tableState[k];
+  go("#/shipments");
+}
+function batchArchiveControls(workspace) {
+  const eligible = workspace.batches.filter((b) => b.state !== "RUNNING");
+  if (!eligible.length) return null;
+  const archivedCount = eligible.filter((b) => b.archived).length;
+  return h("details", {},
+    h("summary", {}, "Manage batches" + (archivedCount ? " · " + archivedCount + " archived" : "")),
+    h("p", {}, "Archiving hides a batch from the picker and keeps its files and review history."),
+    eligible.map((b) => h("p", { class: "row" },
+      h("span", {}, b.file_name + " · " + fmtTime(b.imported_at)),
+      h("button", { onclick: () => setBatchArchived(b.batch_id, !b.archived).catch(showError) },
+        b.archived ? "Restore batch" : "Archive batch"))));
+}
 function batchCard() {
   const w = wsp();
   if (!w) return null;
   const open = w.batches.find((b) => b.batch_id === w.open);
-  const others = w.batches.filter((b) => b.batch_id !== w.open && b.state === "DONE");
-  const pending = w.batches.filter((b) => b.state !== "DONE");
+  const others = w.batches.filter((b) => !b.archived && b.batch_id !== w.open && b.state === "DONE");
+  const pending = w.batches.filter((b) => !b.archived && b.state !== "DONE");
   const sel = others.length ? h("label", { class: "row", style: "font-size:14px" }, "Open another batch",
     h("select", { class: "fi", style: "width:auto;padding:8px", onchange: (e) => { if (e.target.value) openBatch(e.target.value).catch(showError); } },
       h("option", { value: "" }, "Choose…"), others.map((b) => h("option", { value: b.batch_id }, b.file_name + " · imported " + fmtTime(b.imported_at))))) : null;
@@ -1214,6 +1232,7 @@ function batchCard() {
       open ? h("span", { style: "font-size:14px" }, open.file_name + " · imported " + fmtTime(open.imported_at) + " · " + open.n_rows + " rows") : null,
       sel, h("button", { class: "primary", style: "margin-left:auto", onclick: () => { importUI = { step: "choose" }; go("#/import"); } }, "Import an export")),
     open && open.summary ? summaryLine(open.summary) : null,
+    batchArchiveControls(w),
     pending.map((b) => h("p", { class: "msg" }, STATE_LABEL[b.state] + ": " + b.file_name + " · " + b.n_done + " of " + b.n_claims + " claims processed · ",
       h("a", { href: "#/import/" + encodeURIComponent(b.batch_id) }, b.state === "RUNNING" ? "Show progress" : "Show and resume"))));
 }
@@ -1224,12 +1243,13 @@ function summaryLine(s) {
 function pageNoBatch(g) {
   renderNav("shipments", null);
   const w = wsp();
-  const pending = w ? w.batches.filter((b) => b.state !== "DONE") : [];
+  const pending = w ? w.batches.filter((b) => !b.archived && b.state !== "DONE") : [];
   $app.replaceChildren(titleRow("Shipments", "No batch open"),
     h("div", { class: "card", style: "padding:40px 24px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center" },
       h("strong", { style: "font-size:17px" }, w ? "Import an export to start" : "No run is open"),
       h("span", { style: "font-size:14px;max-width:640px" }, w ? "Import the AutoPay dispute export from OTM (an Excel workbook). The file is checked first; nothing is processed until you confirm. When processing is done, the batch opens here, with the spot check and Start review." : "Start the page with a run database (--db)."),
       w ? h("button", { class: "primary", onclick: () => { importUI = { step: "choose" }; go("#/import"); } }, "Import an export") : null,
+      w ? batchArchiveControls(w) : null,
       pending.map((b) => h("p", { class: "msg" }, STATE_LABEL[b.state] + ": " + b.file_name + " · " + b.n_done + " of " + b.n_claims + " claims processed · ",
         h("a", { href: "#/import/" + encodeURIComponent(b.batch_id) }, b.state === "RUNNING" ? "Show progress" : "Show and resume")))));
 }
@@ -1272,7 +1292,8 @@ function drawImport() {
     parts.push(importSteps("check"), h("div", { class: "problem", role: "alert", style: "border-color:#B26A00" },
       h("h2", { style: "color:#7A4B00" }, "This file was already imported"),
       h("span", {}, "The same file (same content, SHA-256 " + String(b.file_sha256).slice(0, 12) + "…) is the batch " + b.file_name + ", imported " + fmtTime(b.imported_at) + " (" + STATE_LABEL[b.state].toLowerCase() + "). It is not imported again."),
-      h("div", { class: "row" }, b.state === "DONE" ? h("button", { class: "primary", onclick: () => openBatch(b.batch_id).catch(showError) }, "Open that batch")
+      h("div", { class: "row" }, b.archived ? h("button", { class: "primary", onclick: () => setBatchArchived(b.batch_id, false).catch(showError) }, "Restore that batch")
+        : b.state === "DONE" ? h("button", { class: "primary", onclick: () => openBatch(b.batch_id).catch(showError) }, "Open that batch")
         : h("button", { class: "primary", onclick: () => go("#/import/" + encodeURIComponent(b.batch_id)) }, "Show that batch"),
         h("button", { class: "btn", onclick: () => { importUI = { step: "choose" }; drawImport(); } }, "Choose another file"))));
   } else if (!u.res.ok) {
