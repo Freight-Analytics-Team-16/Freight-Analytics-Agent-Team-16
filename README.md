@@ -167,6 +167,14 @@ The first run downloads the spaCy model used for name redaction (about 400 MB).
 settings are in `config/model.yaml` (`model: claude-sonnet-5-5`). Put your API key in a file named `.env` in the
 repository root, with one line:
 
+For an optional Gemini Developer API demo, set `FL_LLM_BACKEND=gemini` and
+`GEMINI_API_KEY` in the process environment or Railway service variables. This
+backend uses Gemini 3.5 Flash-Lite and the same application tools and checks.
+Set an agreed `FL_BUDGET_CAP_USD` for hosted imports. The app accounts for
+usage at standard list prices even if your API project uses the free tier.
+Use synthetic inputs for a free-tier demo. The project's held-out Claude,
+local and hybrid results do not evaluate this Gemini backend.
+
 ```
 ANTHROPIC_API_KEY=<your key>
 ```

@@ -302,6 +302,11 @@ def model_description() -> dict:
                     "problem": "No API key is set. Put ANTHROPIC_API_KEY in a file named .env in the repository root "
                                "(see README, Configure the model) and restart."}
         out["label"] = f"{kw['model']} (Anthropic API)"
+    elif be == "gemini":
+        has_key = bool(os.environ.get("GEMINI_API_KEY"))
+        out |= {"label": f"{kw['model']} (Gemini Developer API)", "effort": None,
+                "key": "set in the environment" if has_key else "not set", "ready": has_key,
+                "problem": None if has_key else "Set GEMINI_API_KEY in the service environment and restart."}
     elif be == "ollama":
         from urllib.parse import urlparse
         from freight_lineitems import local_backend
@@ -313,7 +318,7 @@ def model_description() -> dict:
         out["label"] = f"{kw['model']} (local model on {urlparse(url).hostname}, the GPU machine)"
         out["key"] = "not needed"
     else:
-        out |= {"ready": False, "problem": f"Unknown FL_LLM_BACKEND {be!r}; use anthropic or ollama.", "label": be,
+        out |= {"ready": False, "problem": f"Unknown FL_LLM_BACKEND {be!r}; use anthropic, gemini, or ollama.", "label": be,
                 "key": "unknown"}
     return out
 

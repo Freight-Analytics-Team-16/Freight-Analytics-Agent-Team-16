@@ -36,6 +36,7 @@ CAP_USD = float(os.environ.get("FL_BUDGET_CAP_USD", "140.0"))
 # USD per million tokens. Source: claude-api skill model table (cached 2026-11-03); cache write 5m = 1.25x input,
 # 1h = 2x input. Unknown models raise instead of being priced at zero (no silent errors).
 PRICES = {
+    "gemini-3.5-flash-lite": {"input": 0.30, "output": 2.50, "cache_write_5m": 0, "cache_write_1h": 0, "cache_read": 0.03},
     "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_write_5m": 2.50, "cache_write_1h": 4.00, "cache_read": 0.10},
     "claude-sonnet-5": {"input": 2.00, "output": 10.00, "cache_write_5m": 2.50, "cache_write_1h": 4.00, "cache_read": 0.20},
     "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_write_5m": 5.00, "cache_write_1h": 8.00, "cache_read": 0.20},

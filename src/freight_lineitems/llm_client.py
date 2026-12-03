@@ -1,4 +1,4 @@
-"""Anthropic client construction and model-call settings (task 09).
+"""Model client construction and model-call settings.
 
 The API key is read from the environment or from the git-ignored `.env` at the repo root (only that line of `.env`
 is loaded, task 38). It is never logged,
@@ -79,18 +79,20 @@ def model_settings() -> dict:
 
 
 def backend() -> str:
-    """'anthropic' (default) or 'ollama' (tasks L1, L1b: a model served by Ollama on the GPU machine; FL_LLM_BACKEND=ollama)."""
+    """The configured provider, defaulting to Anthropic."""
     return os.environ.get("FL_LLM_BACKEND", "anthropic").strip().lower()
 
 
 def client() -> anthropic.Anthropic:
-    """The model client. With FL_LLM_BACKEND=ollama this is local_backend.LocalClient, which has the same
-    `messages.create` call and returns the same Message type; nothing else in the pipeline changes."""
+    """Return a client that provides the Messages interface used by the tool loop."""
+    if backend() == "gemini":
+        from freight_lineitems.gemini_backend import GeminiClient
+        return GeminiClient(os.environ["GEMINI_API_KEY"], model_settings().get("timeout_s", 120))
     if backend() == "ollama":
         from freight_lineitems.local_backend import LocalClient
         return LocalClient.from_env()
     if backend() != "anthropic":
-        raise ValueError(f"unknown FL_LLM_BACKEND {backend()!r}; use anthropic or ollama")
+        raise ValueError(f"unknown FL_LLM_BACKEND {backend()!r}; use anthropic, gemini, or ollama")
     return anthropic_client()
 
 
@@ -111,6 +113,9 @@ def request_kwargs() -> dict:
 def request_kwargs_for(backend_name: str, local_model: str = "") -> dict:
     """request_kwargs for a given backend (task 37: a group run names it in code, not by environment variable)."""
     s = model_settings()
+    if backend_name == "gemini":
+        from freight_lineitems.gemini_backend import MODEL
+        return {"model": MODEL, "max_tokens": s["max_tokens"]}
     kw: dict = {"model": s["model"], "max_tokens": s["max_tokens"]}
     if s.get("thinking") == "off":
         # Sonnet 5.5: {"type": "disabled"} is a 400; "between_tools" is the thinking-off setting (effort <= high).
