@@ -1,5 +1,44 @@
 # Freight Analytics Agent — Team 16
 
+## Which version to review
+
+**The final version is the tag `final-2026-12-03` (3 December 2026).** Review that tag, or `main` at that commit.
+
+- **What the held-out results were measured on.** The frozen system: local commit `88bef28` (tag `final-frozen`),
+  rules v1.11. See the [validation report](docs/reports/final/validation_report.en.md#1-summary) and the
+  [method file, section 14](docs/eval/final_check_method.md#14-record-after-the-test-2026-12-01).
+- **What the final version adds after the test.** None of these was independently tested on the held-out split.
+  - Rules v1.12, a post-validation fix: an uncertain charge category is sent to a person (flags only; the number
+    stage is unchanged). It was chosen on the development split; its replay on the test split is not an independent
+    test (validation report, section 7.4; method file, section 14.6).
+  - The shipment ledger workbook export: **Export shipment ledger (.xlsx)** on a claim page, with tax amounts labelled
+    as tax. See [What the shipment ledger export contains](#what-the-shipment-ledger-export-contains).
+  - An optional Gemini backend for demonstrations (`FL_LLM_BACKEND=gemini`). It has not been evaluated; the held-out
+    results do not cover it. See step 2 of [Use the app](#use-the-app-from-an-otm-export-to-review).
+- **How to see the demo.**
+  - The [Railway demo](https://freight-integrated-demo-production.up.railway.app): a hosted synthetic batch; the test
+    login is shared privately. See [Presentation access](#presentation-access).
+  - Offline on your own computer: after the [first setup](#first-setup-on-your-own-computer), use the two commands in
+    [B. Start the offline review demo](#b-start-the-offline-review-demo): build the synthetic run, then start the
+    review page. It uses synthetic data only, needs no API key and makes no model call.
+- **Other branches are not the final version:**
+  - `feature/gemini-demo-backend`: the optional Gemini backend; merged into `main`.
+  - `docs/railway-submission`: the report opening and the Railway demo link; the same change is on `main`.
+  - `feature/batch-archive`: work on archiving uploaded batches; not merged and not part of the final version.
+  - `team-update-2026-11-29`: the 29 November update, published before the system was frozen and tested.
+  - `team-update-2026-12-02`: the 2 December publish of the tested system and its validation record; merged into
+    `main` through PR #21.
+  - `final-integration-2026-11-30`: the 30 November integration of the CSV exports, offline demo and rule sheet;
+    merged into `main` through PR #19.
+  - `deploy/temporary`: development of the temporary presentation-sharing scripts in `deploy/`; the scripts are on
+    `main`.
+  - `docs/final-readme`: the 30 November README draft; merged into `main` through PR #20.
+  - `docs/research-paper-jsonschemabench`: a draft of the research-paper discussion; the English discussion is on
+    `main`.
+  - `tp3-on-nov29`: a project guide, poster and diagrams (documentation only); not merged.
+  - `streamlit-demo`: an early Streamlit demo built on the 16 November code; it does not run with the current code.
+  - `team-update-base-v1`: the 16 November Base v1.2 update; superseded.
+
 An agent-assisted review workflow for freight invoice adjustments: turn a carrier's explanation into structured charge lines, check the evidence and arithmetic, and help a person review the proposed shipment ledger.
 
 **Final project report (3 December 2026).** Held-out validation is complete and recorded in the [full validation report](docs/reports/final/validation_report.en.md).
@@ -282,6 +321,8 @@ in a separate review file (`data/interim/imports/<batch>/review.sqlite`). To rev
 ## Presentation access
 
 The [Railway demo](https://freight-integrated-demo-production.up.railway.app) opens on a synthetic batch of 12 claims across 11 shipments, with scripted readings for reviewing evidence and exporting results. Share the test login privately. Processing a fresh upload with the live model requires an API key and an agreed budget.
+
+If the Railway demo is unavailable during the live presentation, the presenter provides a fallback entry point on the spot; it is not part of the submission.
 
 ### Handling private data
 
