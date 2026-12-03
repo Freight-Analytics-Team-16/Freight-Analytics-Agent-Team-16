@@ -34,7 +34,7 @@ Value, as far as the evidence goes:
 Challenges:
 
 - **Three pairs of category definitions need the client's confirmation:** Other or Accessorial, Rate correction or Fuel, and No charge named or Rate correction. These are where the category labels moved ([validation report, section 7.3](docs/reports/final/validation_report.en.md)).
-- **There is no ready-made reference answer.** When the same external annotator labelled the category a second time with the same word table, 43 of 170 counted amounts outside `PENDING` changed category ([validation report, section 1](docs/reports/final/validation_report.en.md#1-summary)).
+- **There is no ready-made reference answer.** When the same external annotator labelled the category a second time with the same word table, 43 of 170 counted amounts outside `PENDING` changed category ([validation report, section 1](docs/reports/final/validation_report.en.md#1-summary)). This fits the literature on model annotation: the open-weight models tested by Halterman and Keith did not follow codebook definitions well without further tuning [4], and Fang et al. ask that annotation error be accounted for and the annotation workflow be made reproducible, since errors can bias later analyses even when accuracy looks high [5].
 - **A person still decides on every claim,** so the time saved has not been measured (as stated above, time savings and business impact have not yet been measured).
 - **Each export is treated as a complete batch;** claims in earlier exports are not compared (see above, and [What's next?](#whats-next)).
 
@@ -66,7 +66,7 @@ flowchart TD
     G --> H["Excel, CSV and JSON exports"]
 ```
 
-The model interprets language and chooses tools. Deterministic code validates its submissions, computes totals, records failures and prepares the reviewer queue. The interpretation loop is bounded by configured turn and repair limits. Separate model steps screen instruction-like text and interpret spaced numbers where applicable. Model settings are in [config/model.yaml](config/model.yaml); the current configured default is `claude-sonnet-5-5` through the Anthropic API.
+The model interprets language and chooses tools. Deterministic code validates its submissions, computes totals, records failures and prepares the reviewer queue. The interpretation loop is bounded by configured turn and repair limits. Separate model steps screen instruction-like text and interpret spaced numbers where applicable. Model settings are in [config/model.yaml](config/model.yaml); the current configured default is `claude-sonnet-5-5` [6] through the Anthropic API [11]. The tested local model is Gemma 4 E2B [7], served by Ollama [8], [12]. Models, libraries, data and tools used are listed in [References](#references).
 
 ### Custom agent tools and skills
 
@@ -512,6 +512,66 @@ The [29 November meeting minutes](docs/client/meeting_2026-11-29/minutes.md) rec
 
 ## References
 
-[1] Geng, S., Cooper, H., Moskal, M., Jenkins, S., Berman, J., Ranchin, N., West, R., Horvitz, E., & Nori, H. (2025). *JSONSchemaBench: A Rigorous Benchmark of Structured Outputs for Language Models*. arXiv:2501.10868v3. https://doi.org/10.48550/arXiv.2501.10868 . Research preprint; the discussion uses this version.
+One format throughout: author or organisation (year, or n.d. when the page shows none). *Title*. Type or venue. Identifier and link. Every entry except [2] was checked against its source page on 2 and 3 December 2026; author, title and year are as the page shows them. [2] is a course document behind a login, kept from the earlier version of this README. Papers [1], [4] and [5] are cited in the text; [6] to [26] are the models, libraries, data and tools the product and its documentation use. No code in the repository is copied or adapted from elsewhere; the two word lists [21], [22] carry their own notices in `config/`.
 
-[2] CMU Intro to AI. (2026). *Team Project Instructions*, overview and TP1–TP3 tabs. [Course requirements](https://docs.google.com/document/d/1NLE4GuqujXkItbpAHb54wDboxmj2MFASQwt5MrQBEIc/edit).
+### Papers and course material
+
+[1] Geng, S., Cooper, H., Moskal, M., Jenkins, S., Berman, J., Ranchin, N., West, R., Horvitz, E., & Nori, H. (2025). *JSONSchemaBench: A Rigorous Benchmark of Structured Outputs for Language Models*. arXiv preprint arXiv:2501.10868v3. https://doi.org/10.48550/arXiv.2501.10868 . The discussion uses this version.
+
+[2] CMU Intro to AI. (2026). *Team Project Instructions*, overview and TP1–TP3 tabs. Course document. [Course requirements](https://docs.google.com/document/d/1NLE4GuqujXkItbpAHb54wDboxmj2MFASQwt5MrQBEIc/edit).
+
+[3] ngrok. (n.d.). *Free Plan Limits*; *Download ngrok for macOS*. Documentation. [Plan documentation](https://ngrok.com/docs/pricing-limits/free-plan-limits), [official installation](https://ngrok.com/download/mac-os). These document the sharing service; project-specific deployment checks are reported separately.
+
+[4] Halterman, A., & Keith, K. A. (2025). *Codebook LLMs: Evaluating LLMs as Measurement Tools for Political Science Concepts*. arXiv preprint arXiv:2407.10747v2. https://arxiv.org/abs/2407.10747
+
+[5] Fang, Q., Garcia Bernardo, J., & van Kesteren, E.-J. (2026). *A Methodological Guide on Using Large Language Models for Reproducible Text Annotation in the Social Sciences and Humanities with Python and R*. arXiv preprint arXiv:2604.09638v2. https://arxiv.org/abs/2604.09638
+
+### Models
+
+[6] Anthropic. (n.d.). *Models overview* (Claude Sonnet 5.5, `claude-sonnet-5-5`, the configured model). Documentation. https://platform.claude.com/docs/en/about-claude/models/overview
+
+[7] Google DeepMind. (n.d.). *Gemma* (Gemma 4, E2B). Model page. https://deepmind.google/models/gemma
+
+[8] Ollama. (n.d.). *gemma4* tags (`gemma4:e2b-it-q4_K_M`, the local model tested). Model library. https://ollama.com/library/gemma4/tags
+
+[9] Zaratiana, U., Tomeh, N., Holat, P., & Charnois, T. (2023). *GLiNER: Generalist Model for Named Entity Recognition using Bidirectional Transformer*. arXiv preprint arXiv:2311.08526. https://arxiv.org/abs/2311.08526 . Model `urchade/gliner_small-v2.1` (Apache-2.0), https://huggingface.co/urchade/gliner_small-v2.1 , used through its ONNX export `onnx-community/gliner_small-v2.1`, https://huggingface.co/onnx-community/gliner_small-v2.1 , by the optional `local_ner` redaction engine.
+
+[10] Explosion. (n.d.). *English · spaCy Models Documentation* (`en_core_web_lg`). https://spacy.io/models/en
+
+### Software
+
+[11] Anthropic. (n.d.). *anthropic-sdk-python* (Anthropic SDK for Python). Software. https://github.com/anthropics/anthropic-sdk-python
+
+[12] Ollama. (n.d.). *Ollama* (server for the local model). Software. https://github.com/ollama/ollama
+
+[13] Data Privacy Stack. (n.d.). *Presidio* (optional redaction engine). Software. https://presidio.dataprivacystack.org/ , https://github.com/data-privacy-stack/presidio
+
+[14] Explosion. (n.d.). *spaCy: Industrial-strength Natural Language Processing in Python*. Software. https://spacy.io/
+
+[15] Microsoft. (n.d.). *ONNX Runtime*. Software. https://onnxruntime.ai/
+
+[16] Hugging Face. (n.d.). *huggingface_hub* and *tokenizers*. Software. https://github.com/huggingface/huggingface_hub , https://github.com/huggingface/tokenizers
+
+[17] OpenAI. (n.d.). *harmony: Renderer for the harmony response format to be used with gpt-oss* (local-model message format). Software. https://github.com/openai/harmony
+
+[18] Gazoni, E., & Clark, C. (n.d.). *openpyxl: A Python library to read/write Excel 2010 xlsx/xlsm files*. Software. https://openpyxl.readthedocs.io/
+
+[19] pandas via NumFOCUS, Inc. (2026). *pandas: Python Data Analysis Library*. Software. https://pandas.pydata.org/
+
+[20] Pydantic. (n.d.). *Pydantic Docs*. Software documentation. https://pydantic.dev/docs/ ; yaml. (n.d.). *PyYAML*. Software. https://github.com/yaml/pyyaml
+
+### Data used by the redaction engine
+
+[21] Atkinson, K. (2024). *SCOWL: Spell Checking Oriented Word Lists*. Word lists, copyright notice in `config/common_words.txt`. https://wordlist.aspell.net/scowl_v1-readme/
+
+[22] U.S. Census Bureau. (n.d.). *Frequently Occurring Names from the 1990 Census*; *Frequently Occurring Surnames from the 2010 Census*. Public data, source note in `config/person_names.txt`. https://www.census.gov/topics/population/genealogy/data/1990_census.html , https://www.census.gov/topics/population/genealogy/data/2010_surnames.html
+
+### Tools
+
+[23] Astral. (n.d.). *uv: An extremely fast Python package and project manager*. Software. https://docs.astral.sh/uv/
+
+[24] Krekel, H., & pytest-dev team. (n.d.). *pytest: helps you write better programs*. Software. https://docs.pytest.org/
+
+[25] Microsoft. (n.d.). *Fast and reliable end-to-end testing for modern web apps | Playwright Python* (browser tests and the review-page screenshot). Software. https://playwright.dev/python/
+
+[26] Mermaid. (n.d.). *Mermaid: Diagramming and charting tool* (the flow diagrams in this README and `WORKFLOW.md`). Software. https://mermaid.js.org/
