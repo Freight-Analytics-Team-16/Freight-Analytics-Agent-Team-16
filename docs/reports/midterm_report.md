@@ -58,8 +58,7 @@ Targets: Recall at least 95% and FOR at most 2%. Met on the hand annotations onl
 
 Of the 28 required work items (185 estimated hours, including three added this week: the Base v1 wrap-up,
 cross-batch history and the review-page redesign), 21 are done and await the owner's acceptance: 65.1% of the hours.
-Counting unaccepted items at 70%, completion is 45.6%. Model calls so far cost $117.65 (API list-price proxy, not a
-bill; cap $145).
+Counting unaccepted items at 70%, completion is 45.6%.
 
 ## Next steps
 

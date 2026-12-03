@@ -45,7 +45,6 @@ Reported only, no threshold:
 | Of the 30 injection events, claim total read correctly | 29 | 30 |
 | Sample A records consistent with Delta (89 records with a value to compare; on uses the first submission) | 79 | 70 |
 | Model calls per record: public mock / sample A | 1.50 / 1.14 | 1.00 / 1.00 |
-| Cost per record (API list-price proxy, not a bill): public mock / sample A | 0.0103 / 0.0089 dollars | 0.0021 / 0.0024 dollars |
 
 ## 6. Limitations
 

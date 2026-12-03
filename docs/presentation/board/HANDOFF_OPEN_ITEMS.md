@@ -26,6 +26,7 @@ The [completed 29 November minutes](../../client/meeting_2026-11-29/minutes.md),
 |---|---|---|---|
 | B1 | Results section of the final report (validation step 10) | Team (Yingxia Wu led steps 8 to 10) | Handoff package v2: `01_VAL_SUMMARY.md` sections 7, 9, 10 and 11, and its README section "How step 10 reports the result" |
 | B2 | A separate report section on the validation process, in five parts: (1) what was pre-registered and the result (47.7%, targets not met); (2) what we found (the two splits were labelled under different processes; a second pass by the same annotator changed 43 of 170 category labels); (3) what we changed (one written alignment rule, committed before relabelling; three reference answers side by side); (4) what it shows (numbers robust under every reference; categories not robust); (5) how to improve (see "Reporting stance", point 5) | Team | `docs/eval/label_alignment.en.md`; `docs/eval/final_check_method.md` section 14 |
+| B3 | Confirm whether an AI tool was used in step 8 with the group tables (`groups.md`, `groups.csv`); the step-8 task asked that they not be given to one. The test texts themselves were given to Codex by design for the first-pass reference annotation, 117 items of which a team member checked (method sections 2 and 5.1) [U70; method section 14.1 item 5] | Yingxia Wu confirms to the owner | |
 | B4 | Local model section [F2] | Team | Local model reports (L-series) in the repository; test-split rows of the local and hybrid groups |
 | B5 | The course's seven requirements table has placeholders: rubric wording, the L1b report path, the final results path (now `docs/eval/label_alignment.en.md` and method section 14), the privacy scan summary, the guardrail results [F6] | Team | `docs/reports/final/technical_requirements.md` |
 
@@ -68,6 +69,9 @@ Applies to the board, the report and anything said at the presentation.
 - Validation results and method: `docs/eval/final_check_method.md` (section 14 is the post-test record),
   `docs/eval/label_alignment.en.md`, `docs/eval/t54_test_counts.md` (counts only).
 - Handoff package v2 (`PPG_val_handoff_2026-12-01_v2.zip`, from the owner): no test text; may be given to an AI
-  assistant. The separate test-material zip must never be given to an AI tool.
+  assistant. The separate test-material zip holds the step-8 group tables (test text); the step-8 task asked that
+  they not be given to an AI tool, because the classification must be a human judgment. Test text was given to
+  Codex by design for the first-pass reference annotation, 117 items of which a team member checked (method
+  sections 2 and 5.1).
 - The tested system is tag `final-frozen` (commit `88bef28`, rules version 1.11). The local main branch now also
   carries rules version 1.12 (merged after the test); the test numbers do not include it.

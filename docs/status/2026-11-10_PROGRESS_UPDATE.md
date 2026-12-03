@@ -76,7 +76,7 @@ Hours are the plan's ranges; difficulty is CC's estimate. Unassigned: pick what 
 | Accept the 16 done tasks; walk through the review screen as a reviewer | Human | not in plan | Low to medium | Status only changes when a person accepts |
 | M1 update mock expectations, add duplicate cases | CC | 5–8 | Medium | Mock is kept by another agent; who edits is undecided |
 | H3 score the model against annotations | CC | 3–5 | Low | Waits for H2a; threshold not written yet |
-| Re-run all dev records on the final version | CC | under 1, about $10 | Low | Waits for the redaction decision (P-20) |
+| Re-run all dev records on the final version | CC | under 1 | Low | Waits for the redaction decision (P-20) |
 
 Optional tasks (R1c, P4b and others) are untouched: see `docs/plan/2026-11-05_workload_v2.zh.md` (not in the public copy).
 
@@ -100,4 +100,3 @@ Optional tasks (R1c, P4b and others) are untouched: see `docs/plan/2026-11-05_wo
 - Tax, currency and duplicate handling rest on assumptions that wait for Jake's answers; all tax goes to a human.
 - The review screen has a button named "approve": it only records the reviewer's own decision, but the name is close to what the project forbids (P-24).
 - Annotation packs cap each text template at 2 records, so they are not an unbiased frequency sample (P-25); the Excel files were checked by program only.
-- Model spend so far is $71.67 of a $110 cap (API list-price estimate, not a bill); doing every optional item would exceed the cap.

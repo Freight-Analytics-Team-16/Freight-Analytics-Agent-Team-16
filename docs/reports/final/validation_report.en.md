@@ -29,7 +29,10 @@ commits.
 | [HO] | `HANDOFF_OPEN_ITEMS.md` (the reporting stance, points 1 to 7) | `docs/presentation/board/` | this task |
 
 The handoff package v2 holds no test text and may be given to an AI assistant [HO, "Where things are"]. The separate
-test-material zip must never be given to an AI tool.
+test-material zip holds the step-8 group tables, which contain test text; the step-8 task asked the classifier not to
+give them to an AI tool, because the classification must be a human judgment [M §14.1 item 5]. Test text was given to
+Codex (OpenAI) by design, for the first-pass reference annotation, 117 items of which a team member then checked
+[M §2, §5.1; EAR].
 
 ---
 
@@ -128,8 +131,7 @@ development rows, and the test split has a similar make-up, so the test result m
 
 **The metrics, targets, scoring rules and the order of the day were committed before the test split was run, and
 nothing in the system was changed after the result was seen.** This section is a summary; the full text is the method
-file's pre-run version, sections 1 to 13 [M §14]. The current public documentation includes editorial privacy
-updates; the evaluation definitions and reported results are unchanged.
+file, sections 1 to 13, which was not changed after the test [M §14].
 
 ### 3.1 Metrics
 
@@ -198,7 +200,8 @@ and every agreement is an upper bound [M §4, §5.2].
   Limit: the reviewer changed exactly the 62 rows the workbook asked her to decide (rows Codex marked Unclear), so
   0 of 40 cannot tell "Codex was right" from "the reviewer did not look for other changes" [VS §5; M §6].
 - Recorded deviations of the review: older workbook version with drop-down codes; the selection-reason sheet was
-  present but very hidden; one reviewer, no timing, no second check [M §6].
+  present but very hidden; one reviewer, no timing, no second check; the coordinating Claude conversation saw the
+  returned workbook [M §6, §8.6].
 
 ### 4.3 How the corrections were imported
 
@@ -289,8 +292,9 @@ Source: [VS §7.2]. The local and hybrid setups send most claims to a person (se
 
 ## 6. Deviations on the day
 
-**Five operational departures from the written plan are recorded below.** See the method file, section 14.1
-[VS §8; M §14.1].
+**Five things on the test day differed from the written plan; none touched the six runs; one is who classed the
+groups in step 8, and whether an AI tool was used in step 8 is still to be confirmed.** All five are recorded in the
+method file, section 14.1 [VS §8; M §14.1].
 
 1. **The review workbook was converted after the six runs**, at about 11:28, not before the day as the runbook asked.
    The reviewer's decisions date from 2026-11-28; Codex only converted them, read nothing outside its own folder and
@@ -305,7 +309,10 @@ Source: [VS §7.2]. The local and hybrid setups send most claims to a person (se
    because its git-ignored development database was not in the owner's checkout. It does not touch the runs.
 5. **Step 8 was done by one team member**, Yingxia Wu, not by the owner with the team. The date column of her file
    shows an Excel fill-down artifact; every row was filled on 2026-12-01. The owner reviewed the classing before
-   step 9.
+   step 9. By design, Codex received the test texts for the first-pass reference annotation, 117 items of which a team
+   member checked [M §2, §5.1]; the step-8 task asked the classifier not to give the group tables to an AI tool. **Whether an
+   AI tool was used in step 8 is not recorded and is still to be confirmed** with her (open item B3 in [HO];
+   [M §14.1 item 5]).
 
 ---
 
@@ -468,6 +475,8 @@ and 7; M §14.7 points 3, 4 and 7]
   bound, and Codex's error when confident is estimated only as 0 of 40 items (0% to 8.8%) [VS §5; M §5.2].
 - The test result mainly reflects the largest carrier, and carriers with fewer than 4 shipments are all in the
   development split [A1 §7].
+- Whether an AI tool was used in step 8 is not recorded and is still to be confirmed; the test texts were given to
+  Codex by design for the reference annotation [M §14.1 item 5].
 
 ---
 

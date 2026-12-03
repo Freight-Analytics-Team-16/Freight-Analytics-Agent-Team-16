@@ -32,8 +32,7 @@ See [local-model deployment](../../deployment/local_model.md) for the separate G
 
 - **Most text stays inside the company.** Only the escalated share leaves the network, still redacted.
 - **Lower cost.** A local call has no per-call API charge (L1 prices local models at zero, commit `75e81aa`); the
-  cost moves to hardware, power and time. For scale: all model calls up to the midterm cost $117.65 as an API
-  list-price proxy, not a bill (`docs/reports/midterm_report.md`).
+  cost moves to hardware, power and time.
 
 ## What must be validated before anyone relies on it
 

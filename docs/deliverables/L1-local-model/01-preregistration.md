@@ -118,8 +118,7 @@ sends it to the Messages API (same system prompt, tools, conversation; no `stric
 effort and `max_tokens` from `config/model.yaml`; prompt caching on) and returns Sonnet's answer as an Ollama
 answer, so the translation, prompt, parsing and validation are the local path's. Only the server's own
 template and tool-call parser are not exercised (they are model specific; step 2.4 and the raw log cover them).
-Same 20 smoke explanations, one run. Cost limit for the whole task $1.00 (ledger entry with the real usage);
-the run stops if the estimate goes above it.
+Same 20 smoke explanations, one run.
 - Sonnet format failure >= 4 of 20: the path is at fault; failure classes Sonnet shares with the local models are
   attributed to the harness.
 - <= 1 of 20: the path is sound; local failures are not explained by the path.

@@ -1,6 +1,6 @@
 # T14 stages 2 and 3 test report (summary; the Chinese report is authoritative)
 
-Date: 2026-11-15. Evidence level: human review for evaluation one (finalised annotations by three team members on dev records); in-sample for evaluation two, the third mock round and the full replay. Test split and reserved mock not read. Ledger: USD 98.00 cumulative (26.33 in task 14), below the 105 stop.
+Date: 2026-11-15. Evidence level: human review for evaluation one (finalised annotations by three team members on dev records); in-sample for evaluation two, the third mock round and the full replay. Test split and reserved mock not read.
 
 1. **Prompt variants (stage 2).** v1.3a (Delta passages removed), v1.3b (codes grouped under the client's names) and the one allowed rewording v1.3a-prime all failed gates written before any run (mock claim-correct >= 326; colour changes within the measured noise; OTHER amounts not up; both client examples). By the pre-written rule the chosen version keeps the v1.2 wording (no feedback in code); system prompt identical to the task-10 final runs (sha `ec7187566e19624e`). The wording still mentions an 'inconsistent' result that never comes (pending P-33).
 2. **Full rerun.** 908 explanations, 0 failed the mandatory checks; all 813 shipments have a default total; both client examples still exact. Against stage 1: 786 shipments unchanged, 10 totals changed, 17 colours changed.

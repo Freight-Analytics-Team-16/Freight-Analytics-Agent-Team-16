@@ -43,17 +43,6 @@ Use the short reference on the poster and the full reference above in the report
 
 We chose JSONSchemaBench because our system needs reliable structured output from language models. The paper distinguishes output structure from downstream task quality. Our team's model-comparison notes explicitly adopt that distinction: we count format failures separately from wrong content. In our application, a well-formed output can still assign a number to the wrong charge or interpret a credit incorrectly. We therefore also check source-number references, supporting text and arithmetic, and provide a human review workflow. Those safeguards are our own implementation; the paper does not establish their accuracy. The completed held-out evaluation reports number-stage and category-stage results separately; post-test category alignment does not independently validate our business definitions.
 
-## 中文讲解及答疑
-
-这篇论文与我们最直接的联系，是帮助我们明确“格式合法”和“业务内容正确”要分开评估。队友 11 月 27 日的模型比较笔记已经记录了这个借鉴，因此有现成依据。
-
-我们的金额来源检查、证据检查、确定性加总和人工审核，是项目自己的实现，不能说成论文提供了这些功能。也不能因为输出符合 JSON 格式，就声称金额一定读对了。
-
-- 为什么选这篇？它研究结构化输出的可靠性，直接对应我们的文本转明细任务；2025 年也满足近三年要求。
-- 是否复现论文？没有。我们借鉴评估思路，用自己的业务数据检验系统。
-- 是不是用了论文的全部技术？没有；工具参数校验与生成时的约束解码需要区分。
-- 能写“已经证明准确”吗？不能。这份材料没有新增最终测试结果，离线演示也不能代替真实模型准确率。
-
 ## Handoff and verification
 
 The paper discussion is prepared for insertion into the team's actual poster; this file does not modify or finalize that poster. The presenter should read the paper's introduction and Sections 3–6 and rehearse the script. The completed [validation report](validation_report.en.md) supplies the held-out results. Cite its tested v1.11 system, dataset, model, denominator and limitations; do not extend those results to the v1.12 post-test fix.

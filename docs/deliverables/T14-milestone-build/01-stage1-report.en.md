@@ -1,6 +1,6 @@
 # T14 stage 1 test report: Delta withdrawn, copies merged, shipment roll-up, code mapping (no model calls)
 
-Date: 2026-11-15. Branch `leg3-milestone`. Evidence level: in-sample (the stored full dev run, data seen during development). No model was called in this stage (cost 0; the ledger stays at USD 71.67); the test split, the reserved mock and the mock generator folder were not read. The replay uses the stored full dev run `20261110-195411-devFull-4823` (SKILL.md v1.1, old redaction). Row-level output stays in the git-ignored `data/interim/rollup/`. The Chinese report `01-stage1-report.zh.md` is authoritative and has the tables in full.
+Date: 2026-11-15. Branch `leg3-milestone`. Evidence level: in-sample (the stored full dev run, data seen during development). No model was called in this stage; the test split, the reserved mock and the mock generator folder were not read. The replay uses the stored full dev run `20261110-195411-devFull-4823` (SKILL.md v1.1, old redaction). Row-level output stays in the git-ignored `data/interim/rollup/`. The Chinese report `01-stage1-report.zh.md` is authoritative and has the tables in full.
 
 ## Results
 

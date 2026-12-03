@@ -52,7 +52,6 @@ This run used SKILL.md v1.1 with the old redaction engine (`presidio`) and was n
 | Delta is 0, nothing to compare with | 13 |
 | Mandatory checks failed at the end | 1 (retries exhausted; the record carries an explicit failed status, goes to human review, stays out of the downstream export) |
 | Model calls | 1028 (1.08 per record on average) |
-| Cost (API list-price proxy, not a bill) | the ledger records 7.67 dollars, about 0.0080 dollars per record |
 
 Against the condition: card B04's done-when text is "every record of the full dev split has a real-model run result (passed, failed or auto-rejected), runs can be replayed by version, there is a deliverable to show". All 953 have a result; the run records the versions of the rules, code table, tax table, SKILL.md and examples plus the model settings; the deliverables are this folder and the review interface. That text dates from task 03, before this run. It has no numeric threshold, so it supports light green only.
 
@@ -108,16 +107,6 @@ The final version has not been run on the full dev split; the full run used v1.1
 | union `allowlist+local_ner` | 4.8% | 0 | 0 | no |
 
 By the selection rule written beforehand (lowest miss rate among the variants meeting all three conditions), the default is now `allowlist`. Details in `docs/deliverables/T10-redaction-comparison/README.zh.md`. Two side effects found after the change are in pending item P-20: charge words missing from the word list get masked; of the 30 injection events of the public mock, those flagged by code or model fall from 25 to 22. The dark-green threshold suggested on card B01 is a name miss rate of at most 2%; none of the five variants reaches it (the chosen one is at 10.9%), so B01's colour does not change.
-
-### 5.7 Spend of this leg
-
-From the ledger `docs/autorun/budget_ledger.jsonl`; an API list-price proxy, not a bill; the four token classes are listed separately. Time window (UTC): first leg from 2026-11-10T21:58:04 to 2026-11-10T23:54:54, second leg from 2026-11-11T00:54:11 to 2026-11-11T01:32:40.
-
-| | Runs | Records | Model calls | input | output | cache write 5m | cache write 1h | cache read | Amount |
-|---|---|---|---|---|---|---|---|---|---|
-| First leg | 24 | 3,203 | 4,460 | 15,340 | 2,142,244 | 2,070,608 | 0 | 62,296,997 | 32.86 dollars |
-| Second leg | 22 | 4,509 | 5,707 | 86,005 | 2,629,307 | 1,965,100 | 0 | 74,282,664 | 38.81 dollars |
-| Total | 46 | 7,712 | 10,167 | 101,345 | 4,771,551 | 4,035,708 | 0 | 136,579,661 | 71.67 dollars |
 
 ## 6. Limitations
 
