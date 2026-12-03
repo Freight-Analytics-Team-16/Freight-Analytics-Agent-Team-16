@@ -2,9 +2,9 @@
 
 An agent-assisted review workflow for freight invoice adjustments: turn a carrier's explanation into structured charge lines, check the evidence and arithmetic, and help a person review the proposed shipment ledger.
 
-**Final project report draft. Held-out validation is complete and recorded in the [full validation report](docs/reports/final/validation_report.en.md). PR #21 is merged; software integration and synthetic review/export checks are recorded below. Presentation materials remain in progress.**
+**Final project report.** We evaluated a frozen version on 380 held-out claims. See the [validation report](docs/reports/final/validation_report.en.md) for the results and limitations.
 
-[Project Kanban](https://github.com/users/Lavender123-gif/projects/2) · [Temporary presentation link](https://gallery-hypnotize-bonanza.ngrok-free.dev) · [Startup modes](#choose-a-startup-mode) · [No-key demo](#try-the-review-screen-without-a-key-or-data) · [Final validation](#final-held-out-validation)
+[Project Kanban](https://github.com/users/Lavender123-gif/projects/2) · [Hosted synthetic demo](https://freight-integrated-demo-production.up.railway.app) · [Startup modes](#choose-a-startup-mode) · [No-key demo](#try-the-review-screen-without-a-key-or-data) · [Final validation](#final-held-out-validation)
 
 ## Problem, client value and scope
 
@@ -227,7 +227,11 @@ in a separate review file (`data/interim/imports/<batch>/review.sqlite`). To rev
 
 ## Presentation access and temporary deployment
 
-Presentation address: https://gallery-hypnotize-bonanza.ngrok-free.dev . Access requires the current application username/password, shared privately. The presenter and a teammate confirmed page access on 30 November. This does not establish that every live-model processing path has been tested online.
+The [Railway demo](https://freight-integrated-demo-production.up.railway.app) opens on a synthetic batch of 12 claims across 11 shipments, with scripted readings for reviewing evidence and exporting results. Share the test login privately. Processing a fresh upload with the live model requires an API key and an agreed budget.
+
+### Temporary ngrok fallback
+
+Fallback address: https://gallery-hypnotize-bonanza.ngrok-free.dev . Access requires the current application username/password, shared privately. The presenter and a teammate confirmed page access on 30 November. This does not establish that every live-model processing path has been tested online.
 
 The app runs on the host Mac through a free ngrok tunnel. The Mac must be awake and online, and the app/sharing process must remain running. This is presentation access, not continuously available cloud hosting. A fresh clone must install the official ngrok executable as described in the [temporary deployment guide](docs/deployment/temporary.md); the prepared presentation Mac already has it.
 
